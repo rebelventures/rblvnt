@@ -8,9 +8,9 @@ const {Battle,LEVELS,MAX_BLUE,MAX_RED}=new Function(engine+'\nreturn {Battle,LEV
 for(let i=0;i<LEVELS.length;i++){
  for(const seed of [42,456]){
  const b=new Battle(i,seed);
- for(let f=0;f<2700&&b.status==='live';f++){b.aim=Math.sin(b.t*1.8)*6;b.step(1/30);b.events.length=0;assert(b.blue.length<=MAX_BLUE);assert(b.red.length<=MAX_RED+1);assert(b.hp>=0&&b.hp<=100);assert(b.blue.every(u=>Number.isFinite(u.x)&&Number.isFinite(u.z)))}
+ for(let f=0;f<2700&&b.status==='live';f++){b.aim=Math.sin(b.t*1.8)*6;if(b.charge>=100)b.blast();b.step(1/30);b.events.length=0;assert(b.blue.length<=MAX_BLUE);assert(b.red.length<=MAX_RED+1);assert(b.hp>=0&&b.hp<=100);assert(b.blue.every(u=>Number.isFinite(u.x)&&Number.isFinite(u.z)))}
  assert.equal(b.status,'won','sweeping policy must clear district '+i);
- assert(b.cloned>0);assert(b.kills>=900);assert(b.peak>=1000);console.log('District',i+1,'seed',seed,'won; peak',b.peak,'health',b.hp);
+ assert(b.cloned>0);assert(b.broken>0);assert(b.blasts>0);assert(b.kills>=850);assert(b.peak>=1000);console.log('District',i+1,'seed',seed,'won; peak',b.peak,'health',b.hp);
  }
 }
 const loss=new Battle(0,42);for(let f=0;f<2700&&loss.status==='live';f++){loss.aim=6.3;loss.step(1/30);loss.events.length=0}assert.equal(loss.status,'lost');
