@@ -1,9 +1,18 @@
 {
   "schema": 1,
-  "at": "2026-12-22T00:38:02.125Z",
+  "at": "2026-12-22T14:03:37.669Z",
   "feeds": 6,
   "total": 6,
   "evidence": [
+    {
+      "side": "support",
+      "signal": "Funding pressure",
+      "reason": "An unresolved funding deadline or impasse puts pressure on routine government operations.",
+      "title": "Yuletide gridlock: ADC chieftain urges Tinubu to fix Lokoja-Abuja highway",
+      "publisher": "The Punch on MSN",
+      "url": "https://www.msn.com/en-xl/africa/nigeria/yuletide-gridlock-adc-chieftain-urges-tinubu-to-fix-lokoja-abuja-highway/ar-AA2k7iSk",
+      "published": "2026-12-22T01:01:12.000Z"
+    },
     {
       "side": "counter",
       "signal": "Cross-party action",
@@ -12,15 +21,6 @@
       "publisher": "Politico",
       "url": "https://www.politico.com/news/2026/12/20/bipartisan-health-bill-doctors-pbms-biosimilars-01222187",
       "published": "2026-12-20T04:45:00.000Z"
-    },
-    {
-      "side": "support",
-      "signal": "Funding pressure",
-      "reason": "An unresolved funding deadline or impasse puts pressure on routine government operations.",
-      "title": "Grit, gridlock and thin margins - looking back on Wisconsin ag in 2026",
-      "publisher": "Yahoo",
-      "url": "https://www.yahoo.com/news/us/articles/grit-gridlock-thin-margins-looking-110215847.html",
-      "published": "2026-12-19T03:02:00.000Z"
     },
     {
       "side": "support",
@@ -42,15 +42,27 @@
     }
   ],
   "change": {
-    "since": "2026-12-21T15:25:44.913Z",
+    "since": "2026-12-22T00:38:02.125Z",
     "added": [
-      "https://www.politico.com/news/2026/12/20/bipartisan-health-bill-doctors-pbms-biosimilars-01222187"
+      "https://www.msn.com/en-xl/africa/nigeria/yuletide-gridlock-adc-chieftain-urges-tinubu-to-fix-lokoja-abuja-highway/ar-AA2k7iSk"
     ],
     "removed": [
-      "https://www.yahoo.com/news/videos/senate-passes-bipartisan-college-sports-190114782.html"
+      "https://www.yahoo.com/news/us/articles/grit-gridlock-thin-margins-looking-110215847.html"
     ]
   },
   "history": [
+    {
+      "at": "2026-12-22T14:03:37.669Z",
+      "support": 2,
+      "counter": 2,
+      "signals": [
+        "Cross-party action",
+        "Funding pressure",
+        "Funding secured",
+        "Threats to public officials"
+      ],
+      "feeds": 6
+    },
     {
       "at": "2026-12-22T00:38:02.125Z",
       "support": 2,
