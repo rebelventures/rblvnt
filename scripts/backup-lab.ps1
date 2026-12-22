@@ -58,7 +58,19 @@ $statePath = Join-Path $BackupDir $StateFile
 $scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $verifierPath = Join-Path $scriptDir 'verify-lab-backup.ps1'
 
-# Load existing IDs and watermark
+if (-not (Test-Path -LiteralPath $verifierPath -PathType Leaf)) {
+    throw 'Required backup verifier missing. No files have been replaced.'
+}
+function Publish-VerifiedFile {
+    param([string]$Staged, [string]$Destination)
+    if ([System.IO.File]::Exists($Destination)) {
+        [System.IO.File]::Replace($Staged, $Destination, "$Destination.previous")
+    } else {
+        [System.IO.File]::Move($Staged, $Destination)
+    }
+}
+
+# The JSONL copy is authoritative. Never advance based on a stale state file.
 $existingIds = New-Object 'System.Collections.Generic.HashSet[int]'
 $afterId = 0
 
@@ -78,9 +90,11 @@ if (Test-Path -LiteralPath $backupPath) {
 
 if (Test-Path -LiteralPath $statePath) {
     $stateObj = [System.IO.File]::ReadAllText($statePath, [System.Text.Encoding]::UTF8) | ConvertFrom-Json
-    $stateLastId = Get-PropValue $stateObj 'lastId'
-    if ($null -ne $stateLastId -and [int]$stateLastId -gt $afterId) {
-        $afterId = [int]$stateLastId
+    if (-not [System.IO.File]::Exists($backupPath) -or
+        [int]$stateObj.lastId -ne $afterId -or
+        [int]$stateObj.totalEntries -ne $existingIds.Count -or
+        [string]$stateObj.sha256 -ne (Get-FileHash -LiteralPath $backupPath -Algorithm SHA256).Hash) {
+        throw 'Backup and state disagree. Preserve both copies and verify or rebuild in a separate private directory.'
     }
 }
 
@@ -160,10 +174,7 @@ if ((Test-Path -LiteralPath $verifierPath) -and ((Get-Item -LiteralPath $stagedP
     }
 }
 
-if (Test-Path -LiteralPath $backupPath) {
-    Remove-Item -LiteralPath $backupPath -Force
-}
-Move-Item -LiteralPath $stagedPath -Destination $backupPath -Force
+Publish-VerifiedFile $stagedPath $backupPath
 
 # Compute updated watermark & checksum
 $finalMaxId = $afterId
@@ -184,8 +195,7 @@ $newState = [pscustomobject]@{
 }
 $stateTmp = "$statePath.tmp"
 [System.IO.File]::WriteAllText($stateTmp, ($newState | ConvertTo-Json -Depth 4), $utf8NoBom)
-if (Test-Path -LiteralPath $statePath) { Remove-Item -LiteralPath $statePath -Force }
-Move-Item -LiteralPath $stateTmp -Destination $statePath -Force
+Publish-VerifiedFile $stateTmp $statePath
 
 Write-Output ("Lab Backup Complete | added={0} total={1} lastId={2} sha256={3}" -f $newRows.Count, $totalCount, $finalMaxId, $fileHash.Substring(0, 12))
 exit 0

@@ -59,6 +59,29 @@ try {
         Assert-True ($st2.addedEntries -eq 1) "Expected addedEntries=1, got $($st2.addedEntries)"
     }
 
+    Run-Test 'retains the previous backup and stops if the state is ahead or data is missing' {
+        $dir = Join-Path $tmpDir 'state-recovery'
+        $fixture = Join-Path $tmpDir 'state.json'
+        $file = Join-Path $dir 'lab-backup.jsonl'
+        $state = Join-Path $dir 'lab-backup.state.json'
+        '[{"id":1,"ts":"2026-12-20T00:00:00Z","actor":"fixture","kind":"info","note":"one"}]' | Set-Content $fixture
+        & $backupScript -BackupDir $dir -SourceJsonPath $fixture | Out-Null
+        $original = (Get-FileHash $file).Hash
+        & $backupScript -BackupDir $dir -SourceJsonPath $fixture | Out-Null
+        Assert-True ((Get-FileHash "$file.previous").Hash -eq $original) 'Previous copy was not retained'
+        $meta = Get-Content $state -Raw | ConvertFrom-Json
+        $meta.lastId = 3
+        $meta | ConvertTo-Json | Set-Content $state
+        foreach ($mode in @('ahead','missing')) {
+            if ($mode -eq 'missing') { Remove-Item $file }
+            $blocked = $false
+            try { & $backupScript -BackupDir $dir -SourceJsonPath $fixture | Out-Null }
+            catch { $blocked = $_.Exception.Message -like '*Backup and state disagree*' }
+            Assert-True $blocked "Backup should stop on $mode"
+            Assert-True ((Get-FileHash "$file.previous").Hash -eq $original) 'Previous copy changed'
+        }
+    }
+
     Run-Test 'refuses to write backups inside a Git repository directory' {
         $fakeRepo = Join-Path $tmpDir 'fake-repo'
         New-Item -ItemType Directory -Path (Join-Path $fakeRepo '.git') -Force | Out-Null

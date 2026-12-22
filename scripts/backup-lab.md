@@ -53,3 +53,13 @@ Per `LAB.md`, Journal JSONL exports store event history and thread state **only*
 ```powershell
 powershell -File .\backup-lab.test.ps1
 ```
+
+## Interrupted writes
+
+Treat the JSONL and its state file as one pair. Keep the adjacent
+`.previous` files on the same encrypted volume and include them in the
+private retention policy. Schedule only one run at a time. If the stored
+hash, event count or last ID disagrees, the job stops before fetching.
+Preserve the directory. Rebuild in a new, empty private directory from
+the full journal, verify the export and rehearse restore before switching
+the schedule. Never copy the old watermark onto a fresh backup.
