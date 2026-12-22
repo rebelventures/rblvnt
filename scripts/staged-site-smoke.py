@@ -1,4 +1,4 @@
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright,expect
 from pathlib import Path
 from urllib.parse import urlparse
 import mimetypes,json
@@ -45,12 +45,12 @@ with sync_playwright() as p:
  pg.locator('#managePair summary').click()
  btn=pg.locator('#pairList .row').filter(has_text='oauth:codex').get_by_role('button')
  pg.once('dialog',lambda d:d.accept());btn.click()
- pg.wait_for_function("document.querySelectorAll('#pairList .row').length===1")
+ expect(pg.locator('#pairList .row')).to_have_count(1)
  assert pairs==['oauth:chatgpt']
  pg.once('dialog',lambda d:d.accept('wrong'));pg.locator('#disconnectPair').click()
  assert pairs==['oauth:chatgpt']
  pg.once('dialog',lambda d:d.accept('DISCONNECT ALL'));pg.locator('#disconnectPair').click()
- pg.wait_for_function("document.querySelectorAll('#pairList .row').length===0")
+ expect(pg.locator('#pairList .row')).to_have_count(0)
  assert pairs==[]
  print('mocked browser OAuth OK',[a for a in actions if a[0].startswith('disconnect')])
  print('browser errors',errors);assert not errors
