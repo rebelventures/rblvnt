@@ -5,6 +5,7 @@
 
 <meta name="theme-color" content="#eceee6">
 <title>Toolbox Utilities | rblvnt</title>
+<link rel="canonical" href="https://rblvnt.com/toolbox/">
 <meta name="description" content="Keep a watch wishlist, record prices manually and compare them with your target prices.">
 <meta property="og:site_name" content="rblvnt">
 <meta property="og:type" content="website">
@@ -35,7 +36,8 @@
  document.querySelector('meta[property="og:title"]').content = document.title;
  document.querySelector('meta[name="description"]').content = description;
  document.querySelector('meta[property="og:description"]').content = description;
- document.head.append(Object.assign(document.createElement('link'), {rel:'canonical', href:url}));
+ const canon = document.querySelector('link[rel="canonical"]');
+ if (canon) canon.href = url; else document.head.append(Object.assign(document.createElement('link'), {rel:'canonical', href:url}));
  const og = document.createElement('meta');
  og.setAttribute('property','og:url');
  og.content=url;
@@ -58,7 +60,7 @@
 :root[data-theme] body,:root[data-theme] .tools-band{background:var(--tool-bg,#161d20);color:var(--tool-text,#edf1f2)}
 :root[data-theme] .radar-empty,:root[data-theme] .watch-editor,:root[data-theme] .watch-card,:root[data-theme] .radar-search input,:root[data-theme] .watch-field input,:root[data-theme] .field input,:root[data-theme] .note-area{background:var(--tool-surface,#202c32)!important;color:var(--tool-text,#edf1f2)!important;border-color:var(--line)!important}
 :root[data-theme=light] .hint,:root[data-theme=light] .note-footer,:root[data-theme=light] .field label,:root[data-theme=light] .tool-head .mono,:root[data-theme=light] .preset,:root[data-theme=light] .clear,:root[data-theme=light] .radar-filter,:root[data-theme=light] .radar-brands a,:root[data-theme=light] .weather-footer{color:var(--muted)}
-</style><script>const tool=new URLSearchParams(location.search).get('tool')||'radar';const styles={radar:'#tools{display:none}',weather:'#radar,.tools-grid{display:none}',measure:'#radar,.avimor-weather{display:none}'};const toolStyle=document.createElement('style');toolStyle.textContent=styles[tool]||styles.radar;document.head.append(toolStyle);</script><link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml"><style>.rv-standalone-nav{display:flex;align-items:center;gap:8px;padding:12px 16px;font:600 13px/1.2 system-ui,sans-serif;border-bottom:1px solid #2b3438;background:#101416;color:#e9eeee}.rv-standalone-nav[hidden]{display:none}.rv-standalone-nav a{color:inherit;text-decoration:none}.rv-standalone-nav b{font-weight:800;letter-spacing:-0.5px}.rv-standalone-nav span{color:#ff8534}</style></head><body><nav class="rv-standalone-nav" aria-label="Back to rblvnt" hidden><a href="/#toolbox"><b>rblvnt<span>.</span></b> ← Toolbox</a></nav><section class="radar wrap" id="radar" aria-labelledby="radar-title">
+</style><script>const tool=new URLSearchParams(location.search).get('tool')||'radar';const styles={radar:'#tools{display:none}',weather:'#radar,.tools-grid{display:none}',measure:'#radar,.avimor-weather{display:none}'};const toolStyle=document.createElement('style');toolStyle.textContent=styles[tool]||styles.radar;document.head.append(toolStyle);</script><link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml"><style>.rv-standalone-nav{display:flex;align-items:center;gap:8px;padding:12px 16px;font:600 13px/1.2 system-ui,sans-serif;border-bottom:1px solid #2b3438;background:#101416;color:#e9eeee}.rv-standalone-nav[hidden]{display:none}.rv-standalone-nav a{color:inherit;text-decoration:none}.rv-standalone-nav b{font-weight:800;letter-spacing:-0.5px}.rv-standalone-nav span{color:#ff8534}</style></head><body><nav class="rv-standalone-nav" aria-label="Back to rblvnt" hidden><a href="/#toolbox"><b>rblvnt<span>.</span></b> ← Toolbox</a></nav><h1 class="sr-only">Toolbox Utilities</h1><section class="radar wrap" id="radar" aria-labelledby="radar-title">
  <div class="section-head"><h2 id="radar-title"><span class="section-num">02</span>Watch Radar</h2><span class="mono">Good watches. Your price.</span></div>
  <div class="radar-intro"><p>Find something interesting. Set your price. Let patience do its thing.</p><span class="radar-mode">Manual prices · live feed not connected</span></div>
  <form class="radar-search" id="radar-search" action="https://www.aliexpress.com/w/wholesale-watches.html" method="get" target="_blank" rel="noopener noreferrer"><label for="watch-search" class="sr-only">Search AliExpress watches</label><input id="watch-search" name="SearchText" type="search" placeholder="Sugess chronograph, Shanghai watch…" maxlength="180" required><button class="radar-button primary" type="submit">Search AliExpress ↗</button></form>

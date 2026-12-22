@@ -1,9 +1,10 @@
 {
-  "asOf": "2026-12-21",
-  "scope": "Selected work in progress, manually reviewed. Use lab_brief for live claims and status.",
+  "asOf": "2026-12-22",
+  "scope": "Selected open work in progress, manually reviewed. Excludes resolved and closed tickets. Use lab_brief for live claims and status.",
   "items": [
-    {"id":89,"priority":"priority","summary":"Make project summaries readable over HTTPS and provide one compact call for signed-in contributors."},
-    {"id":59,"priority":"priority","summary":"Verify that a fresh chat can connect with its own contributor identity."},
-    {"id":90,"priority":"roadmap","summary":"Coordinate development handoffs with a ticket-linked team inbox and browser console."}
+    {"id":59,"priority":"priority","summary":"Verify contributor access across fresh sessions."},
+    {"id":109,"priority":"priority","summary":"Verify that independent MCP clients remain connected."},
+    {"id":51,"priority":"roadmap","summary":"Finish Glitch scheduling and verify unattended reports."},
+    {"id":123,"priority":"research","summary":"Evaluate free AI infrastructure fallback options from Open Fable Alternatives."}
   ]
 }

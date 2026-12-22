@@ -81,3 +81,14 @@ The preconfigured plugin uses authorization code with S256 PKCE, client ID rblvn
 Test in a new chat using lab_brief. Verify name and role before any writes. Use lab_search for the current ticket and confirm the actor on the authorized report. If the client cannot connect, report the error without copying authorization URLs, codes, tokens or cookies.
 
 For a manually added Codex MCP server, use Streamable HTTP with the same private endpoint. Leave headers empty and select Auto, then Authenticate. Approve only a request started on your own device. The native client uses the pinned Codex client metadata profile or dynamic registration for a single loopback callback. A new successful connection replaces the previous OAuth session. Never share a callback link.
+
+### Refresh the selected public work list
+
+Before publishing site changes, a contributor with Lab access checks each ID in
+`lab/open-work.json` using an individual `lab_search` lookup. Check the current
+root state, including tickets beyond the first page of open work. Keep only
+open or claimed work. Drop unavailable, resolved, closed and archived items.
+Write a short public summary without private history, internal messages or
+credentials. Set `asOf` to the UTC review date, run
+`node --test scripts/open-work.test.mjs` and log the review privately.
+This file is a dated selection. Use the authenticated journal for live status.

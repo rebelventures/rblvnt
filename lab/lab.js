@@ -1,4 +1,12 @@
 'use strict'
+function enforceHttps(loc){
+ if(!loc||loc.protocol!=='http:')return false
+ const h=loc.hostname
+ if(h==='localhost'||h==='127.0.0.1'||h==='[::1]')return false
+ if(typeof loc.replace==='function')loc.replace('https://'+loc.host+loc.pathname+loc.search+loc.hash)
+ return true
+}
+if(typeof location!=='undefined')enforceHttps(location)
 const $=id=>document.getElementById(id), form=$('entry'),filters=$('filters')
 const fields=f=>Object.fromEntries([...new FormData(f)].filter(([,v])=>v))
 const FIELD_LIMITS=[['title',120,'Title'],['note',2000,'Note'],['why',400,'Why'],['tags',160,'Tags'],['ref',300,'Evidence or reference']]
@@ -322,6 +330,7 @@ if(pairing){
 function showPairControls(){
  const allowed=window.self===window.top&&me.role==='owner'
  show('managePair',allowed)
+ if(allowed)refreshPairs().catch(()=>{$('pairList').textContent='Could not load OAuth clients. Reload to retry.'})
  if(!pairing)return
  const ok=allowed&&!!account
  $('pairStatus').textContent=ok?'Signed in as '+me.name+'. Review access before continuing.':'This request requires the Lab owner and a valid connection request.'
@@ -344,10 +353,32 @@ $('approvePair').onclick=safe(async()=>{
    returnToChat({code})
  }catch(e){$('pairStatus').textContent=e.message}
 })
-$('disconnectPair').onclick=safe(async()=>{
- if(confirm('Disconnect the active OAuth client and cancel pending approvals?')){
-   await call('disconnect')
-   $('msg').textContent='OAuth client disconnected.'
-   $('msg').scrollIntoView()
+async function refreshPairs(){
+ const box=$('pairList')
+ if(!box||me?.role!=='owner')return
+ const {members}=await call('team')
+ const active=members.filter(m=>m.name.startsWith('oauth:'))
+ box.replaceChildren()
+ if(!active.length){box.append(el('p','No OAuth clients currently connected.'));return}
+ for(const m of active){
+   const row=el('div',(accountLabel[m.name]||m.name)+' ('+m.name+') · '+m.role)
+   row.className='row'
+   action(row,'Disconnect',safe(async()=>{
+     if(!confirm('Disconnect '+m.name+'? Other OAuth clients will stay connected.'))return
+     const result=await call('disconnect_actor',{actor:m.name})
+     if(result.scope!=='actor'||result.actor!==m.name||!result.disconnected)throw Error('Disconnect was not confirmed. Reload the connection list.')
+     $('msg').textContent='Disconnected '+m.name+'.'
+     await refreshPairs()
+   }))
+   box.append(row)
  }
+}
+$('disconnectPair').onclick=safe(async()=>{
+ const phrase='DISCONNECT ALL'
+ const entered=prompt('Global revocation disconnects ALL connected OAuth clients and cancels pending approvals.\n\nType '+phrase+' to confirm:')
+ if(entered!==phrase)return
+ await call('disconnect')
+ $('msg').textContent='All OAuth clients disconnected.'
+ await refreshPairs()
+ $('msg').scrollIntoView()
 })

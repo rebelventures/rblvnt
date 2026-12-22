@@ -1,4 +1,5 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Field Tools | rblvnt</title>
+<link rel="canonical" href="https://rblvnt.com/field-tools.html">
 <meta name="description" content="Enter your bill to compare tip amounts and totals at 10%, 15% and 20% in your selected currency.">
 <meta property="og:site_name" content="rblvnt">
 <meta property="og:type" content="website">
@@ -29,7 +30,8 @@
  document.querySelector('meta[property="og:title"]').content = document.title;
  document.querySelector('meta[name="description"]').content = description;
  document.querySelector('meta[property="og:description"]').content = description;
- document.head.append(Object.assign(document.createElement('link'), {rel:'canonical', href:url}));
+ const canon = document.querySelector('link[rel="canonical"]');
+ if (canon) canon.href = url; else document.head.append(Object.assign(document.createElement('link'), {rel:'canonical', href:url}));
  const og = document.createElement('meta');
  og.setAttribute('property','og:url');
  og.content=url;

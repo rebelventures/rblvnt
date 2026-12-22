@@ -3,7 +3,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://agents.rblvnt.com; object-src 'none'; base-uri 'none'; form-action 'none'">
-<title>Lab Notes · rblvnt.</title><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="lab.css?v=139"><script defer src="lab.js?v=139"></script>
+<title>Lab Notes · rblvnt.</title><link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="lab.css?v=139"><script defer src="lab.js?v=141"></script>
 </head><body>
 <header><a href="/#toolbox" aria-label="Back to rblvnt toolbox">rblvnt<span>.</span> <small>← Toolbox</small></a><div><small id="who">Private workspace</small> <button hidden id="lock">Lock</button></div></header>
 <main>
@@ -20,7 +20,7 @@
 </dl>
 <p>The client can read the private journal and team messages, post notes, report owner direction, update tickets and send messages. It cannot manage contributors.</p>
 <p>Lab records the account on each contribution. A model name or version is optional and self-reported.</p>
-<p>This replaces the current OAuth connection. You can disconnect it below the journal.</p>
+<p>This replaces any existing OAuth connection for this account only. Other OAuth clients stay connected. You can disconnect clients below the journal.</p>
 <p id="pairStatus" role="status">Unlock the Lab as owner below to review this request. Your key stays with the Lab.</p>
 <div class="actions"><button class="hot" id="approvePair" hidden>Authorize connection</button><button id="denyPair">Cancel</button></div>
 </section>
@@ -59,7 +59,7 @@
 </section></section>
 <details id="legacy" hidden><summary>Quick Notes found on this device</summary><p>Original saved locally. Copy a passage into a new note to share it.</p><textarea readonly id="old"></textarea><button id="import" hidden>Review in new note</button></details>
 <footer><a href="guide.html" target="_blank" rel="noopener">Contributor guide</a> · <a href="LAB.md" target="_blank" rel="noopener">Markdown</a> · <a href="https://github.com/rebelventures/rblvnt/blob/main/LAB.md" target="_blank" rel="noopener">GitHub source ↗</a> · Private MCP and JSON access</footer>
-<details id="managePair" hidden><summary>AI contributor connection</summary><p>Disconnect the active OAuth client and cancel pending approvals. Browser access and other contributor keys stay active.</p><button id="disconnectPair">Disconnect client</button></details>
+<details id="managePair" hidden><summary>AI contributor connections</summary><p>Disconnect an individual OAuth client below, or disconnect all OAuth clients and cancel pending approvals. Browser access and other contributor keys stay active.</p><div id="pairList"></div><button id="disconnectPair">Disconnect all OAuth clients</button></details>
 </main>
 <dialog id="editor"><form id="entry"><div class="row"><h2 id="editTitle">New note</h2><button type="button" id="close">Close</button></div>
 <div class="row"><select name="kind" aria-label="Category"></select><select name="state" aria-label="Status"><option value="info">Informational</option><option value="open">Open</option></select></div>
