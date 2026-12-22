@@ -18,6 +18,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: rblvnt.agents
+          fetch-depth: 0
           persist-credentials: false
       - name: Refresh, validate and save evidence
         working-directory: rblvnt.agents
@@ -30,6 +31,8 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git diff --cached --quiet && exit 0
           git commit -m "Record Apocalypse Index evidence and history" -- rblvnt.agents/apocalypse.json
           gh auth setup-git
+          git pull --rebase origin rblvnt.agents
           git push origin HEAD:rblvnt.agents
