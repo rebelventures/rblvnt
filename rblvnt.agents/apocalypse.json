@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "at": "2026-12-22T14:03:37.669Z",
-  "feeds": 6,
+  "at": "2026-12-22T14:36:00.389Z",
+  "feeds": 5,
   "total": 6,
   "evidence": [
     {
@@ -12,15 +12,6 @@
       "publisher": "The Punch on MSN",
       "url": "https://www.msn.com/en-xl/africa/nigeria/yuletide-gridlock-adc-chieftain-urges-tinubu-to-fix-lokoja-abuja-highway/ar-AA2k7iSk",
       "published": "2026-12-22T01:01:12.000Z"
-    },
-    {
-      "side": "counter",
-      "signal": "Cross-party action",
-      "reason": "Lawmakers working across party lines can still reach decisions.",
-      "title": "Bipartisan health bill passes in the 11th hour",
-      "publisher": "Politico",
-      "url": "https://www.politico.com/news/2026/12/20/bipartisan-health-bill-doctors-pbms-biosimilars-01222187",
-      "published": "2026-12-20T04:45:00.000Z"
     },
     {
       "side": "support",
@@ -42,15 +33,24 @@
     }
   ],
   "change": {
-    "since": "2026-12-22T00:38:02.125Z",
-    "added": [
-      "https://www.msn.com/en-xl/africa/nigeria/yuletide-gridlock-adc-chieftain-urges-tinubu-to-fix-lokoja-abuja-highway/ar-AA2k7iSk"
-    ],
+    "since": "2026-12-22T14:03:37.669Z",
+    "added": [],
     "removed": [
-      "https://www.yahoo.com/news/us/articles/grit-gridlock-thin-margins-looking-110215847.html"
+      "https://www.politico.com/news/2026/12/20/bipartisan-health-bill-doctors-pbms-biosimilars-01222187"
     ]
   },
   "history": [
+    {
+      "at": "2026-12-22T14:36:00.389Z",
+      "support": 2,
+      "counter": 1,
+      "signals": [
+        "Funding pressure",
+        "Funding secured",
+        "Threats to public officials"
+      ],
+      "feeds": 5
+    },
     {
       "at": "2026-12-22T14:03:37.669Z",
       "support": 2,
