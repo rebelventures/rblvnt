@@ -95,6 +95,7 @@ test('submit preserves overflow, then sends an exact-limit multiline note once',
     nodes.entry.elements[name] = { value: 'a'.repeat(limit + 1), addEventListener() {} }
   }
   const ctx = {
+    location: { protocol: 'https:', hash: '' }, URLSearchParams,
     window: {}, document: { getElementById: id => nodes[id] ??= {}, querySelectorAll: () => [] },
     FormData: class {
       constructor(form) {
