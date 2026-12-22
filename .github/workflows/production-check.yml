@@ -69,3 +69,49 @@ jobs:
           assert(Array.isArray((await call('get_feedback')).structuredContent.scores))
           console.log('Production MCP passed',names.length)
           JS
+      - name: Verify published web assets and browser behavior
+        run: |
+          npm install --ignore-scripts --no-audit --no-fund playwright-core@1.52.0
+          node --input-type=module <<'JS'
+          import {chromium} from 'playwright-core'
+          import assert from 'node:assert/strict'
+          const host='https://rblvnt.com/'
+          const revision='b1ff5be5e49a220fdb89adce18122c63a121f4f5'
+          const get=async url=>{
+            const r=await fetch(url,{signal:AbortSignal.timeout(18000)})
+            assert(r.ok,'Failed '+url+' '+r.status)
+            return await r.text()
+          }
+          for(const file of ['lab/lab.js','lab/index.html','lab/open-work.json','lab/guide.html','risk/dashboard.mjs','toolbox/index.html','connections/index.html','movies/index.html','observatory/index.html','field-tools.html']){
+            const deployed=await get(host+file.replace(/index\.html$/,'')+'?release='+revision.slice(0,8))
+            const expected=await get('https://raw.githubusercontent.com/rebelventures/rblvnt/'+revision+'/'+file)
+            assert(deployed===expected,'Mismatched published content for '+file)
+            console.log('Verified',file)
+          }
+          const browser=await chromium.launch({channel:'chrome'})
+          try{
+            for(const width of [375,1280]){
+              const page=await browser.newPage({viewport:{width,height:860},reducedMotion:'reduce'})
+              const errors=[], feeds=[]
+              page.on('pageerror',e=>errors.push(e.name))
+              page.on('response',r=>{if(r.url().includes('/risk/snapshot.json'))feeds.push([new URL(r.url()).origin,r.status()])})
+              await page.goto(host+'lab/')
+              assert(await page.locator('#login').isVisible())
+              assert.equal(await page.locator('#pairList').count(),1)
+              assert.equal(await page.locator('#disconnectPair').isVisible(),false)
+              for(const path of ['toolbox/','field-tools.html','movies/','observatory/','connections/']){
+                await page.goto(host+path,{waitUntil:'domcontentloaded'})
+                assert.equal(await page.locator('link[rel=canonical]').count(),1,path)
+                if(path==='toolbox/')assert.equal(await page.locator('h1').count(),1)
+                if(path==='connections/')assert((await page.locator('meta[name=description]').getAttribute('content')).length>=20)
+              }
+              await page.goto(host+'risk/',{waitUntil:'domcontentloaded'})
+              await page.waitForFunction(()=>!document.querySelector('#refresh').disabled&&!document.querySelector('#coverage').textContent.includes('—'))
+              assert.deepEqual(feeds[0],['https://rblvnt.com',200])
+              assert(!(await page.locator('#notice').innerText()).includes('refresh failed'))
+              console.log('Chrome',width,await page.locator('#coverage').innerText(),'errors',errors)
+              assert.deepEqual(errors,[])
+              await page.close()
+            }
+          }finally{await browser.close()}
+          JS
