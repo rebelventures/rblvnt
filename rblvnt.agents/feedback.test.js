@@ -218,3 +218,44 @@ test('community hourly limit spans tools and transport, database errors fail clo
   assert.equal((await call('get_community')).error.code,-32603)
   assert.equal((await post({action:'sign_guestbook',publish:true,message:'Hi'})).status,503)
 })
+test('GET /community edge-caches responses with public max-age=30 and avoids repeat D1 reads',async t=>{
+  const {request,OBS,pending}=mall()
+  const store=new Map()
+  const prev=Object.getOwnPropertyDescriptor(globalThis,'caches')
+  Object.defineProperty(globalThis,'caches',{configurable:true,writable:true,value:{default:{
+    async match(key){return store.get(key.url)?.clone()},
+    async put(key,res){store.set(key.url,res)}
+  }}})
+  t.after(()=>{
+    if(prev)Object.defineProperty(globalThis,'caches',prev)
+    else delete globalThis.caches
+  })
+  let queries=0
+  const origBatch=OBS.batch
+  OBS.batch=async items=>{queries++;return origBatch(items)}
+  const first=await request('community',undefined,'GET')
+  assert.equal(first.status,200)
+  assert.equal(first.headers.get('cache-control'),'public,max-age=30')
+  const body1=await first.json()
+  // A cold start initializes both schemas before reading the public aggregates.
+  const coldBatches=queries
+  assert.ok(coldBatches>0)
+  assert.equal(store.size,1)
+  await Promise.all(pending)
+  const second=await request('community',undefined,'GET')
+  assert.equal(second.status,200)
+  assert.equal(second.headers.get('cache-control'),'public,max-age=30')
+  assert.deepEqual(await second.json(),body1)
+  assert.equal(queries,coldBatches,'cache hit must not issue any D1 batch')
+  store.clear()
+  assert.equal((await request('community',undefined,'GET')).status,200)
+  await Promise.all(pending)
+  assert.equal(queries,coldBatches+1,'a warm miss must read one aggregate batch')
+  // Cache misses that error fail closed with no-store and are not cached.
+  store.clear()
+  OBS.batch=async()=>{throw Error('boom')}
+  const err=await request('community',undefined,'GET')
+  assert.equal(err.status,503)
+  assert.equal(err.headers.get('cache-control'),'no-store')
+  assert.equal(store.size,0)
+})

@@ -123,3 +123,11 @@ test('weather fallback keeps missing probabilities out of the results and credit
   assert.deepEqual(d.windows,[])
   assert.match(d.provider,/Open-Meteo/)
 })
+test('worker /healthz includes gitSha when env.GIT_SHA is configured and omits it when unset', async () => {
+  const withoutSha = await worker.fetch(new Request('https://agents.rblvnt.com/healthz'), {}, {})
+  assert.equal(withoutSha.status, 200)
+  assert.deepEqual(await withoutSha.json(), { service: 'rblvnt.agents', version: '1.3.4', status: 'ok' })
+  const withSha = await worker.fetch(new Request('https://agents.rblvnt.com/healthz'), { GIT_SHA: '7c2cdc90' }, {})
+  assert.equal(withSha.status, 200)
+  assert.deepEqual(await withSha.json(), { service: 'rblvnt.agents', version: '1.3.4', status: 'ok', gitSha: '7c2cdc90' })
+})
