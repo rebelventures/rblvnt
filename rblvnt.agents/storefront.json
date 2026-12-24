@@ -1,7 +1,7 @@
 {
  "treasury": {
   "source": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/pages/xml?data=daily_treasury_yield_curve&field_tdr_date_value=2026",
-  "checked": "2026-12-23T23:32:13+00:00",
+  "checked": "2026-12-24T06:45:20+00:00",
   "failed": false,
   "items": [
    {
@@ -50,24 +50,9 @@
  },
  "auctions": {
   "source": "https://www.treasurydirect.gov/TA_WS/securities/announced?format=json",
-  "checked": "2026-12-23T23:32:13+00:00",
+  "checked": "2026-12-24T06:45:20+00:00",
   "failed": false,
   "items": [
-   {
-    "date": "2026-12-23",
-    "event": "17-Week Bill auction",
-    "cusip": "912797XT9"
-   },
-   {
-    "date": "2026-12-23",
-    "event": "4-Year 10-Month Note auction",
-    "cusip": "91282CRR4"
-   },
-   {
-    "date": "2026-12-23",
-    "event": "1-Year 10-Month Note auction",
-    "cusip": "91282CRS2"
-   },
    {
     "date": "2026-12-24",
     "event": "4-Week Bill auction",
@@ -111,8 +96,8 @@
   ]
  },
  "moon": {
-  "source": "https://aa.usno.navy.mil/api/moon/phases/date?date=2026-12-23&nump=12",
-  "checked": "2026-12-23T23:32:13+00:00",
+  "source": "https://aa.usno.navy.mil/api/moon/phases/date?date=2026-12-24&nump=12",
+  "checked": "2026-12-24T06:45:20+00:00",
   "failed": false,
   "items": [
    {
@@ -167,7 +152,7 @@
  },
  "energy": {
   "source": "https://www.eia.gov/totalenergy/data/browser/csv.php?tbl=T01.01",
-  "checked": "2026-12-23T23:32:13+00:00",
+  "checked": "2026-12-24T06:45:20+00:00",
   "failed": false,
   "items": [
    {
@@ -294,7 +279,7 @@
  },
  "trade": {
   "source": "https://www.census.gov/foreign-trade/balance/c0004.html",
-  "checked": "2026-12-23T23:32:13+00:00",
+  "checked": "2026-12-24T06:45:20+00:00",
   "failed": false,
   "items": [
    {
@@ -421,7 +406,7 @@
  },
  "ai": {
   "source": "https://metr.org/assets/benchmark_results_1_1.yaml",
-  "checked": "2026-12-23T23:32:13+00:00",
+  "checked": "2026-12-24T06:45:20+00:00",
   "failed": false,
   "items": [
    {
@@ -568,7 +553,7 @@
  },
  "apps": {
   "source": "https://rss.marketingtools.apple.com/api/v2/us/apps/top-paid/10/apps.json",
-  "checked": "2026-12-23T23:32:13+00:00",
+  "checked": "2026-12-24T06:45:20+00:00",
   "failed": false,
   "items": [
    {
@@ -582,15 +567,15 @@
     "name": "ROLLIE'S: 35mm Film Camera",
     "url": "https://apps.apple.com/us/app/rollies-35mm-film-camera/id6805318319",
     "rank": 2,
-    "previousRank": 3,
-    "change": 1
+    "previousRank": 2,
+    "change": 0
    },
    {
     "name": "HotSchedules",
     "url": "https://apps.apple.com/us/app/hotschedules/id294934058",
     "rank": 3,
-    "previousRank": 2,
-    "change": -1
+    "previousRank": 3,
+    "change": 0
    },
    {
     "name": "Procreate Pocket",
@@ -603,15 +588,15 @@
     "name": "AnkiMobile Flashcards",
     "url": "https://apps.apple.com/us/app/ankimobile-flashcards/id373493387",
     "rank": 5,
-    "previousRank": 6,
-    "change": 1
+    "previousRank": 5,
+    "change": 0
    },
    {
     "name": "2AM CAM",
     "url": "https://apps.apple.com/us/app/2am-cam/id6793744610",
     "rank": 6,
-    "previousRank": 5,
-    "change": -1
+    "previousRank": 6,
+    "change": 0
    },
    {
     "name": "TypeDraw: Your Notebook",
@@ -621,32 +606,32 @@
     "change": 0
    },
    {
-    "name": "FL Studio Mobile",
-    "url": "https://apps.apple.com/us/app/fl-studio-mobile/id432850619",
+    "name": "Very Good Camera",
+    "url": "https://apps.apple.com/us/app/very-good-camera/id6760676546",
     "rank": 8,
-    "previousRank": 9,
-    "change": 1
+    "previousRank": null,
+    "change": null
    },
    {
-    "name": "RadarScope",
-    "url": "https://apps.apple.com/us/app/radarscope/id288419283",
+    "name": "FL Studio Mobile",
+    "url": "https://apps.apple.com/us/app/fl-studio-mobile/id432850619",
     "rank": 9,
     "previousRank": 8,
     "change": -1
    },
    {
-    "name": "Tiny Computers",
-    "url": "https://apps.apple.com/us/app/tiny-computers/id6816896250",
+    "name": "RadarScope",
+    "url": "https://apps.apple.com/us/app/radarscope/id288419283",
     "rank": 10,
-    "previousRank": 10,
-    "change": 0
+    "previousRank": 9,
+    "change": -1
    }
   ],
-  "previousCheck": "2026-12-23T14:23:24+00:00"
+  "previousCheck": "2026-12-23T23:32:13+00:00"
  },
  "games": {
   "source": "https://store.steampowered.com/api/featuredcategories?cc=us&l=english",
-  "checked": "2026-12-23T23:32:13+00:00",
+  "checked": "2026-12-24T06:45:20+00:00",
   "failed": false,
   "items": [
    {
@@ -667,144 +652,151 @@
     "name": "Steam Frame",
     "url": "https://store.steampowered.com/app/4165890/",
     "rank": 3,
-    "previousRank": 9,
-    "change": 6
+    "previousRank": 3,
+    "change": 0
    },
    {
     "name": "Steam Frame",
     "url": "https://store.steampowered.com/app/4165890/",
     "rank": 4,
-    "previousRank": 9,
-    "change": 5
+    "previousRank": 3,
+    "change": -1
    },
    {
     "name": "Steam Deck",
     "url": "https://store.steampowered.com/app/1675200/",
     "rank": 5,
-    "previousRank": null,
-    "change": null
+    "previousRank": 5,
+    "change": 0
    },
    {
     "name": "Steam Deck",
     "url": "https://store.steampowered.com/app/1675200/",
     "rank": 6,
-    "previousRank": null,
-    "change": null
-   },
-   {
-    "name": "Steam Frame Ergonomic Accessories Kit",
-    "url": "https://store.steampowered.com/app/4978440/",
-    "rank": 7,
-    "previousRank": null,
-    "change": null
+    "previousRank": 5,
+    "change": -1
    },
    {
     "name": "Call of Duty®: Modern Warfare® 4",
     "url": "https://store.steampowered.com/app/4435490/",
-    "rank": 8,
-    "previousRank": 4,
-    "change": -4
+    "rank": 7,
+    "previousRank": 8,
+    "change": 1
    },
    {
-    "name": "Steam Controller",
-    "url": "https://store.steampowered.com/app/4165870/",
-    "rank": 9,
-    "previousRank": 3,
-    "change": -6
+    "name": "Bodycam",
+    "url": "https://store.steampowered.com/app/2406770/",
+    "rank": 8,
+    "previousRank": null,
+    "change": null
    },
    {
     "name": "Baldur's Gate 3",
     "url": "https://store.steampowered.com/app/1086940/",
+    "rank": 9,
+    "previousRank": 10,
+    "change": 1
+   },
+   {
+    "name": "ELDEN RING",
+    "url": "https://store.steampowered.com/app/1245620/",
     "rank": 10,
-    "previousRank": 5,
-    "change": -5
+    "previousRank": null,
+    "change": null
    }
   ],
-  "previousCheck": "2026-12-23T14:23:24+00:00"
+  "previousCheck": "2026-12-23T23:32:13+00:00"
  },
  "shoes": {
   "source": "https://www.allbirds.com/collections/mens-shoes?sort_by=best-selling",
-  "checked": "2026-12-23T23:32:13+00:00",
+  "checked": "2026-12-24T06:45:20+00:00",
   "failed": false,
   "items": [
    {
     "name": "Mens Tree Runners Wheat Dark Beige",
     "url": "https://www.allbirds.com/products/mens-tree-runners-wheat-dark-beige",
     "rank": 1,
-    "previousRank": null,
-    "change": null
+    "previousRank": 1,
+    "change": 0
    },
    {
     "name": "Allbirds Slipper",
     "url": "https://www.allbirds.com/products/allbirds-slipper",
     "rank": 2,
-    "previousRank": 1,
-    "change": -1
+    "previousRank": 2,
+    "change": 0
    },
    {
     "name": "Mens Tree Runner Nz Mushroom",
     "url": "https://www.allbirds.com/products/mens-tree-runner-nz-mushroom",
     "rank": 3,
-    "previousRank": 2,
-    "change": -1
+    "previousRank": 3,
+    "change": 0
    },
    {
     "name": "Mens Wool Cruiser Natural Black",
     "url": "https://www.allbirds.com/products/mens-wool-cruiser-natural-black",
     "rank": 4,
-    "previousRank": 3,
-    "change": -1
+    "previousRank": 4,
+    "change": 0
    },
    {
     "name": "Mens Trail Runners Swt Natural Black Rugged Khaki",
     "url": "https://www.allbirds.com/products/mens-trail-runners-swt-natural-black-rugged-khaki",
     "rank": 5,
-    "previousRank": 4,
-    "change": -1
+    "previousRank": 5,
+    "change": 0
    },
    {
     "name": "Mens Golf Dashers",
     "url": "https://www.allbirds.com/products/mens-golf-dashers",
     "rank": 6,
-    "previousRank": 5,
-    "change": -1
+    "previousRank": 6,
+    "change": 0
    },
    {
     "name": "Mens Allbirds Slide Natural Black",
     "url": "https://www.allbirds.com/products/mens-allbirds-slide-natural-black",
     "rank": 7,
-    "previousRank": 6,
-    "change": -1
+    "previousRank": 7,
+    "change": 0
    },
    {
     "name": "Mens Cruiser Buoy Yellow Natural White Sole",
     "url": "https://www.allbirds.com/products/mens-cruiser-buoy-yellow-natural-white-sole",
     "rank": 8,
-    "previousRank": 7,
-    "change": -1
+    "previousRank": 8,
+    "change": 0
    },
    {
     "name": "Mens Wool Runner Nz Dark Navy",
     "url": "https://www.allbirds.com/products/mens-wool-runner-nz-dark-navy",
     "rank": 9,
-    "previousRank": null,
-    "change": null
+    "previousRank": 9,
+    "change": 0
    },
    {
     "name": "Mens Cruiser Canvas Slip On Sea Spray Natural White Sole",
     "url": "https://www.allbirds.com/products/mens-cruiser-canvas-slip-on-sea-spray-natural-white-sole",
     "rank": 10,
-    "previousRank": 9,
-    "change": -1
+    "previousRank": 10,
+    "change": 0
    }
   ],
-  "previousCheck": "2026-12-23T14:23:24+00:00"
+  "previousCheck": "2026-12-23T23:32:13+00:00"
  },
  "BTC": {
   "source": "https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=86400",
-  "checked": "2026-12-23T23:32:13+00:00",
+  "checked": "2026-12-24T06:45:20+00:00",
   "failed": false,
   "items": [
+   [
+    1797984000,
+    null,
+    null,
+    47973.46,
+    47002.85
+   ],
    [
     1797897600,
     null,
@@ -2757,21 +2749,21 @@
     null,
     71245.01,
     69918.3
-   ],
-   [
-    1773792000,
-    null,
-    null,
-    73934.11,
-    71245.02
    ]
   ]
  },
  "ETH": {
   "source": "https://api.exchange.coinbase.com/products/ETH-USD/candles?granularity=86400",
-  "checked": "2026-12-23T23:32:13+00:00",
+  "checked": "2026-12-24T06:45:20+00:00",
   "failed": false,
   "items": [
+   [
+    1797984000,
+    null,
+    null,
+    1545.18,
+    1524.34
+   ],
    [
     1797897600,
     null,
@@ -4724,21 +4716,20 @@
     null,
     2203.46,
     2137.98
-   ],
-   [
-    1773792000,
-    null,
-    null,
-    2318.15,
-    2203.47
    ]
   ]
  },
  "world": {
   "source": "https://rblvnt-news.nvk8bvbqk5.chatgpt.site/api/news?q=international%20diplomacy%20global%20economy",
-  "checked": "2026-12-23T23:32:13+00:00",
+  "checked": "2026-12-24T06:45:20+00:00",
   "failed": false,
   "items": [
+   {
+    "title": "Vietnam expands global partnerships in a landmark year for diplomacy",
+    "publisher": "VietNamNet",
+    "url": "https://vietnamnet.vn/en/vietnam-expands-global-partnerships-in-a-landmark-year-for-diplomacy-2587097.html",
+    "date": "2026-12-23T00:05:00+00:00"
+   },
    {
     "title": "Openness, innovation and cooperation steer China's 2026 diplomacy",
     "publisher": "Global Times",
@@ -4768,49 +4759,43 @@
     "publisher": "Times Now on MSN",
     "url": "https://www.msn.com/en-in/news/other/india-us-trade-deal-an-opportunity-for-india-s-rise-as-an-economic-superpower-in-a-changing-global-economy/ar-AA2jA13z",
     "date": "2026-12-15T02:35:25+00:00"
-   },
-   {
-    "title": "Cultural diplomacy and its place in the global creative economy",
-    "publisher": "Hindustan Times on MSN",
-    "url": "https://www.msn.com/en-in/news/other/cultural-diplomacy-and-its-place-in-the-global-creative-economy/ar-AA2jl8xP",
-    "date": "2026-12-11T01:49:01+00:00"
    }
   ]
  },
  "technology": {
   "source": "https://rblvnt-news.nvk8bvbqk5.chatgpt.site/api/news?q=AI%20technology%20regulation",
-  "checked": "2026-12-23T23:32:13+00:00",
+  "checked": "2026-12-24T06:45:20+00:00",
   "failed": false,
   "items": [
    {
+    "title": "AI regulation must balance safeguards with greater adoption, says MeitY Secretary",
+    "publisher": "The Hindu BusinessLine",
+    "url": "https://www.thehindubusinessline.com/news/ai-regulation-must-balance-safeguards-with-greater-adoption-says-meity-secretary/article71849665.ece",
+    "date": "2026-12-23T22:00:00+00:00"
+   },
+   {
+    "title": "Before Sam Altman and Neel Nanda, these tech leaders demanded AI regulation",
+    "publisher": "Times Now on MSN",
+    "url": "https://www.msn.com/en-in/news/other/before-sam-altman-and-neel-nanda-these-tech-leaders-demanded-ai-regulation/ar-AA2kfjrS",
+    "date": "2026-12-23T21:24:13+00:00"
+   },
+   {
+    "title": "AI’s Biggest Backers Warm Up To Regulation: Gerstner Says ‘Never Been More Cooperation Between Elon, Dario, Sam, Sunder’ As Altman Seeks Federal Agency",
+    "publisher": "Stocktwits",
+    "url": "https://stocktwits.com/news-articles/markets/equity/ai-s-biggest-backers-warm-up-to-regulation-gerstner-says-never-been-more-cooperation-between-elon-dario-sam-sunder-as-altman-seeks-federal-agency/cNdkL5lRa7f",
+    "date": "2026-12-23T19:30:00+00:00"
+   },
+   {
     "title": "Northeast State launches AI center to prepare students as lawmakers push for regulation",
     "publisher": "WCYB on MSN",
-    "url": "https://www.msn.com/en-us/technology/artificial-intelligence/northeast-state-launches-ai-center-to-prepare-students-as-lawmakers-push-for-regulation/ar-AA2keqvH",
+    "url": "https://www.msn.com/en-us/news/other/northeast-state-launches-ai-center-to-prepare-students-as-lawmakers-push-for-regulation/ar-AA2keqvH",
     "date": "2026-12-23T14:03:10+00:00"
-   },
-   {
-    "title": "Sam Altman Proposes Federal AI Agency With Capability Limits",
-    "publisher": "Unite.AI",
-    "url": "https://www.unite.ai/sam-altman-proposes-federal-ai-agency-with-capability-limits/",
-    "date": "2026-12-23T13:45:00+00:00"
-   },
-   {
-    "title": "Trump’s AI task force tells agencies to address risks with existing laws",
-    "publisher": "FedScoop",
-    "url": "https://fedscoop.com/trump-ai-force-agencies-risks-existing-law-memo/",
-    "date": "2026-12-23T12:35:00+00:00"
    },
    {
     "title": "Hillary Clinton Calls Trump's Lack of AI Regulation 'Maddening,' Says US Should Work With China",
     "publisher": "TheWrap on MSN",
     "url": "https://www.msn.com/en-us/news/other/hillary-clinton-calls-trump-s-lack-of-ai-regulation-maddening-says-us-should-work-with-china/ar-AA2kdLqt",
     "date": "2026-12-23T10:17:04+00:00"
-   },
-   {
-    "title": "New York Turns to AI to Streamline State Regulations",
-    "publisher": "PYMNTS.com",
-    "url": "https://www.pymnts.com/news/artificial-intelligence/2026/new-york-turns-to-ai-to-streamline-state-regulations/",
-    "date": "2026-12-22T07:36:00+00:00"
    },
    {
     "title": "Factbox-AI Firms Seek to Shape US Rules Before Democrats Take Control of Congress",
@@ -4822,32 +4807,20 @@
  },
  "economy": {
   "source": "https://rblvnt-news.nvk8bvbqk5.chatgpt.site/api/news?q=US%20economy",
-  "checked": "2026-12-23T23:32:13+00:00",
+  "checked": "2026-12-24T06:45:20+00:00",
   "failed": false,
   "items": [
-   {
-    "title": "China, United States extend trade truce by six months",
-    "publisher": "UPI News on MSN",
-    "url": "https://www.msn.com/en-us/news/other/china-united-states-extend-trade-truce-by-six-months/ar-AA2kdZFZ",
-    "date": "2026-12-23T14:36:17+00:00"
-   },
-   {
-    "title": "US, China agree to extend trade truce 6 more months",
-    "publisher": "Politico",
-    "url": "https://www.politico.com/news/2026/12/23/us-china-agree-to-six-month-extension-of-trade-truce-01227067",
-    "date": "2026-12-23T13:58:00+00:00"
-   },
    {
     "title": "US third-quarter GDP growth unrevised at 4.3%",
     "publisher": "Reuters on MSN",
     "url": "https://www.msn.com/en-us/news/other/us-third-quarter-gdp-growth-unrevised-at-43/ar-AA2kcLps",
-    "date": "2026-12-23T13:06:00+00:00"
+    "date": "2026-12-23T20:00:00+00:00"
    },
    {
-    "title": "US Consumer Spending Picks Up as Key Inflation Gauge Slows",
-    "publisher": "Bloomberg",
-    "url": "https://www.bloomberg.com/news/articles/2026-12-23/us-consumer-spending-picks-up-core-pce-inflation-rises-0-2",
-    "date": "2026-12-23T07:54:00+00:00"
+    "title": "US Economic Strength Lifts the Dollar",
+    "publisher": "Yahoo Finance",
+    "url": "https://finance.yahoo.com/economy/policy/articles/us-economic-strength-lifts-dollar-203210370.html",
+    "date": "2026-12-23T12:32:00+00:00"
    },
    {
     "title": "Dollar Gains on Stronger-Than-Expected US Economic News",
@@ -4860,12 +4833,24 @@
     "publisher": "Fox Business on MSN",
     "url": "https://www.msn.com/en-us/money/economy/us-economy-grew-at-a-4-3-pace-in-third-quarter/ar-AA2kcVaE",
     "date": "2026-12-23T05:41:20+00:00"
+   },
+   {
+    "title": "US economic sanctions haven’t fazed its global adversaries",
+    "publisher": "The Wall Street Journal on MSN",
+    "url": "https://www.msn.com/en-us/money/economy/us-economic-sanctions-haven-t-fazed-its-global-adversaries/ar-AA2kc6qf",
+    "date": "2026-12-23T03:36:00+00:00"
+   },
+   {
+    "title": "US economy faces ‘a new kind of fragility’ as cyber risks grow, Fed official warns",
+    "publisher": "CNN on MSN",
+    "url": "https://www.msn.com/en-us/news/other/us-economy-faces-a-new-kind-of-fragility-as-cyber-risks-grow-fed-official-warns/ar-AA2jAxmE",
+    "date": "2026-12-15T02:00:22+00:00"
    }
   ]
  },
  "defense": {
   "source": "https://rblvnt-news.nvk8bvbqk5.chatgpt.site/api/news?q=US%20defense%20budget",
-  "checked": "2026-12-23T23:32:13+00:00",
+  "checked": "2026-12-24T06:45:20+00:00",
   "failed": false,
   "items": [
    {
@@ -4877,21 +4862,39 @@
    {
     "title": "US House rejects defense policy bill, raising concern it may fail for the first time",
     "publisher": "Reuters on MSN",
-    "url": "https://www.msn.com/en-us/news/other/us-house-rejects-defense-policy-bill-raising-concern-it-may-fail-for-the-first-time/ar-AA2jJXXC?ocid=BingNewsVerp",
-    "date": "2026-12-16T20:28:49+00:00"
+    "url": "https://www.msn.com/en-us/news/other/us-house-rejects-defense-policy-bill-raising-concern-it-may-fail-for-the-first-time/ar-AA2jL2Rk?ocid=BingNewsVerp",
+    "date": "2026-12-17T02:52:38+00:00"
    }
   ]
  },
  "alliances": {
   "source": "https://rblvnt-news.nvk8bvbqk5.chatgpt.site/api/news?q=NATO%20defense%20spending",
-  "checked": "2026-12-23T23:32:13+00:00",
+  "checked": "2026-12-24T06:45:20+00:00",
   "failed": false,
   "items": [
    {
+    "title": "NATO’s Air Defense Network Just Got a Big Boost on the Russian Border",
+    "publisher": "The National Interest on MSN",
+    "url": "https://www.msn.com/en-us/news/other/nato-s-air-defense-network-just-got-a-big-boost-on-the-russian-border/ar-AA2kdmnh",
+    "date": "2026-12-23T10:00:00+00:00"
+   },
+   {
     "title": "Trump demanded NATO members raise defense spending from 2% to 5% of GDP - European governments raised concerns over the increase",
     "publisher": "FORGOTTEN HISTORY on MSN",
-    "url": "https://www.msn.com/en-ca/news/other/trump-demanded-nato-members-raise-defense-spending-from-2-to-5-of-gdp-european-governments-raised-concerns-over-the-increase/vi-AA2kcoX5",
+    "url": "https://www.msn.com/en-au/news/other/trump-demanded-nato-members-raise-defense-spending-from-2-to-5-of-gdp-european-governments-raised-concerns-over-the-increase/vi-AA2kcoX5",
     "date": "2026-12-23T05:32:53+00:00"
+   },
+   {
+    "title": "Britain’s 1,000-Day Defense Challenge: Can Drones Close the Readiness Gap? DRONELIFE Exclusive Op-Ed",
+    "publisher": "Dronelife",
+    "url": "https://dronelife.com/2026/12/22/uk-defense-readiness-drone-deployment",
+    "date": "2026-12-22T07:24:00+00:00"
+   },
+   {
+    "title": "NATO auditors emphasise public trust as Spain outlines defence spending priorities",
+    "publisher": "The Brussels Times",
+    "url": "https://www.brusselstimes.com/eu-affairs/2455169/nato-auditors-emphasise-public-trust-as-spain-outlines-defence-spending-priorities/",
+    "date": "2026-12-16T16:00:00+00:00"
    },
    {
     "title": "Britain in talks with Nato over what counts as defence spending as 2035 target looms",
@@ -4900,16 +4903,16 @@
     "date": "2026-12-13T12:03:00+00:00"
    },
    {
-    "title": "Healey indicates UK may seek to redefine defence spending to meet Nato target",
-    "publisher": "The Guardian",
-    "url": "https://www.theguardian.com/politics/2026/dec/13/healey-indicates-uk-may-seek-to-redefine-defence-spending-to-meet-nato-target",
-    "date": "2026-12-13T04:20:00+00:00"
+    "title": "UK weighs counting private investment toward NATO spending targets",
+    "publisher": "Independent Journal Review",
+    "url": "https://ijr.com/discover/uk-discusses-counting-private-investment-toward-nato-target-94a9a426",
+    "date": "2026-12-13T10:00:00+00:00"
    }
   ]
  },
  "fomc": {
   "source": "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm",
-  "checked": "2026-12-23T23:32:13+00:00",
+  "checked": "2026-12-24T06:45:20+00:00",
   "failed": false,
   "items": [
    {
@@ -4948,7 +4951,7 @@
  },
  "reports320193": {
   "source": "https://stockanalysis.com/stocks/aapl/filings/",
-  "checked": "2026-12-23T06:34:38+00:00",
+  "checked": "2026-12-24T06:45:20+00:00",
   "failed": false,
   "items": [
    {
@@ -5005,7 +5008,7 @@
  },
  "reports789019": {
   "source": "https://stockanalysis.com/stocks/msft/filings/",
-  "checked": "2026-12-23T06:34:38+00:00",
+  "checked": "2026-12-24T06:45:20+00:00",
   "failed": false,
   "items": [
    {
@@ -5062,7 +5065,7 @@
  },
  "reports1045810": {
   "source": "https://stockanalysis.com/stocks/nvda/filings/",
-  "checked": "2026-12-23T06:34:38+00:00",
+  "checked": "2026-12-24T06:45:20+00:00",
   "failed": false,
   "items": [
    {
@@ -5119,7 +5122,7 @@
  },
  "reports1652044": {
   "source": "https://stockanalysis.com/stocks/googl/filings/",
-  "checked": "2026-12-23T06:34:38+00:00",
+  "checked": "2026-12-24T06:45:20+00:00",
   "failed": false,
   "items": [
    {
@@ -5176,7 +5179,7 @@
  },
  "reports1018724": {
   "source": "https://stockanalysis.com/stocks/amzn/filings/",
-  "checked": "2026-12-23T06:34:38+00:00",
+  "checked": "2026-12-24T06:45:20+00:00",
   "failed": false,
   "items": [
    {
@@ -5233,7 +5236,7 @@
  },
  "reports1326801": {
   "source": "https://stockanalysis.com/stocks/meta/filings/",
-  "checked": "2026-12-23T06:34:38+00:00",
+  "checked": "2026-12-24T06:45:20+00:00",
   "failed": false,
   "items": [
    {
@@ -5290,7 +5293,7 @@
  },
  "reports1318605": {
   "source": "https://stockanalysis.com/stocks/tsla/filings/",
-  "checked": "2026-12-23T06:34:38+00:00",
+  "checked": "2026-12-24T06:45:20+00:00",
   "failed": false,
   "items": [
    {
@@ -5347,7 +5350,7 @@
  },
  "reports1050446": {
   "source": "https://stockanalysis.com/stocks/mstr/filings/",
-  "checked": "2026-12-23T06:34:38+00:00",
+  "checked": "2026-12-24T06:45:20+00:00",
   "failed": false,
   "items": [
    {
@@ -5404,7 +5407,7 @@
  },
  "reports1679788": {
   "source": "https://stockanalysis.com/stocks/coin/filings/",
-  "checked": "2026-12-23T06:34:38+00:00",
+  "checked": "2026-12-24T06:45:20+00:00",
   "failed": false,
   "items": [
    {
@@ -5461,7 +5464,7 @@
  },
  "reports1783879": {
   "source": "https://stockanalysis.com/stocks/hood/filings/",
-  "checked": "2026-12-23T06:34:38+00:00",
+  "checked": "2026-12-24T06:45:20+00:00",
   "failed": false,
   "items": [
    {
@@ -5519,13 +5522,13 @@
  "reports1067983": {
   "source": "https://stockanalysis.com/stocks/brk.b/filings/",
   "failed": true,
-  "attempted": "2026-12-23T23:32:13+00:00",
+  "attempted": "2026-12-24T06:45:20+00:00",
   "ticker": "BRK.B",
   "name": "Berkshire Hathaway"
  },
  "reports19617": {
   "source": "https://stockanalysis.com/stocks/jpm/filings/",
-  "checked": "2026-12-23T06:34:38+00:00",
+  "checked": "2026-12-24T06:45:20+00:00",
   "failed": false,
   "items": [
    {
