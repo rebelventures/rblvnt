@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "at": "2026-12-24T06:07:19.431Z",
+  "at": "2026-12-24T13:55:16.895Z",
   "feeds": 6,
   "total": 6,
   "evidence": [
@@ -42,15 +42,23 @@
     }
   ],
   "change": {
-    "since": "2026-12-23T22:58:06.959Z",
-    "added": [
-      "https://www.seafoodsource.com/news/us-congress-averts-government-shutdown-house-passes-farm-bill"
-    ],
-    "removed": [
-      "https://spectrumlocalnews.com/us/snplus/politics/2026/02/03/house-vote-government-shutdown"
-    ]
+    "since": "2026-12-24T06:07:19.431Z",
+    "added": [],
+    "removed": []
   },
   "history": [
+    {
+      "at": "2026-12-24T13:55:16.895Z",
+      "support": 2,
+      "counter": 2,
+      "signals": [
+        "Cross-party action",
+        "Funding pressure",
+        "Funding secured",
+        "Threats to public officials"
+      ],
+      "feeds": 6
+    },
     {
       "at": "2026-12-24T06:07:19.431Z",
       "support": 2,
