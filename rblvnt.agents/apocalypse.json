@@ -1,18 +1,9 @@
 {
   "schema": 1,
-  "at": "2026-12-23T22:58:06.959Z",
+  "at": "2026-12-24T06:07:19.431Z",
   "feeds": 6,
   "total": 6,
   "evidence": [
-    {
-      "side": "counter",
-      "signal": "Funding secured",
-      "reason": "A funding deal shows institutions can still resolve a standoff.",
-      "title": "Trump signs spending package, ending partial shutdown",
-      "publisher": "Spectrum News",
-      "url": "https://spectrumlocalnews.com/us/snplus/politics/2026/02/03/house-vote-government-shutdown",
-      "published": "2026-12-23T13:09:00.000Z"
-    },
     {
       "side": "counter",
       "signal": "Cross-party action",
@@ -39,21 +30,39 @@
       "publisher": "New Jersey Globe",
       "url": "https://newjerseyglobe.com/legislature/mcguckin-bill-would-increase-penalties-for-threats-against-judges/",
       "published": "2026-12-16T11:18:00.000Z"
+    },
+    {
+      "side": "counter",
+      "signal": "Funding secured",
+      "reason": "A funding deal shows institutions can still resolve a standoff.",
+      "title": "US Congress averts government shutdown; House passes Farm Bill",
+      "publisher": "SeafoodSource",
+      "url": "https://www.seafoodsource.com/news/us-congress-averts-government-shutdown-house-passes-farm-bill",
+      "published": "2026-12-14T11:19:00.000Z"
     }
   ],
   "change": {
-    "since": "2026-12-23T13:51:01.539Z",
+    "since": "2026-12-23T22:58:06.959Z",
     "added": [
-      "https://spectrumlocalnews.com/us/snplus/politics/2026/02/03/house-vote-government-shutdown",
-      "https://www.politico.com/news/2026/12/20/bipartisan-health-bill-doctors-pbms-biosimilars-01222187",
-      "https://www.yahoo.com/news/us/articles/grit-gridlock-thin-margins-looking-110215847.html"
+      "https://www.seafoodsource.com/news/us-congress-averts-government-shutdown-house-passes-farm-bill"
     ],
     "removed": [
-      "https://www.thecable.ng/austin-okai-asks-tinubu-to-end-recurring-yuletide-gridlock-on-abuja-lokoja-highway/",
-      "https://www.seafoodsource.com/news/us-congress-averts-government-shutdown-house-passes-farm-bill"
+      "https://spectrumlocalnews.com/us/snplus/politics/2026/02/03/house-vote-government-shutdown"
     ]
   },
   "history": [
+    {
+      "at": "2026-12-24T06:07:19.431Z",
+      "support": 2,
+      "counter": 2,
+      "signals": [
+        "Cross-party action",
+        "Funding pressure",
+        "Funding secured",
+        "Threats to public officials"
+      ],
+      "feeds": 6
+    },
     {
       "at": "2026-12-23T22:58:06.959Z",
       "support": 2,
