@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "at": "2026-12-25T13:49:53.147Z",
+  "at": "2026-12-25T22:57:02.189Z",
   "feeds": 6,
   "total": 6,
   "evidence": [
@@ -42,15 +42,23 @@
     }
   ],
   "change": {
-    "since": "2026-12-25T06:01:56.144Z",
-    "added": [
-      "https://www.yahoo.com/news/videos/senate-passes-bipartisan-college-sports-190114782.html"
-    ],
-    "removed": [
-      "https://www.politico.com/news/2026/12/20/bipartisan-health-bill-doctors-pbms-biosimilars-01222187"
-    ]
+    "since": "2026-12-25T13:49:53.147Z",
+    "added": [],
+    "removed": []
   },
   "history": [
+    {
+      "at": "2026-12-25T22:57:02.189Z",
+      "support": 2,
+      "counter": 2,
+      "signals": [
+        "Cross-party action",
+        "Funding pressure",
+        "Funding secured",
+        "Threats to public officials"
+      ],
+      "feeds": 6
+    },
     {
       "at": "2026-12-25T13:49:53.147Z",
       "support": 2,
