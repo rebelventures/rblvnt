@@ -449,7 +449,7 @@ async function startMockExternalServices(overrides = {}) {
     if (m === 'GET' && p.startsWith('/gh/repos/rebelventures/rblvnt/contents/')) {
       const ref = u.searchParams.get('ref')
       state.contentRefsFetched.push(ref)
-      if (!ref || ref !== HEAD_SHA) return send(404, { message: `Unexpected unpinned ref ${ref}` })
+      if (!ref || (ref !== HEAD_SHA && ref !== INTEGRATION_SHA)) return send(404, { message: `Unexpected unpinned ref ${ref}` })
       const relPath = decodeURIComponent(p.slice('/gh/repos/rebelventures/rblvnt/contents/'.length))
       const content = state.repoFiles[relPath]
       if (typeof content !== 'string') return send(404, { message: 'Not Found' })
@@ -552,6 +552,20 @@ async function startMockExternalServices(overrides = {}) {
       return send(200, {
         success: true,
         result: { id: NEW_WORKER_VERSION, number: 42, metadata: { has_preview: false } },
+      })
+    }
+    if (m === 'GET' && p === `/cf/accounts/${PINNED_CF_ACCOUNT_ID}/workers/scripts/rblvnt-agents/deployments`) {
+      return send(200, {
+        success: true,
+        result: {
+          deployments: [
+            {
+              id: 'dep_live_current',
+              strategy: 'percentage',
+              versions: [{ version_id: state.activeWorkerVersion, percentage: 100 }],
+            },
+          ],
+        },
       })
     }
     if (m === 'POST' && p === `/cf/accounts/${PINNED_CF_ACCOUNT_ID}/workers/scripts/rblvnt-agents/deployments`) {
@@ -826,7 +840,7 @@ test('PRIORITY: recovery after traffic switch and health failure restores previo
       assert.match(note, /\[rejected_rolled_back\]/)
       assert.match(note, new RegExp(`workerVersionId=${NEW_WORKER_VERSION}`))
       assert.match(note, new RegExp(`RollbackActions: rollback_worker:ok:${PREV_WORKER_VERSION}`))
-      assert.match(note, new RegExp(`PartialReceipts: deploy_worker\\(v=${NEW_WORKER_VERSION},sha=none,switched=true\\)`))
+      assert.match(note, new RegExp(`PartialReceipts: deploy_worker\\(v=${NEW_WORKER_VERSION},sha=none,switched=true`))
       assert.match(note, /RequiresManualIntervention: false/)
       assert.ok(!note.includes(TEST_CF_DEPLOY_TOKEN))
       assert.ok(!note.includes(TEST_CF_POLICY_VERIFIER_TOKEN))
@@ -1598,7 +1612,8 @@ test('isolated end-to-end SUCCESS with realistic GitHub/Cloudflare/Worker contra
         [...new Set(stack.mock.state.cfProbeCalls)].sort(),
         ['account_tokens', 'billing', 'd1_admin', 'dns_zones', 'kv_namespaces', 'queues', 'r2_buckets']
       )
-      assert.ok(stack.mock.state.contentRefsFetched.every(ref => ref === HEAD_SHA))
+      assert.ok(stack.mock.state.contentRefsFetched.every(ref => ref === HEAD_SHA || ref === INTEGRATION_SHA))
+      assert.ok(stack.mock.state.contentRefsFetched.includes(INTEGRATION_SHA))
 
       // Worker uploaded all 3 modules fetched from pinned headSha with keep_bindings & AI_BRIEF_ENABLED=false
       assert.equal(stack.mock.state.workerUploads.length, 1)
