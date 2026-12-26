@@ -174,8 +174,9 @@ export async function fetchPinnedWorkerBundle(githubAdapter, { repo = ALLOWED_RE
  *   builds, and #129 zero-bypass rulesets.
  * - Implements strictly #129 review- and CI-compliant PR rollback: opens a clean
  *   revert PR (zero force push), NEVER attempts an illegal bypass merge if
- *   independent review or required CI is absent, and merges ONLY once live
- *   independent exact-head approval and passing trusted CI are verified.
+ *   independent review or required CI is absent, NEVER clobbers intervening
+ *   commits (fails closed with ROLLBACK_INTERVENING_CHANGES), and merges ONLY
+ *   once live independent exact-head approval and passing trusted CI are verified.
  */
 export class GitHubReleaseAdapter {
   constructor({
@@ -382,16 +383,79 @@ export class GitHubReleaseAdapter {
   }
 
   /**
-   * Matches real GitHub Actions check-run contract:
-   * 1. Queries GET /commits/{headSha}/check-runs (where real GitHub attaches PR check runs).
-   * 2. Verifies app.slug === 'github-actions' and fetches /actions/runs/{runId} to confirm
-   *    repository === 'rebelventures/rblvnt', trusted workflow path (.github/workflows/test.yml),
-   *    and exact head_sha === sha.
-   * 3. Verifies integrationSha via GET /git/commits/{integrationSha} parents === [baseSha, headSha]
-   *    and ensures the workflow run started at or after the pinned base commit timestamp
-   *    so stale CI from an older base branch is rejected fail-closed.
+   * Verifies at the provider boundary that:
+   * 1. Live baseBranch head still equals baseSha (when baseBranch is provided).
+   * 2. integrationSha is an actual 2-parent merge commit of [baseSha, headSha].
+   * Returns commit timestamps so callers can enforce CI freshness fail-closed.
    */
-  async getChecks({ repo, sha, baseSha, integrationSha }) {
+  async verifyIntegrationCommit({ repo, baseBranch = null, headSha, baseSha, integrationSha }) {
+    const [owner, name] = this._assertRepo(repo)
+    check(SHA40_RE.test(headSha || ''), 'Valid 40-char headSha required', 'INVALID_SHA')
+    check(SHA40_RE.test(baseSha || ''), 'Valid 40-char baseSha required', 'INVALID_BASE_SHA')
+    check(SHA40_RE.test(integrationSha || ''), 'Valid 40-char integrationSha required', 'INVALID_INTEGRATION_SHA')
+
+    if (baseBranch) {
+      const liveHead = await this.getBranchHead({ repo, branch: baseBranch })
+      check(
+        liveHead === baseSha,
+        `Provider boundary base drift on ${baseBranch}: expected ${baseSha}, live ${liveHead}`,
+        'BASE_DRIFT'
+      )
+    }
+
+    const integRes = await fetchJsonStrict({
+      url: `${this.apiBase}/repos/${owner}/${name}/git/commits/${encodeURIComponent(integrationSha)}`,
+      headers: this._readHeaders(),
+      allowedOrigins: this.allowedOrigins,
+      fetchImpl: this.fetchImpl,
+      timeoutMs: this.timeoutMs,
+    })
+    check(
+      integRes.ok && Array.isArray(integRes.json?.parents) && integRes.json.parents.length === 2,
+      `Unable to verify 2-parent integration commit ${integrationSha}`,
+      'INTEGRATION_DRIFT'
+    )
+    const [pBase, pHead] = integRes.json.parents.map(p => p.sha)
+    check(
+      pBase === baseSha && pHead === headSha,
+      `Integration commit ${integrationSha} parents [${pBase}, ${pHead}] do not match [${baseSha}, ${headSha}]`,
+      'INTEGRATION_DRIFT'
+    )
+
+    const integTs = integRes.json?.committer?.date || integRes.json?.author?.date || null
+    const integrationCommitTimeMs = integTs && Number.isFinite(Date.parse(integTs)) ? Date.parse(integTs) : null
+
+    const baseRes = await fetchJsonStrict({
+      url: `${this.apiBase}/repos/${owner}/${name}/git/commits/${encodeURIComponent(baseSha)}`,
+      headers: this._readHeaders(),
+      allowedOrigins: this.allowedOrigins,
+      fetchImpl: this.fetchImpl,
+      timeoutMs: this.timeoutMs,
+    })
+    const baseTs = baseRes.json?.committer?.date || baseRes.json?.author?.date || null
+    const baseCommitTimeMs = baseRes.ok && baseTs && Number.isFinite(Date.parse(baseTs)) ? Date.parse(baseTs) : null
+
+    return {
+      ok: true,
+      baseSha: pBase,
+      headSha: pHead,
+      integrationSha,
+      baseCommitTimeMs,
+      integrationCommitTimeMs,
+    }
+  }
+
+  /**
+   * Matches real GitHub Actions check-run contract fail-closed:
+   * 1. Queries GET /commits/{headSha}/check-runs.
+   * 2. Verifies app.slug === 'github-actions', /actions/runs/{runId} repository,
+   *    trusted workflow path (.github/workflows/test.yml), event === 'pull_request',
+   *    status === 'completed', conclusion === 'success', and exact head_sha === sha.
+   * 3. Verifies integrationSha parents === [baseSha, headSha] and enforces
+   *    baseCommitTimeMs !== null with wfRunMs >= baseCommitTimeMs (and >= integrationCommitTimeMs
+   *    when present), plus exact pull_requests[].base.sha/ref matching when present.
+   */
+  async getChecks({ repo, sha, baseBranch = null, baseSha, prNumber = null, integrationSha }) {
     const [owner, name] = this._assertRepo(repo)
     check(SHA40_RE.test(sha || ''), 'Valid 40-char head sha required for getChecks', 'INVALID_SHA')
 
@@ -408,39 +472,29 @@ export class GitHubReleaseAdapter {
     let verifiedIntegrationSha = null
     let verifiedBaseSha = null
     let baseCommitTimeMs = null
-    if (SHA40_RE.test(integrationSha || '')) {
-      const integRes = await fetchJsonStrict({
-        url: `${this.apiBase}/repos/${owner}/${name}/git/commits/${encodeURIComponent(integrationSha)}`,
-        headers: this._readHeaders(),
-        allowedOrigins: this.allowedOrigins,
-        fetchImpl: this.fetchImpl,
-        timeoutMs: this.timeoutMs,
-      })
-      if (integRes.ok && Array.isArray(integRes.json?.parents) && integRes.json.parents.length === 2) {
-        const [pBase, pHead] = integRes.json.parents.map(p => p.sha)
-        if (pBase === baseSha && pHead === sha) {
-          verifiedIntegrationSha = integrationSha
-          verifiedBaseSha = pBase
-        }
-      }
-    }
-    if (SHA40_RE.test(baseSha || '')) {
-      const baseRes = await fetchJsonStrict({
-        url: `${this.apiBase}/repos/${owner}/${name}/git/commits/${encodeURIComponent(baseSha)}`,
-        headers: this._readHeaders(),
-        allowedOrigins: this.allowedOrigins,
-        fetchImpl: this.fetchImpl,
-        timeoutMs: this.timeoutMs,
-      })
-      const ts = baseRes.json?.committer?.date || baseRes.json?.author?.date
-      if (baseRes.ok && ts && Number.isFinite(Date.parse(ts))) {
-        baseCommitTimeMs = Date.parse(ts)
+    let integrationCommitTimeMs = null
+    if (SHA40_RE.test(integrationSha || '') && SHA40_RE.test(baseSha || '')) {
+      try {
+        const integ = await this.verifyIntegrationCommit({
+          repo,
+          baseBranch: null,
+          headSha: sha,
+          baseSha,
+          integrationSha,
+        })
+        verifiedIntegrationSha = integ.integrationSha
+        verifiedBaseSha = integ.baseSha
+        baseCommitTimeMs = integ.baseCommitTimeMs
+        integrationCommitTimeMs = integ.integrationCommitTimeMs
+      } catch {
+        verifiedIntegrationSha = null
+        verifiedBaseSha = null
       }
     }
 
     const out = []
     for (const run of res.json.check_runs) {
-      const isGhActions = run.app?.slug === 'github-actions'
+      const isGhActions = run.app?.slug === 'github-actions' && run.head_sha === sha
       let trusted = false
       let runHeadSha = run.head_sha || null
       let runBaseSha = null
@@ -462,19 +516,35 @@ export class GitHubReleaseAdapter {
             const wf = wfRes.json
             const wfRepoOk = wf.repository?.full_name === ALLOWED_RELEASE_REPO
             const wfPathOk = this.trustedWorkflowPaths.has(wf.path)
-            const wfEventOk = wf.event === 'pull_request' || wf.event === 'push'
+            // Must be pull_request event so GitHub Actions actually tested the PR merge integration
+            const wfEventOk = wf.event === 'pull_request'
             const wfHeadOk = wf.head_sha === sha
+            const wfCompletedOk = (wf.status == null || wf.status === 'completed') && (wf.conclusion == null || wf.conclusion === 'success')
             const wfRunMs = Date.parse(wf.run_started_at || wf.created_at || '')
-            const freshAgainstBase = baseCommitTimeMs === null || (Number.isFinite(wfRunMs) && wfRunMs >= baseCommitTimeMs)
 
-            trusted = Boolean(wfRepoOk && wfPathOk && wfEventOk && wfHeadOk)
+            // Fail CLOSED if base commit timestamp is missing or run predates base/integration commit
+            const freshAgainstBase =
+              baseCommitTimeMs !== null &&
+              Number.isFinite(wfRunMs) &&
+              wfRunMs >= baseCommitTimeMs &&
+              (integrationCommitTimeMs === null || wfRunMs >= integrationCommitTimeMs)
+
+            // If workflow run lists pull_requests metadata, verify exact base SHA/ref/PR match
+            let prMetaOk = true
+            let prBase = null
+            if (Array.isArray(wf.pull_requests) && wf.pull_requests.length > 0) {
+              const matchingPr = wf.pull_requests.find(p => prNumber == null || p.number == null || p.number === prNumber) || wf.pull_requests[0]
+              prBase = matchingPr?.base?.sha || null
+              const refOk = !baseBranch || !matchingPr?.base?.ref || matchingPr.base.ref === baseBranch
+              prMetaOk = Boolean(prBase === baseSha && refOk)
+            }
+
+            trusted = Boolean(wfRepoOk && wfPathOk && wfEventOk && wfHeadOk && wfCompletedOk)
             runHeadSha = wf.head_sha || runHeadSha
-            const prBase = wf.pull_requests?.[0]?.base?.sha || null
-            if (freshAgainstBase) {
+            if (trusted && freshAgainstBase && prMetaOk && verifiedIntegrationSha) {
               runBaseSha = prBase || verifiedBaseSha
               runIntegrationSha = verifiedIntegrationSha
             } else {
-              // Stale run predates current base commit -> expose mismatched/null base & integration
               runBaseSha = prBase && prBase !== baseSha ? prBase : null
               runIntegrationSha = null
             }
@@ -512,9 +582,11 @@ export class GitHubReleaseAdapter {
   /**
    * Merges an approved PR using a short-lived, single-repository GitHub App
    * installation token revoked immediately in finally. Enforces active lease
-   * fencing AND live PR head/base/integration binding right at the provider boundary.
+   * fencing, live PR head/baseBranch/baseSha/integrationSha binding, live
+   * branch head, AND 2-parent integration commit verification right at the
+   * provider mutation boundary.
    */
-  async mergePullRequest({ repo, prNumber, expectedHeadSha, expectedBaseSha, expectedIntegrationSha, fenceToken, scope }) {
+  async mergePullRequest({ repo, prNumber, expectedBaseBranch = null, expectedHeadSha, expectedBaseSha, expectedIntegrationSha, fenceToken, scope }) {
     const [owner, name] = this._assertRepo(repo)
     check(scope === 'repo_pr_merge_only', `Disallowed merge scope: ${String(scope)}`, 'EXCESSIVE_PRIVILEGE')
     check(SHA40_RE.test(expectedHeadSha || ''), 'Valid 40-char expectedHeadSha required for merge', 'INVALID_SHA')
@@ -522,20 +594,38 @@ export class GitHubReleaseAdapter {
     check(SHA40_RE.test(expectedIntegrationSha || ''), 'Valid 40-char expectedIntegrationSha required for merge', 'INVALID_INTEGRATION_SHA')
     check(this.credentialBroker, 'ScopedCredentialBroker required for PR merge', 'MISSING_CREDENTIAL')
 
-    // Live provider-boundary binding recheck before minting merge credentials
+    // Live provider-boundary binding + integration + branch-head recheck BEFORE minting credentials
     const livePr = await this.getPullRequest({ repo, prNumber })
     check(livePr && livePr.state === 'open' && !livePr.draft && livePr.mergeable === true, 'PR not mergeable at provider boundary', 'PR_NOT_MERGEABLE')
+    check(['main', 'rblvnt.agents'].includes(livePr.baseBranch), `Disallowed PR baseBranch at provider boundary: ${String(livePr.baseBranch)}`, 'BASE_MISMATCH')
+    if (expectedBaseBranch) {
+      check(livePr.baseBranch === expectedBaseBranch, `Provider boundary baseBranch mismatch (expected ${expectedBaseBranch}, live ${livePr.baseBranch})`, 'BASE_MISMATCH')
+    }
     check(livePr.headSha === expectedHeadSha, 'Provider boundary headSha drift detected before merge', 'STALE_SHA')
     check(livePr.baseSha === expectedBaseSha, 'Provider boundary baseSha drift detected before merge', 'BASE_DRIFT')
     check(livePr.integrationSha === expectedIntegrationSha, 'Provider boundary integrationSha drift detected before merge', 'INTEGRATION_DRIFT')
+    await this.verifyIntegrationCommit({
+      repo,
+      baseBranch: livePr.baseBranch,
+      headSha: expectedHeadSha,
+      baseSha: expectedBaseSha,
+      integrationSha: expectedIntegrationSha,
+    })
 
     const lockKeys = [`repo:${repo}:branch:${livePr.baseBranch}`]
     this._assertFence({ fenceToken, resourceKeys: lockKeys })
 
     const lease = await this.credentialBroker.mintGitHubMergeToken({ repo, scope })
     try {
-      // Re-assert active lock lease immediately before mutating PUT /merge
+      // Re-assert active lock lease AND live integration/base state immediately before mutating PUT /merge
       this._assertFence({ fenceToken, resourceKeys: lockKeys })
+      await this.verifyIntegrationCommit({
+        repo,
+        baseBranch: livePr.baseBranch,
+        headSha: expectedHeadSha,
+        baseSha: expectedBaseSha,
+        integrationSha: expectedIntegrationSha,
+      })
       const res = await fetchJsonStrict({
         url: `${this.apiBase}/repos/${owner}/${name}/pulls/${prNumber}/merge`,
         method: 'PUT',
@@ -638,18 +728,61 @@ export class GitHubReleaseAdapter {
   }
 
   /**
-   * Strictly #129 zero-bypass, review- and CI-compliant PR rollback:
-   * - Never force-pushes and never attempts an unreviewed/untested bypass merge.
+   * Verifies that NO intervening commit has landed on baseBranch since mergeSha
+   * (and that currentHead's first parent is revertToSha), so restoring the tree
+   * of revertToSha is mathematically identical to `git revert -m 1 <mergeSha>`
+   * and can NEVER silently clobber intervening changes.
+   */
+  async _assertNoInterveningChanges({ repo, baseBranch, revertToSha, mergeSha = null }) {
+    const [owner, name] = this._assertRepo(repo)
+    const currentHead = await this.getBranchHead({ repo, branch: baseBranch })
+    if (mergeSha && currentHead !== mergeSha) {
+      const err = new Error(
+        `Refusing blind tree rollback on ${baseBranch}: intervening commit(s) detected (expected head ${mergeSha}, live ${currentHead}); manual scoped git revert required`
+      )
+      err.code = 'ROLLBACK_INTERVENING_CHANGES'
+      err.requiresManualIntervention = true
+      err.currentHead = currentHead
+      err.expectedMergeSha = mergeSha
+      err.revertToSha = revertToSha
+      throw err
+    }
+
+    const headCommitRes = await fetchJsonStrict({
+      url: `${this.apiBase}/repos/${owner}/${name}/git/commits/${encodeURIComponent(currentHead)}`,
+      headers: this._readHeaders(),
+      allowedOrigins: this.allowedOrigins,
+      fetchImpl: this.fetchImpl,
+      timeoutMs: this.timeoutMs,
+    })
+    const firstParent = Array.isArray(headCommitRes.json?.parents) ? headCommitRes.json.parents[0]?.sha : null
+    if (!headCommitRes.ok || firstParent !== revertToSha) {
+      const err = new Error(
+        `Refusing blind tree rollback on ${baseBranch}: live head ${currentHead} first parent (${String(firstParent)}) does not match pre-release base ${revertToSha}; intervening changes would be clobbered`
+      )
+      err.code = 'ROLLBACK_INTERVENING_CHANGES'
+      err.requiresManualIntervention = true
+      err.currentHead = currentHead
+      err.expectedMergeSha = mergeSha
+      err.revertToSha = revertToSha
+      throw err
+    }
+    return currentHead
+  }
+
+  /**
+   * Strictly #129 zero-bypass, intervening-change-safe, review- and CI-compliant PR rollback:
+   * - Never force-pushes, never clobbers intervening commits (fails closed with
+   *   ROLLBACK_INTERVENING_CHANGES if baseBranch moved past mergeSha or is not a
+   *   direct child of revertToSha), and never attempts an unreviewed/untested bypass merge.
    * - Reuses an already-open rollback PR for this branch+target SHA if present,
    *   or opens a clean revert PR using a short-lived token (revoked in finally).
    * - Verifies live #129 rulesets, live independent exact-head APPROVED review
-   *   (with zero CHANGES_REQUESTED and reviewer !== PR author), AND live passing
-   *   trusted required CI check (main-tests / worker-tests) on the revert PR.
-   * - If review or CI is not yet satisfied, stops cleanly WITHOUT calling merge
-   *   and throws ROLLBACK_PENDING_REVIEW_AND_CI carrying exact revertPrNumber
-   *   and revertHeadSha for Sirena review and CI completion.
+   *   (with zero CHANGES_REQUESTED and reviewer !== PR author), live passing
+   *   trusted required CI check (main-tests / worker-tests), AND zero intervening
+   *   changes immediately before merging.
    */
-  async revertCommit({ repo, baseBranch, revertToSha, fenceToken, scope }) {
+  async revertCommit({ repo, baseBranch, revertToSha, mergeSha = null, fenceToken, scope }) {
     const [owner, name] = this._assertRepo(repo)
     check(scope === 'repo_pr_merge_only', `Disallowed revert scope: ${String(scope)}`, 'EXCESSIVE_PRIVILEGE')
     check(['main', 'rblvnt.agents'].includes(baseBranch), `Disallowed rollback baseBranch: ${String(baseBranch)}`, 'INVALID_BASE')
@@ -658,6 +791,9 @@ export class GitHubReleaseAdapter {
 
     const lockKeys = [`repo:${repo}:branch:${baseBranch}`]
     this._assertFence({ fenceToken, resourceKeys: lockKeys })
+
+    // Fail closed with ZERO git mutations if any intervening commit landed on baseBranch!
+    const safeBaseHead = await this._assertNoInterveningChanges({ repo, baseBranch, revertToSha, mergeSha })
 
     const revertBranch = `rollback/${baseBranch.replace(/[^a-z0-9.-]/gi, '-')}-${revertToSha.slice(0, 8)}`
     const requiredCheck = baseBranch === 'rblvnt.agents' ? 'worker-tests' : 'main-tests'
@@ -684,7 +820,8 @@ export class GitHubReleaseAdapter {
       }
       try {
         this._assertFence({ fenceToken, resourceKeys: lockKeys })
-        const currentHead = await this.getBranchHead({ repo, branch: baseBranch })
+        // Re-verify no intervening commit landed right before creating the revert commit
+        const currentHead = await this._assertNoInterveningChanges({ repo, baseBranch, revertToSha, mergeSha })
         const targetCommit = await fetchJsonStrict({
           url: `${this.apiBase}/repos/${owner}/${name}/git/commits/${revertToSha}`,
           headers,
@@ -728,7 +865,7 @@ export class GitHubReleaseAdapter {
             title: `revert(${baseBranch}): preauthorized rollback to ${revertToSha.slice(0, 8)}`,
             head: revertBranch,
             base: baseBranch,
-            body: `Automated #129-compliant rollback PR restoring tree from verified SHA ${revertToSha}. Requires independent exact-head approval and passing ${requiredCheck} before merge (zero bypass, zero force push).`,
+            body: `Automated #129-compliant rollback PR restoring tree from verified SHA ${revertToSha} directly atop ${currentHead} (verified zero intervening changes). Requires independent exact-head approval and passing ${requiredCheck} before merge.`,
           }),
           allowedOrigins: this.allowedOrigins,
           fetchImpl: this.fetchImpl,
@@ -747,6 +884,18 @@ export class GitHubReleaseAdapter {
     const revertBaseSha = prDetails?.baseSha || revertPr.base?.sha || null
     const revertIntegrationSha = prDetails?.integrationSha || revertPr.merge_commit_sha || null
 
+    // Confirm revert PR base still matches live safeBaseHead (zero intervening commits)
+    if (revertBaseSha !== safeBaseHead) {
+      const err = new Error(
+        `Refusing to merge stale rollback PR #${revertPr.number}: baseSha ${String(revertBaseSha)} no longer matches live ${baseBranch} head ${safeBaseHead}`
+      )
+      err.code = 'ROLLBACK_INTERVENING_CHANGES'
+      err.requiresManualIntervention = true
+      err.revertPrNumber = revertPr.number
+      err.revertHeadSha = revertHeadSha
+      throw err
+    }
+
     const protection = await this.getBranchProtection({ repo, branch: baseBranch })
     const reviews = await this.getReviews({ repo, prNumber: revertPr.number })
     const latestByReviewer = new Map()
@@ -761,7 +910,9 @@ export class GitHubReleaseAdapter {
       const checks = await this.getChecks({
         repo,
         sha: revertHeadSha,
+        baseBranch,
         baseSha: revertBaseSha,
+        prNumber: revertPr.number,
         integrationSha: revertIntegrationSha,
       })
       trustedCheckPassed = checks.some(
@@ -793,10 +944,12 @@ export class GitHubReleaseAdapter {
       throw err
     }
 
-    // Independent approval + trusted required CI verified -> merge cleanly with short-lived token
+    // Independent approval + trusted required CI verified -> re-verify zero intervening changes before merge
     const mergeLease = await this.credentialBroker.mintGitHubMergeToken({ repo, scope })
     try {
       this._assertFence({ fenceToken, resourceKeys: lockKeys })
+      const finalBaseHead = await this._assertNoInterveningChanges({ repo, baseBranch, revertToSha, mergeSha })
+      check(finalBaseHead === revertBaseSha, 'Intervening commit landed before rollback PR merge', 'ROLLBACK_INTERVENING_CHANGES')
       const mergeRes = await fetchJsonStrict({
         url: `${this.apiBase}/repos/${owner}/${name}/pulls/${revertPr.number}/merge`,
         method: 'PUT',
@@ -880,7 +1033,8 @@ export class CloudflareReleaseAdapter {
     }
   }
 
-  async deployWorker({ workerName, headSha, baseSha, integrationSha, artifactDigest, fenceToken, scope }) {
+  async deployWorker({ repo = ALLOWED_RELEASE_REPO, baseBranch = null, workerName, headSha, baseSha, integrationSha, artifactDigest, fenceToken, scope }) {
+    check(repo === ALLOWED_RELEASE_REPO, `Disallowed repository for Worker deploy: ${String(repo)}`, 'INVALID_REPO')
     check(workerName === ALLOWED_WORKER_NAME, `Disallowed Worker target: ${String(workerName)}`, 'INVALID_TARGET')
     check(scope === 'worker_deploy_only', `Disallowed Cloudflare deploy scope: ${String(scope)}`, 'EXCESSIVE_PRIVILEGE')
     check(SHA40_RE.test(headSha || ''), 'Valid 40-char headSha required for deployWorker', 'INVALID_SHA')
@@ -888,10 +1042,15 @@ export class CloudflareReleaseAdapter {
     check(SHA40_RE.test(integrationSha || ''), 'Valid 40-char integrationSha required for deployWorker', 'INVALID_INTEGRATION_SHA')
     check(this.credentialBroker, 'ScopedCredentialBroker required for Worker deployment', 'MISSING_CREDENTIAL')
 
+    // Verify live integration commit [baseSha, headSha] and baseBranch head before fetching/uploading
+    if (this.githubAdapter && typeof this.githubAdapter.verifyIntegrationCommit === 'function') {
+      await this.githubAdapter.verifyIntegrationCommit({ repo, baseBranch, headSha, baseSha, integrationSha })
+    }
+
     const bundle = typeof this.bundleProvider === 'function'
       ? await this.bundleProvider({ workerName, headSha, baseSha, integrationSha })
       : this.githubAdapter
-        ? await fetchPinnedWorkerBundle(this.githubAdapter, { repo: ALLOWED_RELEASE_REPO, headSha })
+        ? await fetchPinnedWorkerBundle(this.githubAdapter, { repo, headSha })
         : null
     check(bundle, 'Pinned Worker bundle provider or githubAdapter required for deployWorker', 'MISSING_BUNDLE')
 
@@ -922,8 +1081,11 @@ export class CloudflareReleaseAdapter {
       form.append(modName, new Blob([bundle.modules[modName]], { type: 'application/javascript+module' }), modName)
     }
 
-    // Re-assert active lock lease immediately before POST /versions
+    // Re-assert active lock lease AND integration/base state immediately before POST /versions
     this._assertFence({ fenceToken })
+    if (this.githubAdapter && typeof this.githubAdapter.verifyIntegrationCommit === 'function') {
+      await this.githubAdapter.verifyIntegrationCommit({ repo, baseBranch, headSha, baseSha, integrationSha })
+    }
     const uploadUrl = assertAllowedOrigin(
       `${this.apiBase}/accounts/${encodeURIComponent(creds.accountId)}/workers/scripts/${encodeURIComponent(workerName)}/versions`,
       this.allowedOrigins
@@ -943,8 +1105,11 @@ export class CloudflareReleaseAdapter {
     )
     const versionId = uploadJson.result.id
 
-    // Re-assert active lock lease immediately before POST /deployments (traffic activation)
+    // Re-assert active lock lease AND integration/base state immediately before POST /deployments (traffic switch)
     this._assertFence({ fenceToken })
+    if (this.githubAdapter && typeof this.githubAdapter.verifyIntegrationCommit === 'function') {
+      await this.githubAdapter.verifyIntegrationCommit({ repo, baseBranch, headSha, baseSha, integrationSha })
+    }
     const deployRes = await fetchJsonStrict({
       url: `${this.apiBase}/accounts/${encodeURIComponent(creds.accountId)}/workers/scripts/${encodeURIComponent(workerName)}/deployments`,
       method: 'POST',
@@ -970,25 +1135,41 @@ export class CloudflareReleaseAdapter {
       'DEPLOY_FAILED'
     )
 
-    // Verify actual live deployed SHA from real Worker /healthz (zero synthetic CF fields, zero fallback)
-    const healthRes = await fetchJsonStrict({
-      url: `${this.workerOrigin}/healthz`,
-      headers: { Accept: 'application/json' },
-      allowedOrigins: this.allowedOrigins,
-      fetchImpl: this.fetchImpl,
-      timeoutMs: this.timeoutMs,
-    })
-    const liveGitSha =
-      healthRes.ok &&
-      healthRes.json?.status === 'ok' &&
-      healthRes.json?.service === 'rblvnt.agents' &&
-      typeof healthRes.json?.gitSha === 'string'
-        ? healthRes.json.gitSha.trim()
-        : null
+    // Traffic has now switched 100% to versionId. Probe live /healthz inside try/catch so
+    // any HTTP error, network error, or missing/wrong gitSha ALWAYS returns trafficSwitched:true
+    // + versionId, triggering automatic recovery back to the preauthorized rollback anchor.
+    let liveGitSha = null
+    let healthStatus = null
+    let healthOk = false
+    try {
+      const healthRes = await fetchJsonStrict({
+        url: `${this.workerOrigin}/healthz`,
+        headers: { Accept: 'application/json' },
+        allowedOrigins: this.allowedOrigins,
+        fetchImpl: this.fetchImpl,
+        timeoutMs: this.timeoutMs,
+      })
+      healthStatus = healthRes.status
+      healthOk = Boolean(
+        healthRes.ok &&
+        healthRes.json?.status === 'ok' &&
+        healthRes.json?.service === 'rblvnt.agents'
+      )
+      if (healthOk && typeof healthRes.json?.gitSha === 'string' && healthRes.json.gitSha.trim().length > 0) {
+        liveGitSha = healthRes.json.gitSha.trim()
+      }
+    } catch {
+      healthStatus = 0
+      healthOk = false
+      liveGitSha = null
+    }
 
     return {
       versionId,
       deployedSha: liveGitSha,
+      trafficSwitched: true,
+      healthOk,
+      healthStatus,
       modulesUploaded: pkg.modulesVerified,
     }
   }
@@ -1020,9 +1201,34 @@ export class CloudflareReleaseAdapter {
     check(res.ok && res.json?.success === true, `Cloudflare Worker rollback failed (HTTP ${res.status})`, 'ROLLBACK_ACTION_FAILED')
     const activeVer = res.json?.result?.versions?.[0]
     const restored = activeVer?.percentage === 100 ? activeVer?.version_id || null : null
+
+    // Verify post-rollback live Worker /healthz recovery before reporting ok:true
+    let postRollbackHealthOk = false
+    let restoredGitSha = null
+    if (restored === versionId.trim()) {
+      try {
+        const healthRes = await fetchJsonStrict({
+          url: `${this.workerOrigin}/healthz`,
+          headers: { Accept: 'application/json' },
+          allowedOrigins: this.allowedOrigins,
+          fetchImpl: this.fetchImpl,
+          timeoutMs: this.timeoutMs,
+        })
+        const sha = typeof healthRes.json?.gitSha === 'string' ? healthRes.json.gitSha.trim() : ''
+        if (healthRes.ok && healthRes.json?.status === 'ok' && healthRes.json?.service === 'rblvnt.agents' && SHA40_RE.test(sha)) {
+          postRollbackHealthOk = true
+          restoredGitSha = sha
+        }
+      } catch {
+        postRollbackHealthOk = false
+      }
+    }
+
     return {
-      ok: restored === versionId.trim(),
+      ok: Boolean(restored === versionId.trim() && postRollbackHealthOk),
       restoredVersionId: restored,
+      postRollbackHealthOk,
+      restoredGitSha,
     }
   }
 }
@@ -1113,7 +1319,7 @@ export class LiveSmokeRunnerAdapter {
     )
   }
 
-  async run({ target, deployedSha, workerVersionId, mergeSha }) {
+  async run({ target, deployedSha, workerDeployedSha = null, headSha = null, workerVersionId, mergeSha }) {
     const isWorker = target.includes('agents.rblvnt.com') || target.includes('/healthz') || target === ALLOWED_WORKER_NAME
     if (isWorker) {
       const healthRes = await fetchJsonStrict({
@@ -1131,14 +1337,15 @@ export class LiveSmokeRunnerAdapter {
       ) {
         return { ok: false, detail: `Worker /healthz failed real contract (HTTP ${healthRes.status})` }
       }
-      // For worker-only releases deployedSha is the Worker headSha; for full releases
-      // deployedSha may be the subsequent Pages mergeSha while Worker gitSha remains headSha.
+      // ALWAYS verify live /healthz gitSha against the expected deployed Worker SHA
+      // (even in rblvnt-full releases where mergeSha is also set).
       const liveSha = typeof healthRes.json.gitSha === 'string' ? healthRes.json.gitSha.trim() : ''
       if (!SHA40_RE.test(liveSha)) {
         return { ok: false, detail: 'Worker /healthz missing 40-char gitSha' }
       }
-      if (!mergeSha && deployedSha && liveSha !== deployedSha) {
-        return { ok: false, detail: `Worker /healthz gitSha mismatch (expected ${deployedSha}, got ${liveSha})` }
+      const expectedWorkerSha = workerDeployedSha || headSha || deployedSha
+      if (expectedWorkerSha && liveSha !== expectedWorkerSha) {
+        return { ok: false, detail: `Worker /healthz gitSha mismatch (expected ${expectedWorkerSha}, got ${liveSha})` }
       }
 
       const mcpRes = await fetchJsonStrict({
@@ -1210,12 +1417,25 @@ export class LabAuditAdapter {
       ? this.credentialBroker.redact(auditRecord)
       : redactSecrets(auditRecord, [this.auditToken])
 
+    const rollbackActionsSummary = (clean.rollback?.actions || [])
+      .map(a => {
+        const detail = a.restoredVersionId || a.revertCommitSha || (a.revertPrNumber ? `PR#${a.revertPrNumber}:${a.errorCode || 'pending'}` : a.errorCode || 'none')
+        return `${a.action}:${a.ok ? 'ok' : 'failed'}:${detail}`
+      })
+      .join(', ')
+    const partialSummary = (clean.partialReceipts || [])
+      .map(p => `${p.action}(v=${p.versionId || 'none'},sha=${p.deployedSha || 'none'},switched=${Boolean(p.trafficSwitched)})`)
+      .join(', ')
+
     const summaryLines = [
       `Release audit [${clean.status}] auth=${clean.authorizationId} PR=#${clean.prNumber} target=${clean.targetEnv}`,
       `Actor=${clean.actor} Approver=${clean.approver} head=${clean.headSha} base=${clean.baseSha} integration=${clean.integrationSha}`,
       `Receipts: deployedSha=${clean.deployedSha || 'none'} workerVersionId=${clean.workerVersionId || 'none'} mergeSha=${clean.mergeSha || 'none'}`,
       `Checks: ${(clean.checks || []).map(c => `${c.name}:${c.conclusion}#${c.runId}`).join(', ') || 'none'}`,
       `Rollback: ${clean.rollback ? `${clean.rollback.ok ? 'ok' : 'failed'} (${clean.rollback.abortedReason || clean.rollback.reason || 'n/a'})` : 'not-triggered'}`,
+      ...(rollbackActionsSummary ? [`RollbackActions: ${rollbackActionsSummary}`] : []),
+      ...(partialSummary ? [`PartialReceipts: ${partialSummary}`] : []),
+      `RequiresManualIntervention: ${Boolean(clean.requiresManualIntervention)}`,
       ...(clean.errorCode ? [`Error: ${clean.errorCode} — ${clean.error || ''}`] : []),
     ]
 

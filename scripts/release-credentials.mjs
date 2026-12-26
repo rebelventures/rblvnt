@@ -1,6 +1,7 @@
-import { createSign } from 'node:crypto'
+import { createSign, timingSafeEqual } from 'node:crypto'
 
 export const ALLOWED_RELEASE_REPO = 'rebelventures/rblvnt'
+export const ALLOWED_RELEASE_OWNER = 'rebelventures'
 export const ALLOWED_WORKER_NAME = 'rblvnt-agents'
 export const MAX_GITHUB_APP_JWT_SECONDS = 60
 export const MAX_GITHUB_INSTALL_TOKEN_TTL_MS = 65 * 60 * 1000 // GitHub App installation tokens are strictly 1h (5m clock slack)
@@ -20,11 +21,19 @@ export const REQUIRED_GH_READ_PERMISSIONS = Object.freeze({
   metadata: 'read',
 })
 
+export const ALLOWED_CF_PERMISSION_GROUPS = Object.freeze([
+  'Workers Scripts Write',
+  'Workers Scripts Read',
+])
+
 export const FORBIDDEN_CF_PROBE_PATHS = Object.freeze([
   Object.freeze({ name: 'billing', path: accountId => `/accounts/${encodeURIComponent(accountId)}/billing/profile` }),
   Object.freeze({ name: 'dns_zones', path: () => '/zones?per_page=1' }),
   Object.freeze({ name: 'd1_admin', path: accountId => `/accounts/${encodeURIComponent(accountId)}/d1/database?per_page=1` }),
   Object.freeze({ name: 'account_tokens', path: accountId => `/accounts/${encodeURIComponent(accountId)}/tokens?per_page=1` }),
+  Object.freeze({ name: 'r2_buckets', path: accountId => `/accounts/${encodeURIComponent(accountId)}/r2/buckets?per_page=1` }),
+  Object.freeze({ name: 'kv_namespaces', path: accountId => `/accounts/${encodeURIComponent(accountId)}/storage/kv/namespaces?per_page=1` }),
+  Object.freeze({ name: 'queues', path: accountId => `/accounts/${encodeURIComponent(accountId)}/queues?per_page=1` }),
 ])
 
 const FORBIDDEN_CF_BINDING_TYPES = Object.freeze([
@@ -47,9 +56,83 @@ function check(ok, message, code = 'CREDENTIAL_POLICY_VIOLATION') {
   }
 }
 
+function safeEqual(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false
+  return timingSafeEqual(Buffer.from(a, 'utf8'), Buffer.from(b, 'utf8'))
+}
+
 function base64UrlEncode(input) {
   const buf = Buffer.isBuffer(input) ? input : Buffer.from(String(input), 'utf8')
   return buf.toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '')
+}
+
+/**
+ * Validates that a Cloudflare token policy object strictly binds the token to
+ * ONLY the single pinned account/worker with zero wildcard/zone/other-account
+ * resources and ONLY allowlisted Worker Scripts permission groups.
+ */
+function assertCloudflarePolicyBinding({ policyResult, expectedTokenId, expectedExpiresOn, accountId, workerName, allowedPermissionGroups }) {
+  check(policyResult && typeof policyResult === 'object', 'Independent Cloudflare token policy payload missing', 'UNVERIFIED_CREDENTIAL_POLICY')
+  check(policyResult.id === expectedTokenId, `Cloudflare token ID mismatch in independent policy inspection (expected ${expectedTokenId}, got ${String(policyResult.id)})`, 'CREDENTIAL_POLICY_MISMATCH')
+  check(policyResult.status === 'active', `Independent Cloudflare token policy status is not active: ${String(policyResult.status)}`, 'CREDENTIAL_INACTIVE')
+  check(policyResult.expires_on === expectedExpiresOn, 'Independent Cloudflare token policy expires_on does not match /verify response', 'CREDENTIAL_POLICY_MISMATCH')
+
+  const policies = policyResult.policies
+  check(Array.isArray(policies) && policies.length > 0, 'Cloudflare token policy must declare at least one explicit policy', 'CREDENTIAL_POLICY_MISMATCH')
+
+  const allowedAcctResource = `com.cloudflare.api.account.${accountId}`
+  const allowedWorkerResource = `com.cloudflare.edge.account.${accountId}.worker.${workerName}`
+  const allowedGroupSet = new Set(allowedPermissionGroups)
+  let sawWorkersWrite = false
+
+  for (const policy of policies) {
+    check(policy && typeof policy === 'object', 'Invalid Cloudflare policy entry', 'CREDENTIAL_POLICY_MISMATCH')
+    check(policy.effect === 'allow', `Unexpected Cloudflare policy effect: ${String(policy.effect)}`, 'CREDENTIAL_POLICY_MISMATCH')
+
+    // Strict resource allowlist: ONLY exact single pinned account or exact single pinned worker script.
+    const resources = policy.resources
+    check(resources && typeof resources === 'object' && !Array.isArray(resources), 'Cloudflare policy missing resources map', 'CREDENTIAL_POLICY_MISMATCH')
+    const resourceKeys = Object.keys(resources)
+    check(resourceKeys.length > 0, 'Cloudflare policy resources map cannot be empty', 'CREDENTIAL_POLICY_MISMATCH')
+    for (const rk of resourceKeys) {
+      check(
+        rk === allowedAcctResource || rk === allowedWorkerResource,
+        `Cloudflare token policy grants disallowed or wildcard resource scope: ${rk}`,
+        'EXCESSIVE_PRIVILEGE'
+      )
+      const rv = resources[rk]
+      if (typeof rv === 'string') {
+        check(rv === '*', `Unexpected Cloudflare resource value for ${rk}: ${rv}`, 'CREDENTIAL_POLICY_MISMATCH')
+      } else if (rv && typeof rv === 'object' && !Array.isArray(rv)) {
+        const subKeys = Object.keys(rv)
+        check(subKeys.length > 0, `Empty nested resource scope under ${rk}`, 'CREDENTIAL_POLICY_MISMATCH')
+        for (const sk of subKeys) {
+          check(
+            sk === allowedWorkerResource && rv[sk] === '*',
+            `Cloudflare token policy grants disallowed nested resource scope: ${sk}`,
+            'EXCESSIVE_PRIVILEGE'
+          )
+        }
+      } else {
+        check(false, `Malformed Cloudflare resource scope for ${rk}`, 'CREDENTIAL_POLICY_MISMATCH')
+      }
+    }
+
+    // Strict permission_groups allowlist
+    const groups = policy.permission_groups
+    check(Array.isArray(groups) && groups.length > 0, 'Cloudflare policy missing permission_groups', 'CREDENTIAL_POLICY_MISMATCH')
+    for (const grp of groups) {
+      const name = typeof grp?.name === 'string' ? grp.name.trim() : ''
+      check(
+        name.length > 0 && allowedGroupSet.has(name),
+        `Cloudflare token policy grants unallowlisted permission group: ${name || '<empty>'}`,
+        'EXCESSIVE_PRIVILEGE'
+      )
+      if (name === 'Workers Scripts Write') sawWorkersWrite = true
+    }
+  }
+
+  check(sawWorkersWrite, 'Cloudflare deploy token policy missing required "Workers Scripts Write" permission group', 'CREDENTIAL_SCOPE_MISMATCH')
 }
 
 /**
@@ -112,14 +195,18 @@ export function redactSecrets(value, secrets = []) {
 
 /**
  * Isolated short-lived credential broker running strictly inside the protected
- * trusted runner.
+ * trusted runner with independently verified credential policy bindings:
  *
- * - GitHub: mints single-repo GitHub App installation tokens with strict exact-key
- *   permission allowlist, <=65m bounded TTL, and mandatory DELETE revocation.
- * - Cloudflare: verifies real /user/tokens/verify status + <=90d bounded TTL,
- *   executes live negative-capability probes confirming HTTP 401/403 on Billing,
- *   DNS/Zones, D1 Admin, and Account Tokens, and confirms target Worker access
- *   with zero paid bindings or logpush.
+ * - GitHub: verifies pinned App/Installation policy binding via live
+ *   GET /app/installations/{id} (owner, app_id, non-suspended, selected-only,
+ *   exact-key installation permission ceiling) BEFORE minting a single-repo
+ *   installation token with <=65m TTL and mandatory DELETE revocation.
+ * - Cloudflare: verifies pinned token ID + active <=90d /user/tokens/verify,
+ *   independently inspects actual token policies[] via a SEPARATE read-only
+ *   cloudflarePolicyVerifierToken (GET /accounts/{id}/tokens/{tokenId}) to
+ *   enforce exact account/worker resource binding and allowlisted permission
+ *   groups, runs 7 live negative-capability 401/403 probes with the deploy
+ *   token, and confirms $0 target Worker /settings.
  */
 export class ScopedCredentialBroker {
   constructor({
@@ -128,8 +215,10 @@ export class ScopedCredentialBroker {
     githubPrivateKeyPem = null,
     githubApiBase = 'https://api.github.com',
     cloudflareApiToken = null,
+    cloudflarePolicyVerifierToken = null,
     cloudflareAccountId = null,
     cloudflareApiBase = 'https://api.cloudflare.com/client/v4',
+    credentialPolicy = null,
     allowedOrigins = null,
     fetchImpl = globalThis.fetch,
     timeoutMs = 15000,
@@ -140,8 +229,10 @@ export class ScopedCredentialBroker {
     this.githubPrivateKeyPem = githubPrivateKeyPem
     this.githubApiBase = githubApiBase.replace(/\/+$/, '')
     this.cloudflareApiToken = cloudflareApiToken
+    this.cloudflarePolicyVerifierToken = cloudflarePolicyVerifierToken
     this.cloudflareAccountId = cloudflareAccountId
     this.cloudflareApiBase = cloudflareApiBase.replace(/\/+$/, '')
+    this.credentialPolicy = credentialPolicy
     this.allowedOrigins = new Set(
       allowedOrigins || [
         new URL(this.githubApiBase).origin,
@@ -153,6 +244,7 @@ export class ScopedCredentialBroker {
     this.now = now
     this._activeSecrets = new Set()
     if (cloudflareApiToken) this._activeSecrets.add(cloudflareApiToken)
+    if (cloudflarePolicyVerifierToken) this._activeSecrets.add(cloudflarePolicyVerifierToken)
     if (githubPrivateKeyPem) this._activeSecrets.add(githubPrivateKeyPem)
   }
 
@@ -164,9 +256,42 @@ export class ScopedCredentialBroker {
     return u.toString()
   }
 
+  _assertPinnedPolicyObject() {
+    check(
+      this.credentialPolicy && typeof this.credentialPolicy === 'object',
+      'Pinned credentialPolicy binding is required in ScopedCredentialBroker',
+      'UNVERIFIED_CREDENTIAL_POLICY'
+    )
+    check(
+      this.credentialPolicy.repo === ALLOWED_RELEASE_REPO,
+      `Pinned credentialPolicy.repo must be ${ALLOWED_RELEASE_REPO}`,
+      'CREDENTIAL_POLICY_MISMATCH'
+    )
+    check(
+      this.credentialPolicy.workerName === ALLOWED_WORKER_NAME,
+      `Pinned credentialPolicy.workerName must be ${ALLOWED_WORKER_NAME}`,
+      'CREDENTIAL_POLICY_MISMATCH'
+    )
+    return this.credentialPolicy
+  }
+
   async _mintGitHubToken({ repo, expectedPermissions }) {
     check(repo === ALLOWED_RELEASE_REPO, `Disallowed repository for GitHub token: ${String(repo)}`, 'INVALID_REPO')
     check(this.githubAppId && this.githubInstallationId && this.githubPrivateKeyPem, 'GitHub App credentials not configured in trusted broker', 'MISSING_CREDENTIAL')
+
+    const policy = this._assertPinnedPolicyObject()
+    check(
+      String(policy.githubAppId || '') === String(this.githubAppId),
+      `GitHub App ID does not match pinned credentialPolicy.githubAppId`,
+      'CREDENTIAL_POLICY_MISMATCH'
+    )
+    check(
+      String(policy.githubInstallationId || '') === String(this.githubInstallationId),
+      `GitHub Installation ID does not match pinned credentialPolicy.githubInstallationId`,
+      'CREDENTIAL_POLICY_MISMATCH'
+    )
+    const expectedOwner = policy.githubOwner || ALLOWED_RELEASE_OWNER
+    check(expectedOwner === ALLOWED_RELEASE_OWNER, `Disallowed GitHub owner in credentialPolicy: ${expectedOwner}`, 'CREDENTIAL_POLICY_MISMATCH')
 
     const repoName = repo.split('/')[1]
     const nowMs = Date.parse(this.now())
@@ -177,6 +302,53 @@ export class ScopedCredentialBroker {
       nowSec,
     })
 
+    // 1. Independently inspect live GitHub App installation metadata & permission ceiling BEFORE minting.
+    const installUrl = this._assertAllowedUrl(
+      `${this.githubApiBase}/app/installations/${encodeURIComponent(String(this.githubInstallationId))}`
+    )
+    const instRes = await this.fetchImpl(installUrl, {
+      method: 'GET',
+      redirect: 'error',
+      signal: AbortSignal.timeout(this.timeoutMs),
+      headers: {
+        Authorization: `Bearer ${jwt}`,
+        Accept: 'application/vnd.github+json',
+        'X-GitHub-Api-Version': '2022-11-28',
+        'User-Agent': 'rblvnt-trusted-release-dispatcher/1.0',
+      },
+    })
+    check(instRes.ok, `Independent GitHub App installation policy check failed (HTTP ${instRes.status})`, 'UNVERIFIED_CREDENTIAL_POLICY')
+    const inst = await instRes.json().catch(() => null)
+    check(inst && typeof inst === 'object', 'GitHub App installation payload missing', 'UNVERIFIED_CREDENTIAL_POLICY')
+    check(String(inst.id) === String(this.githubInstallationId), 'GitHub installation ID mismatch in live policy check', 'CREDENTIAL_POLICY_MISMATCH')
+    check(String(inst.app_id) === String(this.githubAppId), 'GitHub App ID mismatch in live installation policy check', 'CREDENTIAL_POLICY_MISMATCH')
+    check(inst.account?.login === expectedOwner, `GitHub installation bound to wrong owner: ${String(inst.account?.login)}`, 'CREDENTIAL_POLICY_MISMATCH')
+    check(inst.suspended_at == null, 'GitHub App installation is suspended', 'CREDENTIAL_INACTIVE')
+    check(
+      inst.repository_selection === 'selected',
+      `GitHub App installation must use selected repositories only (got ${String(inst.repository_selection)})`,
+      'EXCESSIVE_PRIVILEGE'
+    )
+    const instPerms = inst.permissions && typeof inst.permissions === 'object' && !Array.isArray(inst.permissions)
+      ? inst.permissions
+      : null
+    check(instPerms, 'GitHub App installation missing permissions object', 'CREDENTIAL_POLICY_MISMATCH')
+    for (const [k, v] of Object.entries(instPerms)) {
+      check(
+        Object.hasOwn(REQUIRED_GH_MERGE_PERMISSIONS, k),
+        `GitHub App installation holds unallowlisted extra permission: ${k}`,
+        'EXCESSIVE_PRIVILEGE'
+      )
+      const allowedLevel = REQUIRED_GH_MERGE_PERMISSIONS[k]
+      const validLevel = v === allowedLevel || (allowedLevel === 'write' && v === 'read')
+      check(
+        validLevel,
+        `GitHub App installation permission level exceeds ceiling for ${k}: ${String(v)}`,
+        'EXCESSIVE_PRIVILEGE'
+      )
+    }
+
+    // 2. Mint single-repo short-lived installation token
     const mintUrl = this._assertAllowedUrl(`${this.githubApiBase}/app/installations/${encodeURIComponent(String(this.githubInstallationId))}/access_tokens`)
     const res = await this.fetchImpl(mintUrl, {
       method: 'POST',
@@ -214,7 +386,7 @@ export class ScopedCredentialBroker {
       'EXCESSIVE_PRIVILEGE'
     )
 
-    // Strict exact-key permission allowlist (rejects ANY extra permission key, not just a blocklist).
+    // Strict exact-key permission allowlist on minted token
     const grantedPerms = data.permissions && typeof data.permissions === 'object' && !Array.isArray(data.permissions)
       ? data.permissions
       : null
@@ -281,24 +453,49 @@ export class ScopedCredentialBroker {
 
   /**
    * Verifies the separately scoped Cloudflare Worker-deploy-only token against
-   * real Cloudflare API contracts:
-   * 1. GET /user/tokens/verify -> active status, valid not_before, bounded expires_on (<=90d).
-   * 2. Effective-scope negative probes -> Billing, DNS/Zones, D1 Admin, Account Tokens
-   *    MUST all return HTTP 401/403 (fail closed if ANY returns 200 or non-denied status).
-   * 3. Positive target probe -> GET /accounts/{id}/workers/scripts/rblvnt-agents/settings
-   *    MUST return HTTP 200 with logpush=false and zero forbidden paid binding types.
+   * BOTH live negative probes AND an independent read-only Cloudflare policy
+   * verifier credential (strictly distinct from the deploy token):
+   * 1. Pinned credentialPolicy match (accountId, workerName, cloudflareTokenId).
+   * 2. GET /user/tokens/verify (deploy token) -> active, exact pinned tokenId,
+   *    valid not_before, bounded expires_on <= 90 days.
+   * 3. Independent policy inspection via separate cloudflarePolicyVerifierToken:
+   *    GET /accounts/{accountId}/tokens/{tokenId} -> verifies actual policies[]
+   *    (effect=allow, single pinned account/worker resource, allowlisted
+   *    Workers Scripts permission groups only, matching expires_on & active status).
+   * 4. Seven live negative-capability probes with deploy token confirming HTTP
+   *    401/403 on Billing, DNS/Zones, D1 Admin, Account Tokens, R2, KV, Queues.
+   * 5. Positive target-script /settings probe confirming $0 settings.
    */
   async acquireCloudflareDeployToken({ workerName, scope }) {
     check(workerName === ALLOWED_WORKER_NAME, `Disallowed Worker target for Cloudflare credential: ${String(workerName)}`, 'INVALID_TARGET')
     check(scope === 'worker_deploy_only', `Disallowed Cloudflare token scope request: ${String(scope)}`, 'EXCESSIVE_PRIVILEGE')
     check(this.cloudflareApiToken && this.cloudflareAccountId, 'Cloudflare deploy credentials not configured in trusted broker', 'MISSING_CREDENTIAL')
 
+    const policy = this._assertPinnedPolicyObject()
+    check(
+      policy.cloudflareAccountId === this.cloudflareAccountId,
+      'Cloudflare accountId does not match pinned credentialPolicy.cloudflareAccountId',
+      'CREDENTIAL_POLICY_MISMATCH'
+    )
+    const expectedTokenId = typeof policy.cloudflareTokenId === 'string' ? policy.cloudflareTokenId.trim() : ''
+    check(expectedTokenId.length >= 4, 'Pinned credentialPolicy.cloudflareTokenId is required', 'UNVERIFIED_CREDENTIAL_POLICY')
+    check(
+      typeof this.cloudflarePolicyVerifierToken === 'string' && this.cloudflarePolicyVerifierToken.length >= 16,
+      'Independent read-only cloudflarePolicyVerifierToken is required to verify deploy token policy binding',
+      'UNVERIFIED_CREDENTIAL_POLICY'
+    )
+    check(
+      !safeEqual(this.cloudflarePolicyVerifierToken, this.cloudflareApiToken),
+      'cloudflarePolicyVerifierToken must be strictly separate from cloudflareApiToken (shared credential prohibited)',
+      'SHARED_CREDENTIAL'
+    )
+
     const authHeaders = {
       Authorization: `Bearer ${this.cloudflareApiToken}`,
       Accept: 'application/json',
     }
 
-    // 1. Real /user/tokens/verify status + bounded TTL verification
+    // 1. Real /user/tokens/verify status + pinned tokenId + bounded TTL
     const verifyUrl = this._assertAllowedUrl(`${this.cloudflareApiBase}/user/tokens/verify`)
     const res = await this.fetchImpl(verifyUrl, {
       method: 'GET',
@@ -309,6 +506,11 @@ export class ScopedCredentialBroker {
     check(res.ok, `Cloudflare token verification failed with HTTP ${res.status}`, 'CREDENTIAL_VERIFY_FAILED')
     const body = await res.json()
     check(body && body.success === true && body.result?.status === 'active', 'Cloudflare deploy token is not active', 'CREDENTIAL_INACTIVE')
+    check(
+      body.result.id === expectedTokenId,
+      `Cloudflare deploy token ID mismatch (expected pinned ${expectedTokenId}, live ${String(body.result.id)})`,
+      'CREDENTIAL_POLICY_MISMATCH'
+    )
 
     const nowMs = Date.parse(this.now())
     if (body.result.not_before) {
@@ -324,7 +526,32 @@ export class ScopedCredentialBroker {
       'CREDENTIAL_TTL_EXCEEDED'
     )
 
-    // 2. Real effective-scope negative capability probes (real CF /verify omits scopes)
+    // 2. Independent Cloudflare token policy inspection using separate read-only verifier token
+    const policyUrl = this._assertAllowedUrl(
+      `${this.cloudflareApiBase}/accounts/${encodeURIComponent(this.cloudflareAccountId)}/tokens/${encodeURIComponent(expectedTokenId)}`
+    )
+    const policyRes = await this.fetchImpl(policyUrl, {
+      method: 'GET',
+      redirect: 'error',
+      signal: AbortSignal.timeout(this.timeoutMs),
+      headers: {
+        Authorization: `Bearer ${this.cloudflarePolicyVerifierToken}`,
+        Accept: 'application/json',
+      },
+    })
+    check(policyRes.ok, `Independent Cloudflare token policy lookup failed (HTTP ${policyRes.status})`, 'UNVERIFIED_CREDENTIAL_POLICY')
+    const policyJson = await policyRes.json().catch(() => null)
+    check(policyJson?.success === true && policyJson?.result, 'Independent Cloudflare token policy response invalid', 'UNVERIFIED_CREDENTIAL_POLICY')
+    assertCloudflarePolicyBinding({
+      policyResult: policyJson.result,
+      expectedTokenId,
+      expectedExpiresOn: body.result.expires_on,
+      accountId: this.cloudflareAccountId,
+      workerName,
+      allowedPermissionGroups: policy.allowedCfPermissionGroups || ALLOWED_CF_PERMISSION_GROUPS,
+    })
+
+    // 3. Real effective-scope negative capability probes with the deploy token
     const deniedCapabilities = []
     for (const probe of FORBIDDEN_CF_PROBE_PATHS) {
       const probeUrl = this._assertAllowedUrl(`${this.cloudflareApiBase}${probe.path(this.cloudflareAccountId)}`)
@@ -342,7 +569,7 @@ export class ScopedCredentialBroker {
       deniedCapabilities.push(probe.name)
     }
 
-    // 3. Positive target-script settings probe confirming least-privilege Worker reachability & $0 settings
+    // 4. Positive target-script settings probe confirming least-privilege Worker reachability & $0 settings
     const settingsUrl = this._assertAllowedUrl(
       `${this.cloudflareApiBase}/accounts/${encodeURIComponent(this.cloudflareAccountId)}/workers/scripts/${encodeURIComponent(workerName)}/settings`
     )
@@ -363,8 +590,9 @@ export class ScopedCredentialBroker {
     return {
       token: this.cloudflareApiToken,
       accountId: this.cloudflareAccountId,
-      tokenId: body.result.id || 'verified',
+      tokenId: expectedTokenId,
       expiresOn: body.result.expires_on,
+      policyVerified: true,
       verifiedDeniedCapabilities: deniedCapabilities,
     }
   }
