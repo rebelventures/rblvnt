@@ -1,9 +1,0 @@
-{
-  "asOf":"2026-12-21",
-  "scope":"Selected public engineering updates, manually reviewed.",
-  "items":[
-    {"date":"2026-12-21","summary":"Merged a contributor briefing and team inbox for the private JSON and MCP interfaces.","source":"https://github.com/rebelventures/rblvnt/pull/11"},
-    {"date":"2026-12-20","summary":"Aligned the public MCP descriptors with version 1.3.4.","source":"https://github.com/rebelventures/rblvnt/pull/10"},
-    {"date":"2026-12-20","summary":"Updated Worker response headers and tool argument errors.","source":"https://github.com/rebelventures/rblvnt/pull/9"}
-  ]
-}

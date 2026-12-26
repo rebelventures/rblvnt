@@ -1,0 +1,5571 @@
+{
+ "treasury": {
+  "source": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/pages/xml?data=daily_treasury_yield_curve&field_tdr_date_value=2026",
+  "checked": "2026-12-26T13:47:22+00:00",
+  "failed": false,
+  "items": [
+   {
+    "date": "2026-12-17",
+    "threeMonth": 4.4,
+    "twoYear": 4.81,
+    "tenYear": 4.99,
+    "thirtyYear": 5.38
+   },
+   {
+    "date": "2026-12-18",
+    "threeMonth": 4.42,
+    "twoYear": 4.81,
+    "tenYear": 4.98,
+    "thirtyYear": 5.37
+   },
+   {
+    "date": "2026-12-21",
+    "threeMonth": 4.45,
+    "twoYear": 4.86,
+    "tenYear": 5.02,
+    "thirtyYear": 5.41
+   },
+   {
+    "date": "2026-12-22",
+    "threeMonth": 4.45,
+    "twoYear": 4.85,
+    "tenYear": 5.02,
+    "thirtyYear": 5.41
+   },
+   {
+    "date": "2026-12-23",
+    "threeMonth": 4.46,
+    "twoYear": 4.86,
+    "tenYear": 5.03,
+    "thirtyYear": 5.42
+   },
+   {
+    "date": "2026-12-24",
+    "threeMonth": 4.46,
+    "twoYear": 4.85,
+    "tenYear": 5.04,
+    "thirtyYear": 5.43
+   }
+  ]
+ },
+ "auctions": {
+  "source": "https://www.treasurydirect.gov/TA_WS/securities/announced?format=json",
+  "checked": "2026-12-26T13:47:22+00:00",
+  "failed": false,
+  "items": [
+   {
+    "date": "2026-12-28",
+    "event": "13-Week Bill auction",
+    "cusip": "912797WM5"
+   },
+   {
+    "date": "2026-12-28",
+    "event": "26-Week Bill auction",
+    "cusip": "912797XP7"
+   },
+   {
+    "date": "2026-12-28",
+    "event": "2-Year Note auction",
+    "cusip": "91282CSC6"
+   },
+   {
+    "date": "2026-12-28",
+    "event": "5-Year Note auction",
+    "cusip": "91282CSD4"
+   },
+   {
+    "date": "2026-12-29",
+    "event": "6-Week Bill auction",
+    "cusip": "912797WB9"
+   },
+   {
+    "date": "2026-12-29",
+    "event": "7-Year Note auction",
+    "cusip": "91282CSE2"
+   }
+  ]
+ },
+ "moon": {
+  "source": "https://aa.usno.navy.mil/api/moon/phases/date?date=2026-12-26&nump=12",
+  "checked": "2026-12-26T13:47:22+00:00",
+  "failed": false,
+  "items": [
+   {
+    "event": "Last Quarter",
+    "utc": "2026-12-30T18:59:00Z"
+   },
+   {
+    "event": "New Moon",
+    "utc": "2027-01-07T20:24:00Z"
+   },
+   {
+    "event": "First Quarter",
+    "utc": "2027-01-15T20:34:00Z"
+   },
+   {
+    "event": "Full Moon",
+    "utc": "2027-01-22T12:17:00Z"
+   },
+   {
+    "event": "Last Quarter",
+    "utc": "2027-01-29T10:55:00Z"
+   },
+   {
+    "event": "New Moon",
+    "utc": "2027-02-06T15:56:00Z"
+   },
+   {
+    "event": "First Quarter",
+    "utc": "2027-02-14T07:58:00Z"
+   },
+   {
+    "event": "Full Moon",
+    "utc": "2027-02-20T23:23:00Z"
+   },
+   {
+    "event": "Last Quarter",
+    "utc": "2027-02-28T05:16:00Z"
+   },
+   {
+    "event": "New Moon",
+    "utc": "2027-03-08T09:29:00Z"
+   },
+   {
+    "event": "First Quarter",
+    "utc": "2027-03-15T16:25:00Z"
+   },
+   {
+    "event": "Full Moon",
+    "utc": "2027-03-22T10:44:00Z"
+   }
+  ]
+ },
+ "energy": {
+  "source": "https://www.eia.gov/totalenergy/data/browser/csv.php?tbl=T01.01",
+  "checked": "2026-12-26T13:47:22+00:00",
+  "failed": false,
+  "items": [
+   {
+    "month": "202410",
+    "production": 8.801033,
+    "consumption": 7.569265
+   },
+   {
+    "month": "202411",
+    "production": 8.538731,
+    "consumption": 7.60435
+   },
+   {
+    "month": "202412",
+    "production": 8.94336,
+    "consumption": 8.684909
+   },
+   {
+    "month": "202501",
+    "production": 8.824968,
+    "consumption": 9.55605
+   },
+   {
+    "month": "202502",
+    "production": 8.025561,
+    "consumption": 8.123967
+   },
+   {
+    "month": "202503",
+    "production": 9.069541,
+    "consumption": 7.860184
+   },
+   {
+    "month": "202504",
+    "production": 8.695865,
+    "consumption": 7.35112
+   },
+   {
+    "month": "202505",
+    "production": 9.037299,
+    "consumption": 7.480403
+   },
+   {
+    "month": "202506",
+    "production": 8.846873,
+    "consumption": 7.793334
+   },
+   {
+    "month": "202507",
+    "production": 9.248766,
+    "consumption": 8.440581
+   },
+   {
+    "month": "202508",
+    "production": 9.309866,
+    "consumption": 8.205811
+   },
+   {
+    "month": "202509",
+    "production": 8.92215,
+    "consumption": 7.603142
+   },
+   {
+    "month": "202510",
+    "production": 9.122294,
+    "consumption": 7.66063
+   },
+   {
+    "month": "202511",
+    "production": 8.983595,
+    "consumption": 7.820401
+   },
+   {
+    "month": "202512",
+    "production": 9.340896,
+    "consumption": 8.977406
+   },
+   {
+    "month": "202601",
+    "production": 9.114117,
+    "consumption": 9.325297
+   },
+   {
+    "month": "202602",
+    "production": 8.386205,
+    "consumption": 8.065035
+   },
+   {
+    "month": "202603",
+    "production": 9.301622,
+    "consumption": 7.926286
+   },
+   {
+    "month": "202604",
+    "production": 8.960001,
+    "consumption": 7.35415
+   },
+   {
+    "month": "202605",
+    "production": 9.270151,
+    "consumption": 7.458402
+   },
+   {
+    "month": "202606",
+    "production": 9.139627,
+    "consumption": 7.725802
+   },
+   {
+    "month": "202607",
+    "production": 9.475498,
+    "consumption": 8.375678
+   },
+   {
+    "month": "202608",
+    "production": 9.578311,
+    "consumption": 8.334846
+   },
+   {
+    "month": "202609",
+    "production": 9.174332,
+    "consumption": 7.766815
+   }
+  ]
+ },
+ "trade": {
+  "source": "https://www.census.gov/foreign-trade/balance/c0004.html",
+  "checked": "2026-12-26T13:47:22+00:00",
+  "failed": false,
+  "items": [
+   {
+    "month": "202411",
+    "exports": 174607.9,
+    "imports": 281686.5
+   },
+   {
+    "month": "202412",
+    "exports": 168368.2,
+    "imports": 291683.6
+   },
+   {
+    "month": "202501",
+    "exports": 172071.4,
+    "imports": 323775.9
+   },
+   {
+    "month": "202502",
+    "exports": 176602.4,
+    "imports": 321503.8
+   },
+   {
+    "month": "202503",
+    "exports": 181384.9,
+    "imports": 340114.2
+   },
+   {
+    "month": "202504",
+    "exports": 189160.0,
+    "imports": 274699.0
+   },
+   {
+    "month": "202505",
+    "exports": 181110.5,
+    "imports": 272655.9
+   },
+   {
+    "month": "202506",
+    "exports": 178383.9,
+    "imports": 262556.6
+   },
+   {
+    "month": "202507",
+    "exports": 178467.0,
+    "imports": 279751.6
+   },
+   {
+    "month": "202508",
+    "exports": 177649.7,
+    "imports": 262806.4
+   },
+   {
+    "month": "202509",
+    "exports": 185704.4,
+    "imports": 268434.6
+   },
+   {
+    "month": "202510",
+    "exports": 195163.1,
+    "imports": 256604.2
+   },
+   {
+    "month": "202511",
+    "exports": 184180.4,
+    "imports": 271013.8
+   },
+   {
+    "month": "202512",
+    "exports": 180013.7,
+    "imports": 280594.6
+   },
+   {
+    "month": "202601",
+    "exports": 193932.7,
+    "imports": 272956.3
+   },
+   {
+    "month": "202602",
+    "exports": 205261.9,
+    "imports": 286998.7
+   },
+   {
+    "month": "202603",
+    "exports": 211472.4,
+    "imports": 296590.7
+   },
+   {
+    "month": "202604",
+    "exports": 220107.6,
+    "imports": 302338.9
+   },
+   {
+    "month": "202605",
+    "exports": 209180.5,
+    "imports": 314507.0
+   },
+   {
+    "month": "202606",
+    "exports": 205613.7,
+    "imports": 306668.4
+   },
+   {
+    "month": "202607",
+    "exports": 199823.5,
+    "imports": 318679.2
+   },
+   {
+    "month": "202608",
+    "exports": 204102.0,
+    "imports": 336228.7
+   },
+   {
+    "month": "202609",
+    "exports": 208916.5,
+    "imports": 344083.1
+   },
+   {
+    "month": "202610",
+    "exports": 217422.8,
+    "imports": 367099.0
+   }
+  ]
+ },
+ "ai": {
+  "source": "https://metr.org/assets/benchmark_results_1_1.yaml",
+  "checked": "2026-12-26T13:47:22+00:00",
+  "failed": false,
+  "items": [
+   {
+    "model": "claude_mythos_preview_early_inspect",
+    "release": "2026-04-07",
+    "minutes": 1044.780145,
+    "low": 508.876789,
+    "high": 3304.261235
+   },
+   {
+    "model": "claude_opus_4_6_inspect",
+    "release": "2026-02-05",
+    "minutes": 718.80683,
+    "low": 316.685725,
+    "high": 3633.786163
+   },
+   {
+    "model": "gemini_3_1_pro",
+    "release": "2026-02-19",
+    "minutes": 384.147435,
+    "low": 233.50073,
+    "high": 694.750898
+   },
+   {
+    "model": "gpt_5_2",
+    "release": "2025-12-11",
+    "minutes": 352.249302,
+    "low": 198.067494,
+    "high": 815.177445
+   },
+   {
+    "model": "gpt_5_3_codex",
+    "release": "2026-02-05",
+    "minutes": 349.530732,
+    "low": 194.913134,
+    "high": 816.351994
+   },
+   {
+    "model": "gpt_5_4",
+    "release": "2026-03-05",
+    "minutes": 341.735276,
+    "low": 186.581591,
+    "high": 768.779526
+   },
+   {
+    "model": "claude_opus_4_5_inspect",
+    "release": "2025-11-24",
+    "minutes": 292.994594,
+    "low": 161.717714,
+    "high": 623.704698
+   },
+   {
+    "model": "gemini_3_pro",
+    "release": "2025-11-18",
+    "minutes": 224.325884,
+    "low": 139.565157,
+    "high": 379.235434
+   },
+   {
+    "model": "gpt_5_1_codex_max_inspect",
+    "release": "2025-11-19",
+    "minutes": 223.714694,
+    "low": 134.31077,
+    "high": 396.206723
+   },
+   {
+    "model": "gpt_5_2025_08_07_inspect",
+    "release": "2025-08-07",
+    "minutes": 203.012577,
+    "low": 112.641357,
+    "high": 405.551565
+   },
+   {
+    "model": "o3_inspect",
+    "release": "2025-04-16",
+    "minutes": 119.732634,
+    "low": 74.615398,
+    "high": 190.943818
+   },
+   {
+    "model": "claude_4_1_opus_inspect",
+    "release": "2025-08-05",
+    "minutes": 100.472004,
+    "low": 59.272391,
+    "high": 159.451918
+   },
+   {
+    "model": "claude_4_opus_inspect",
+    "release": "2025-05-22",
+    "minutes": 100.366123,
+    "low": 59.994073,
+    "high": 163.454074
+   },
+   {
+    "model": "claude_3_7_sonnet_inspect",
+    "release": "2025-02-24",
+    "minutes": 60.388937,
+    "low": 33.006168,
+    "high": 104.226017
+   },
+   {
+    "model": "o1_inspect",
+    "release": "2024-12-05",
+    "minutes": 38.831588,
+    "low": 21.164512,
+    "high": 64.95249
+   },
+   {
+    "model": "claude_3_5_sonnet_20241022_inspect",
+    "release": "2024-10-22",
+    "minutes": 20.522872,
+    "low": 10.144026,
+    "high": 40.82028
+   },
+   {
+    "model": "o1_preview",
+    "release": "2024-09-12",
+    "minutes": 20.326586,
+    "low": 11.716193,
+    "high": 33.379877
+   },
+   {
+    "model": "claude_3_5_sonnet_20240620_inspect",
+    "release": "2024-06-20",
+    "minutes": 11.395377,
+    "low": 5.489734,
+    "high": 22.384214
+   },
+   {
+    "model": "gpt_4o_inspect",
+    "release": "2024-05-13",
+    "minutes": 6.991195,
+    "low": 4.001482,
+    "high": 12.905741
+   },
+   {
+    "model": "gpt_4_1106_inspect",
+    "release": "2023-11-06",
+    "minutes": 4.044959,
+    "low": 1.866859,
+    "high": 8.443226
+   }
+  ]
+ },
+ "apps": {
+  "source": "https://rss.marketingtools.apple.com/api/v2/us/apps/top-paid/10/apps.json",
+  "checked": "2026-12-26T13:47:22+00:00",
+  "failed": false,
+  "items": [
+   {
+    "name": "Shadowrocket",
+    "url": "https://apps.apple.com/us/app/shadowrocket/id932747118",
+    "rank": 1,
+    "previousRank": 1,
+    "change": 0
+   },
+   {
+    "name": "Procreate Pocket",
+    "url": "https://apps.apple.com/us/app/procreate-pocket/id916366645",
+    "rank": 2,
+    "previousRank": 2,
+    "change": 0
+   },
+   {
+    "name": "ROLLIE'S: 35mm Film Camera",
+    "url": "https://apps.apple.com/us/app/rollies-35mm-film-camera/id6805318319",
+    "rank": 3,
+    "previousRank": 3,
+    "change": 0
+   },
+   {
+    "name": "2AM CAM",
+    "url": "https://apps.apple.com/us/app/2am-cam/id6793744610",
+    "rank": 4,
+    "previousRank": 4,
+    "change": 0
+   },
+   {
+    "name": "HotSchedules",
+    "url": "https://apps.apple.com/us/app/hotschedules/id294934058",
+    "rank": 5,
+    "previousRank": 6,
+    "change": 1
+   },
+   {
+    "name": "AnkiMobile Flashcards",
+    "url": "https://apps.apple.com/us/app/ankimobile-flashcards/id373493387",
+    "rank": 6,
+    "previousRank": 5,
+    "change": -1
+   },
+   {
+    "name": "FL Studio Mobile",
+    "url": "https://apps.apple.com/us/app/fl-studio-mobile/id432850619",
+    "rank": 7,
+    "previousRank": 7,
+    "change": 0
+   },
+   {
+    "name": "Tiny Computers",
+    "url": "https://apps.apple.com/us/app/tiny-computers/id6816896250",
+    "rank": 8,
+    "previousRank": 9,
+    "change": 1
+   },
+   {
+    "name": "TypeDraw: Your Notebook",
+    "url": "https://apps.apple.com/us/app/typedraw-your-notebook/id6822194774",
+    "rank": 9,
+    "previousRank": 8,
+    "change": -1
+   },
+   {
+    "name": "SkyView®",
+    "url": "https://apps.apple.com/us/app/skyview/id404990064",
+    "rank": 10,
+    "previousRank": null,
+    "change": null
+   }
+  ],
+  "previousCheck": "2026-12-26T06:42:12+00:00"
+ },
+ "games": {
+  "source": "https://store.steampowered.com/api/featuredcategories?cc=us&l=english",
+  "checked": "2026-12-26T13:47:22+00:00",
+  "failed": false,
+  "items": [
+   {
+    "name": "Steam Machine",
+    "url": "https://store.steampowered.com/app/4165910/",
+    "rank": 1,
+    "previousRank": 1,
+    "change": 0
+   },
+   {
+    "name": "Steam Machine",
+    "url": "https://store.steampowered.com/app/4165910/",
+    "rank": 2,
+    "previousRank": 1,
+    "change": -1
+   },
+   {
+    "name": "Steam Deck",
+    "url": "https://store.steampowered.com/app/1675200/",
+    "rank": 3,
+    "previousRank": 3,
+    "change": 0
+   },
+   {
+    "name": "Steam Deck",
+    "url": "https://store.steampowered.com/app/1675200/",
+    "rank": 4,
+    "previousRank": 3,
+    "change": -1
+   },
+   {
+    "name": "Bodycam",
+    "url": "https://store.steampowered.com/app/2406770/",
+    "rank": 5,
+    "previousRank": 5,
+    "change": 0
+   },
+   {
+    "name": "Call of Duty®: Modern Warfare® 4",
+    "url": "https://store.steampowered.com/app/4435490/",
+    "rank": 6,
+    "previousRank": 6,
+    "change": 0
+   },
+   {
+    "name": "Baldur's Gate 3",
+    "url": "https://store.steampowered.com/app/1086940/",
+    "rank": 7,
+    "previousRank": 7,
+    "change": 0
+   },
+   {
+    "name": "ELDEN RING",
+    "url": "https://store.steampowered.com/app/1245620/",
+    "rank": 8,
+    "previousRank": 8,
+    "change": 0
+   },
+   {
+    "name": "Warhammer 40,000: Dawn of War IV",
+    "url": "https://store.steampowered.com/app/2272360/",
+    "rank": 9,
+    "previousRank": 10,
+    "change": 1
+   },
+   {
+    "name": "Cyberpunk 2077",
+    "url": "https://store.steampowered.com/app/1091500/",
+    "rank": 10,
+    "previousRank": 9,
+    "change": -1
+   }
+  ],
+  "previousCheck": "2026-12-26T06:42:12+00:00"
+ },
+ "shoes": {
+  "source": "https://www.allbirds.com/collections/mens-shoes?sort_by=best-selling",
+  "checked": "2026-12-26T13:47:22+00:00",
+  "failed": false,
+  "items": [
+   {
+    "name": "Mens Tree Runners Wheat Dark Beige",
+    "url": "https://www.allbirds.com/products/mens-tree-runners-wheat-dark-beige",
+    "rank": 1,
+    "previousRank": 1,
+    "change": 0
+   },
+   {
+    "name": "Mens Tree Skippers Jet Black",
+    "url": "https://www.allbirds.com/products/mens-tree-skippers-jet-black",
+    "rank": 2,
+    "previousRank": 2,
+    "change": 0
+   },
+   {
+    "name": "Allbirds Slipper",
+    "url": "https://www.allbirds.com/products/allbirds-slipper",
+    "rank": 3,
+    "previousRank": 3,
+    "change": 0
+   },
+   {
+    "name": "Mens Tree Runner Nz Mushroom",
+    "url": "https://www.allbirds.com/products/mens-tree-runner-nz-mushroom",
+    "rank": 4,
+    "previousRank": 4,
+    "change": 0
+   },
+   {
+    "name": "Mens Wool Cruiser Natural Black",
+    "url": "https://www.allbirds.com/products/mens-wool-cruiser-natural-black",
+    "rank": 5,
+    "previousRank": 5,
+    "change": 0
+   },
+   {
+    "name": "Mens Trail Runners Swt Natural Black Rugged Khaki",
+    "url": "https://www.allbirds.com/products/mens-trail-runners-swt-natural-black-rugged-khaki",
+    "rank": 6,
+    "previousRank": 6,
+    "change": 0
+   },
+   {
+    "name": "Mens Golf Dashers",
+    "url": "https://www.allbirds.com/products/mens-golf-dashers",
+    "rank": 7,
+    "previousRank": 7,
+    "change": 0
+   },
+   {
+    "name": "Mens Allbirds Slide Natural Black",
+    "url": "https://www.allbirds.com/products/mens-allbirds-slide-natural-black",
+    "rank": 8,
+    "previousRank": 8,
+    "change": 0
+   },
+   {
+    "name": "Mens Cruiser Buoy Yellow Natural White Sole",
+    "url": "https://www.allbirds.com/products/mens-cruiser-buoy-yellow-natural-white-sole",
+    "rank": 9,
+    "previousRank": 9,
+    "change": 0
+   },
+   {
+    "name": "Mens Wool Runner Nz Natural Black Blizzard",
+    "url": "https://www.allbirds.com/products/mens-wool-runner-nz-natural-black-blizzard",
+    "rank": 10,
+    "previousRank": null,
+    "change": null
+   }
+  ],
+  "previousCheck": "2026-12-26T06:42:12+00:00"
+ },
+ "BTC": {
+  "source": "https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=86400",
+  "checked": "2026-12-26T13:47:22+00:00",
+  "failed": false,
+  "items": [
+   [
+    1798156800,
+    null,
+    null,
+    49181.35,
+    49873.28
+   ],
+   [
+    1798070400,
+    null,
+    null,
+    47002.85,
+    49181.35
+   ],
+   [
+    1797984000,
+    null,
+    null,
+    47973.46,
+    47002.85
+   ],
+   [
+    1797897600,
+    null,
+    null,
+    44995.98,
+    47976.41
+   ],
+   [
+    1797811200,
+    null,
+    null,
+    46402.86,
+    44995.99
+   ],
+   [
+    1797724800,
+    null,
+    null,
+    47045.29,
+    46402.85
+   ],
+   [
+    1797638400,
+    null,
+    null,
+    45696.65,
+    47045.29
+   ],
+   [
+    1797552000,
+    null,
+    null,
+    44770.85,
+    45696.65
+   ],
+   [
+    1797465600,
+    null,
+    null,
+    43982.3,
+    44770.85
+   ],
+   [
+    1797379200,
+    null,
+    null,
+    44237.8,
+    43982.33
+   ],
+   [
+    1797292800,
+    null,
+    null,
+    45702.55,
+    44237.8
+   ],
+   [
+    1797206400,
+    null,
+    null,
+    47568.4,
+    45702.56
+   ],
+   [
+    1797120000,
+    null,
+    null,
+    47606.49,
+    47568.4
+   ],
+   [
+    1797033600,
+    null,
+    null,
+    46934.53,
+    47606.49
+   ],
+   [
+    1796947200,
+    null,
+    null,
+    46882.95,
+    46934.52
+   ],
+   [
+    1796860800,
+    null,
+    null,
+    50437.22,
+    46884.03
+   ],
+   [
+    1796774400,
+    null,
+    null,
+    47283.62,
+    50438.99
+   ],
+   [
+    1796688000,
+    null,
+    null,
+    47400.01,
+    47283.62
+   ],
+   [
+    1796601600,
+    null,
+    null,
+    46390.51,
+    47399.07
+   ],
+   [
+    1796515200,
+    null,
+    null,
+    43021.47,
+    46390.51
+   ],
+   [
+    1796428800,
+    null,
+    null,
+    45429.12,
+    43021.46
+   ],
+   [
+    1796342400,
+    null,
+    null,
+    52753.08,
+    45429.12
+   ],
+   [
+    1796256000,
+    null,
+    null,
+    58856.6,
+    52752.73
+   ],
+   [
+    1796169600,
+    null,
+    null,
+    59627.3,
+    58856.59
+   ],
+   [
+    1796083200,
+    null,
+    null,
+    59539.81,
+    59626.54
+   ],
+   [
+    1795996800,
+    null,
+    null,
+    59938.79,
+    59539.5
+   ],
+   [
+    1795910400,
+    null,
+    null,
+    59315.85,
+    59938.8
+   ],
+   [
+    1795824000,
+    null,
+    null,
+    59858.49,
+    59315.85
+   ],
+   [
+    1795737600,
+    null,
+    null,
+    60495.56,
+    59858.49
+   ],
+   [
+    1795651200,
+    null,
+    null,
+    60383.5,
+    60495.57
+   ],
+   [
+    1795564800,
+    null,
+    null,
+    59741.39,
+    60383.51
+   ],
+   [
+    1795478400,
+    null,
+    null,
+    61190.81,
+    59740.87
+   ],
+   [
+    1795392000,
+    null,
+    null,
+    61163.01,
+    61189.97
+   ],
+   [
+    1795305600,
+    null,
+    null,
+    60086,
+    61163.01
+   ],
+   [
+    1795219200,
+    null,
+    null,
+    58815.33,
+    60086
+   ],
+   [
+    1795132800,
+    null,
+    null,
+    61911.58,
+    58814.99
+   ],
+   [
+    1795046400,
+    null,
+    null,
+    62981.71,
+    61913.23
+   ],
+   [
+    1794960000,
+    null,
+    null,
+    64873.18,
+    62981.71
+   ],
+   [
+    1794873600,
+    null,
+    null,
+    64816.79,
+    64873.18
+   ],
+   [
+    1794787200,
+    null,
+    null,
+    65315.35,
+    64816.79
+   ],
+   [
+    1794700800,
+    null,
+    null,
+    64118.86,
+    65315.35
+   ],
+   [
+    1794614400,
+    null,
+    null,
+    68236.54,
+    64118.79
+   ],
+   [
+    1794528000,
+    null,
+    null,
+    71369.9,
+    68236.54
+   ],
+   [
+    1794441600,
+    null,
+    null,
+    73927.63,
+    71369.9
+   ],
+   [
+    1794355200,
+    null,
+    null,
+    73697.88,
+    73927.63
+   ],
+   [
+    1794268800,
+    null,
+    null,
+    75257.77,
+    73697.87
+   ],
+   [
+    1794182400,
+    null,
+    null,
+    74756.52,
+    75259.28
+   ],
+   [
+    1794096000,
+    null,
+    null,
+    75753.95,
+    74754.08
+   ],
+   [
+    1794009600,
+    null,
+    null,
+    75731.05,
+    75753.96
+   ],
+   [
+    1793923200,
+    null,
+    null,
+    75969.06,
+    75731.04
+   ],
+   [
+    1793836800,
+    null,
+    null,
+    80428.3,
+    75969.06
+   ],
+   [
+    1793750400,
+    null,
+    null,
+    77336.75,
+    80428.31
+   ],
+   [
+    1793664000,
+    null,
+    null,
+    76674.12,
+    77336.75
+   ],
+   [
+    1793577600,
+    null,
+    null,
+    78232.49,
+    76674.13
+   ],
+   [
+    1793491200,
+    null,
+    null,
+    77423.98,
+    78230.55
+   ],
+   [
+    1793404800,
+    null,
+    null,
+    77180.42,
+    77423.98
+   ],
+   [
+    1793318400,
+    null,
+    null,
+    77782.75,
+    77180.42
+   ],
+   [
+    1793232000,
+    null,
+    null,
+    81249.32,
+    77780.33
+   ],
+   [
+    1793145600,
+    null,
+    null,
+    80799.5,
+    81249.31
+   ],
+   [
+    1793059200,
+    null,
+    null,
+    80008.79,
+    80799.51
+   ],
+   [
+    1792972800,
+    null,
+    null,
+    80053.16,
+    80008.79
+   ],
+   [
+    1792886400,
+    null,
+    null,
+    80769.67,
+    80053.16
+   ],
+   [
+    1792800000,
+    null,
+    null,
+    81079.63,
+    80769.67
+   ],
+   [
+    1792713600,
+    null,
+    null,
+    81305.9,
+    81078.04
+   ],
+   [
+    1792627200,
+    null,
+    null,
+    84024.67,
+    81307.16
+   ],
+   [
+    1792540800,
+    null,
+    null,
+    82938.26,
+    84024.67
+   ],
+   [
+    1792454400,
+    null,
+    null,
+    81837.7,
+    82938.26
+   ],
+   [
+    1792368000,
+    null,
+    null,
+    82006.85,
+    81837.69
+   ],
+   [
+    1792281600,
+    null,
+    null,
+    81387.16,
+    82006.85
+   ],
+   [
+    1792195200,
+    null,
+    null,
+    81500.04,
+    81378.21
+   ],
+   [
+    1792108800,
+    null,
+    null,
+    82131.46,
+    81500.04
+   ],
+   [
+    1792022400,
+    null,
+    null,
+    81566.28,
+    82131.46
+   ],
+   [
+    1791936000,
+    null,
+    null,
+    83101.99,
+    81566.29
+   ],
+   [
+    1791849600,
+    null,
+    null,
+    81735.6,
+    83101.99
+   ],
+   [
+    1791763200,
+    null,
+    null,
+    83678.29,
+    81742.5
+   ],
+   [
+    1791676800,
+    null,
+    null,
+    82910.8,
+    83678.29
+   ],
+   [
+    1791590400,
+    null,
+    null,
+    82544.71,
+    82910.8
+   ],
+   [
+    1791504000,
+    null,
+    null,
+    81692.79,
+    82544.71
+   ],
+   [
+    1791417600,
+    null,
+    null,
+    83275.05,
+    81692.79
+   ],
+   [
+    1791331200,
+    null,
+    null,
+    85539.77,
+    83275.06
+   ],
+   [
+    1791244800,
+    null,
+    null,
+    85748.96,
+    85539.77
+   ],
+   [
+    1791158400,
+    null,
+    null,
+    86502.65,
+    85748.96
+   ],
+   [
+    1791072000,
+    null,
+    null,
+    84742.22,
+    86507.11
+   ],
+   [
+    1790985600,
+    null,
+    null,
+    84504.88,
+    84742.22
+   ],
+   [
+    1790899200,
+    null,
+    null,
+    84848.73,
+    84504.88
+   ],
+   [
+    1790812800,
+    null,
+    null,
+    83556.14,
+    84848.73
+   ],
+   [
+    1790726400,
+    null,
+    null,
+    83638.42,
+    83556.14
+   ],
+   [
+    1790640000,
+    null,
+    null,
+    83456.74,
+    83638.42
+   ],
+   [
+    1790553600,
+    null,
+    null,
+    84463.08,
+    83456.74
+   ],
+   [
+    1790467200,
+    null,
+    null,
+    84416.64,
+    84462.14
+   ],
+   [
+    1790380800,
+    null,
+    null,
+    84093.13,
+    84416.65
+   ],
+   [
+    1790294400,
+    null,
+    null,
+    84385.47,
+    84093.13
+   ],
+   [
+    1790208000,
+    null,
+    null,
+    84378.31,
+    84385.46
+   ],
+   [
+    1790121600,
+    null,
+    null,
+    86198.05,
+    84378.31
+   ],
+   [
+    1790035200,
+    null,
+    null,
+    86594.94,
+    86198.05
+   ],
+   [
+    1789948800,
+    null,
+    null,
+    81160.33,
+    86594.94
+   ],
+   [
+    1789862400,
+    null,
+    null,
+    81233.91,
+    81159.64
+   ],
+   [
+    1789776000,
+    null,
+    null,
+    80875.04,
+    81233.91
+   ],
+   [
+    1789689600,
+    null,
+    null,
+    76348.74,
+    80875.04
+   ],
+   [
+    1789603200,
+    null,
+    null,
+    76144.99,
+    76348.74
+   ],
+   [
+    1789516800,
+    null,
+    null,
+    75584.17,
+    76144.99
+   ],
+   [
+    1789430400,
+    null,
+    null,
+    78175,
+    75584.17
+   ],
+   [
+    1789344000,
+    null,
+    null,
+    76799.85,
+    78175.01
+   ],
+   [
+    1789257600,
+    null,
+    null,
+    77262.85,
+    76799.85
+   ],
+   [
+    1789171200,
+    null,
+    null,
+    77208.55,
+    77262.85
+   ],
+   [
+    1789084800,
+    null,
+    null,
+    76536.55,
+    77208.55
+   ],
+   [
+    1788998400,
+    null,
+    null,
+    78283.98,
+    76536.55
+   ],
+   [
+    1788912000,
+    null,
+    null,
+    78449.28,
+    78283.98
+   ],
+   [
+    1788825600,
+    null,
+    null,
+    79091.97,
+    78447.11
+   ],
+   [
+    1788739200,
+    null,
+    null,
+    80339.13,
+    79091.97
+   ],
+   [
+    1788652800,
+    null,
+    null,
+    79833.86,
+    80339.13
+   ],
+   [
+    1788566400,
+    null,
+    null,
+    79675.12,
+    79831.57
+   ],
+   [
+    1788480000,
+    null,
+    null,
+    81263.99,
+    79675.12
+   ],
+   [
+    1788393600,
+    null,
+    null,
+    77307.36,
+    81263.99
+   ],
+   [
+    1788307200,
+    null,
+    null,
+    77398.7,
+    77307.36
+   ],
+   [
+    1788220800,
+    null,
+    null,
+    78562.74,
+    77398.69
+   ],
+   [
+    1788134400,
+    null,
+    null,
+    77672.1,
+    78562.74
+   ],
+   [
+    1788048000,
+    null,
+    null,
+    78233.92,
+    77665.14
+   ],
+   [
+    1787961600,
+    null,
+    null,
+    77839.19,
+    78233.93
+   ],
+   [
+    1787875200,
+    null,
+    null,
+    80275.35,
+    77839.19
+   ],
+   [
+    1787788800,
+    null,
+    null,
+    79026.18,
+    80275.34
+   ],
+   [
+    1787702400,
+    null,
+    null,
+    78526.79,
+    79026.18
+   ],
+   [
+    1787616000,
+    null,
+    null,
+    78981.59,
+    78526.8
+   ],
+   [
+    1787529600,
+    null,
+    null,
+    77729.36,
+    78981.59
+   ],
+   [
+    1787443200,
+    null,
+    null,
+    77054.44,
+    77729.36
+   ],
+   [
+    1787356800,
+    null,
+    null,
+    78325.54,
+    77054.44
+   ],
+   [
+    1787270400,
+    null,
+    null,
+    73010.86,
+    78325.54
+   ],
+   [
+    1787184000,
+    null,
+    null,
+    69300.01,
+    73011.87
+   ],
+   [
+    1787097600,
+    null,
+    null,
+    64681.33,
+    69300.01
+   ],
+   [
+    1787011200,
+    null,
+    null,
+    64477.26,
+    64681.33
+   ],
+   [
+    1786924800,
+    null,
+    null,
+    62836.67,
+    64484.18
+   ],
+   [
+    1786838400,
+    null,
+    null,
+    63018.75,
+    62836.66
+   ],
+   [
+    1786752000,
+    null,
+    null,
+    62975.18,
+    63018.75
+   ],
+   [
+    1786665600,
+    null,
+    null,
+    63425.35,
+    62975.19
+   ],
+   [
+    1786579200,
+    null,
+    null,
+    63411.71,
+    63425.35
+   ],
+   [
+    1786492800,
+    null,
+    null,
+    63531.75,
+    63411.72
+   ],
+   [
+    1786406400,
+    null,
+    null,
+    63911.88,
+    63531.75
+   ],
+   [
+    1786320000,
+    null,
+    null,
+    64848.68,
+    63911.88
+   ],
+   [
+    1786233600,
+    null,
+    null,
+    64908.71,
+    64848.69
+   ],
+   [
+    1786147200,
+    null,
+    null,
+    64891.6,
+    64908.72
+   ],
+   [
+    1786060800,
+    null,
+    null,
+    64267.3,
+    64891.61
+   ],
+   [
+    1785974400,
+    null,
+    null,
+    64603.02,
+    64267.3
+   ],
+   [
+    1785888000,
+    null,
+    null,
+    64050.51,
+    64603.03
+   ],
+   [
+    1785801600,
+    null,
+    null,
+    63466.51,
+    64050.51
+   ],
+   [
+    1785715200,
+    null,
+    null,
+    63499.49,
+    63466.51
+   ],
+   [
+    1785628800,
+    null,
+    null,
+    62764.2,
+    63499.49
+   ],
+   [
+    1785542400,
+    null,
+    null,
+    62826.69,
+    62764.2
+   ],
+   [
+    1785456000,
+    null,
+    null,
+    64721.9,
+    62825.9
+   ],
+   [
+    1785369600,
+    null,
+    null,
+    63896.14,
+    64721.9
+   ],
+   [
+    1785283200,
+    null,
+    null,
+    63847.12,
+    63896.14
+   ],
+   [
+    1785196800,
+    null,
+    null,
+    63693.44,
+    63847.12
+   ],
+   [
+    1785110400,
+    null,
+    null,
+    65341.07,
+    63694.43
+   ],
+   [
+    1785024000,
+    null,
+    null,
+    64295.61,
+    65341.07
+   ],
+   [
+    1784937600,
+    null,
+    null,
+    64083.31,
+    64295.61
+   ],
+   [
+    1784851200,
+    null,
+    null,
+    65051.24,
+    64083.32
+   ],
+   [
+    1784764800,
+    null,
+    null,
+    66086.6,
+    65051.23
+   ],
+   [
+    1784678400,
+    null,
+    null,
+    66516.17,
+    66086.61
+   ],
+   [
+    1784592000,
+    null,
+    null,
+    65213.05,
+    66516.18
+   ],
+   [
+    1784505600,
+    null,
+    null,
+    64681.79,
+    65213.05
+   ],
+   [
+    1784419200,
+    null,
+    null,
+    64796.36,
+    64681.78
+   ],
+   [
+    1784332800,
+    null,
+    null,
+    63893.99,
+    64796.36
+   ],
+   [
+    1784246400,
+    null,
+    null,
+    63770.6,
+    63894
+   ],
+   [
+    1784160000,
+    null,
+    null,
+    64712.04,
+    63770.6
+   ],
+   [
+    1784073600,
+    null,
+    null,
+    64988.65,
+    64716.63
+   ],
+   [
+    1783987200,
+    null,
+    null,
+    62264.94,
+    64988.64
+   ],
+   [
+    1783900800,
+    null,
+    null,
+    63740.32,
+    62264.94
+   ],
+   [
+    1783814400,
+    null,
+    null,
+    63773.05,
+    63740.32
+   ],
+   [
+    1783728000,
+    null,
+    null,
+    64128.49,
+    63773.04
+   ],
+   [
+    1783641600,
+    null,
+    null,
+    63175.25,
+    64128.49
+   ],
+   [
+    1783555200,
+    null,
+    null,
+    62237.7,
+    63175.25
+   ],
+   [
+    1783468800,
+    null,
+    null,
+    63322.07,
+    62237.7
+   ],
+   [
+    1783382400,
+    null,
+    null,
+    64001.85,
+    63323.27
+   ],
+   [
+    1783296000,
+    null,
+    null,
+    63580.45,
+    64001.84
+   ],
+   [
+    1783209600,
+    null,
+    null,
+    63086.46,
+    63580.44
+   ],
+   [
+    1783123200,
+    null,
+    null,
+    62520.22,
+    63086.45
+   ],
+   [
+    1783036800,
+    null,
+    null,
+    61484.02,
+    62520.22
+   ],
+   [
+    1782950400,
+    null,
+    null,
+    59961.46,
+    61484.02
+   ],
+   [
+    1782864000,
+    null,
+    null,
+    58523.93,
+    59961.45
+   ],
+   [
+    1782777600,
+    null,
+    null,
+    60162.73,
+    58523.93
+   ],
+   [
+    1782691200,
+    null,
+    null,
+    59473.99,
+    60162.73
+   ],
+   [
+    1782604800,
+    null,
+    null,
+    59934.84,
+    59474.01
+   ],
+   [
+    1782518400,
+    null,
+    null,
+    60002.97,
+    59934.84
+   ],
+   [
+    1782432000,
+    null,
+    null,
+    59703.66,
+    60002.53
+   ],
+   [
+    1782345600,
+    null,
+    null,
+    60983.14,
+    59703.65
+   ],
+   [
+    1782259200,
+    null,
+    null,
+    62644.86,
+    60983.13
+   ],
+   [
+    1782172800,
+    null,
+    null,
+    63950.61,
+    62644.86
+   ],
+   [
+    1782086400,
+    null,
+    null,
+    63235.63,
+    63950.61
+   ],
+   [
+    1782000000,
+    null,
+    null,
+    64223,
+    63235.63
+   ],
+   [
+    1781913600,
+    null,
+    null,
+    63475.08,
+    64222.99
+   ],
+   [
+    1781827200,
+    null,
+    null,
+    62879.01,
+    63475.2
+   ],
+   [
+    1781740800,
+    null,
+    null,
+    64446.05,
+    62879.01
+   ],
+   [
+    1781654400,
+    null,
+    null,
+    65616.64,
+    64446.04
+   ],
+   [
+    1781568000,
+    null,
+    null,
+    66276.79,
+    65616.64
+   ],
+   [
+    1781481600,
+    null,
+    null,
+    65704.23,
+    66276.8
+   ],
+   [
+    1781395200,
+    null,
+    null,
+    64424.98,
+    65706.62
+   ],
+   [
+    1781308800,
+    null,
+    null,
+    63538.44,
+    64429.99
+   ],
+   [
+    1781222400,
+    null,
+    null,
+    63563.44,
+    63538.43
+   ],
+   [
+    1781136000,
+    null,
+    null,
+    61449.47,
+    63563.42
+   ],
+   [
+    1781049600,
+    null,
+    null,
+    61685.81,
+    61449.46
+   ],
+   [
+    1780963200,
+    null,
+    null,
+    63062.97,
+    61685.8
+   ],
+   [
+    1780876800,
+    null,
+    null,
+    63302.03,
+    63062.98
+   ],
+   [
+    1780790400,
+    null,
+    null,
+    60850.48,
+    63302.73
+   ],
+   [
+    1780704000,
+    null,
+    null,
+    61031.98,
+    60850.48
+   ],
+   [
+    1780617600,
+    null,
+    null,
+    63806.02,
+    61032
+   ],
+   [
+    1780531200,
+    null,
+    null,
+    64039.99,
+    63806.02
+   ],
+   [
+    1780444800,
+    null,
+    null,
+    66658.45,
+    64040
+   ],
+   [
+    1780358400,
+    null,
+    null,
+    71314.43,
+    66658.35
+   ],
+   [
+    1780272000,
+    null,
+    null,
+    73575.18,
+    71314.42
+   ],
+   [
+    1780185600,
+    null,
+    null,
+    73770.69,
+    73575.17
+   ],
+   [
+    1780099200,
+    null,
+    null,
+    73366.77,
+    73770.69
+   ],
+   [
+    1780012800,
+    null,
+    null,
+    73512.55,
+    73366.77
+   ],
+   [
+    1779926400,
+    null,
+    null,
+    74316.71,
+    73512.56
+   ],
+   [
+    1779840000,
+    null,
+    null,
+    75826.1,
+    74315.98
+   ],
+   [
+    1779753600,
+    null,
+    null,
+    77249.07,
+    75826.1
+   ],
+   [
+    1779667200,
+    null,
+    null,
+    76975.99,
+    77249.07
+   ],
+   [
+    1779580800,
+    null,
+    null,
+    76648.65,
+    76975.99
+   ],
+   [
+    1779494400,
+    null,
+    null,
+    75446.99,
+    76650
+   ],
+   [
+    1779408000,
+    null,
+    null,
+    77547.25,
+    75443.91
+   ],
+   [
+    1779321600,
+    null,
+    null,
+    77475.98,
+    77547.62
+   ],
+   [
+    1779235200,
+    null,
+    null,
+    76767.48,
+    77475.99
+   ],
+   [
+    1779148800,
+    null,
+    null,
+    76943.96,
+    76767.48
+   ],
+   [
+    1779062400,
+    null,
+    null,
+    77406.57,
+    76943.98
+   ],
+   [
+    1778976000,
+    null,
+    null,
+    78105.46,
+    77407.59
+   ],
+   [
+    1778889600,
+    null,
+    null,
+    79058.5,
+    78105.45
+   ],
+   [
+    1778803200,
+    null,
+    null,
+    81078.04,
+    79058.51
+   ],
+   [
+    1778716800,
+    null,
+    null,
+    79288.26,
+    81079.39
+   ],
+   [
+    1778630400,
+    null,
+    null,
+    80484.72,
+    79288.26
+   ],
+   [
+    1778544000,
+    null,
+    null,
+    81727.09,
+    80484.72
+   ],
+   [
+    1778457600,
+    null,
+    null,
+    82199.99,
+    81727.06
+   ],
+   [
+    1778371200,
+    null,
+    null,
+    80655.97,
+    82199.99
+   ],
+   [
+    1778284800,
+    null,
+    null,
+    80188.82,
+    80655.96
+   ],
+   [
+    1778198400,
+    null,
+    null,
+    80005.38,
+    80188.82
+   ],
+   [
+    1778112000,
+    null,
+    null,
+    81438.11,
+    80005.38
+   ],
+   [
+    1778025600,
+    null,
+    null,
+    80907.72,
+    81438.1
+   ],
+   [
+    1777939200,
+    null,
+    null,
+    79852.37,
+    80907.72
+   ],
+   [
+    1777852800,
+    null,
+    null,
+    78558.88,
+    79852.37
+   ],
+   [
+    1777766400,
+    null,
+    null,
+    78682.31,
+    78558.89
+   ],
+   [
+    1777680000,
+    null,
+    null,
+    78234.05,
+    78682.31
+   ],
+   [
+    1777593600,
+    null,
+    null,
+    76305.78,
+    78234.05
+   ],
+   [
+    1777507200,
+    null,
+    null,
+    75752.87,
+    76305.78
+   ],
+   [
+    1777420800,
+    null,
+    null,
+    76317.99,
+    75752.88
+   ],
+   [
+    1777334400,
+    null,
+    null,
+    77364.48,
+    76317.99
+   ],
+   [
+    1777248000,
+    null,
+    null,
+    78673.84,
+    77364.42
+   ],
+   [
+    1777161600,
+    null,
+    null,
+    77650.72,
+    78673.83
+   ],
+   [
+    1777075200,
+    null,
+    null,
+    77461.79,
+    77650.72
+   ],
+   [
+    1776988800,
+    null,
+    null,
+    78281.32,
+    77461.8
+   ],
+   [
+    1776902400,
+    null,
+    null,
+    78208.52,
+    78281.32
+   ],
+   [
+    1776816000,
+    null,
+    null,
+    76355.73,
+    78208.52
+   ],
+   [
+    1776729600,
+    null,
+    null,
+    75864.86,
+    76348.58
+   ],
+   [
+    1776643200,
+    null,
+    null,
+    73823.27,
+    75864.86
+   ],
+   [
+    1776556800,
+    null,
+    null,
+    75736,
+    73823.14
+   ],
+   [
+    1776470400,
+    null,
+    null,
+    77098.01,
+    75736.82
+   ],
+   [
+    1776384000,
+    null,
+    null,
+    75163.09,
+    77098.01
+   ],
+   [
+    1776297600,
+    null,
+    null,
+    74839.97,
+    75163.09
+   ],
+   [
+    1776211200,
+    null,
+    null,
+    74176.09,
+    74836.31
+   ],
+   [
+    1776124800,
+    null,
+    null,
+    74448,
+    74179.04
+   ],
+   [
+    1776038400,
+    null,
+    null,
+    70755.35,
+    74446
+   ],
+   [
+    1775952000,
+    null,
+    null,
+    73085.99,
+    70755.35
+   ],
+   [
+    1775865600,
+    null,
+    null,
+    72997.88,
+    73086
+   ],
+   [
+    1775779200,
+    null,
+    null,
+    71798.01,
+    72997.88
+   ],
+   [
+    1775692800,
+    null,
+    null,
+    71083.99,
+    71798.01
+   ],
+   [
+    1775606400,
+    null,
+    null,
+    71910.21,
+    71085.99
+   ],
+   [
+    1775520000,
+    null,
+    null,
+    68853.6,
+    71910.2
+   ],
+   [
+    1775433600,
+    null,
+    null,
+    69005,
+    68853.61
+   ],
+   [
+    1775347200,
+    null,
+    null,
+    67291.72,
+    69005
+   ],
+   [
+    1775260800,
+    null,
+    null,
+    66959.98,
+    67291.73
+   ],
+   [
+    1775174400,
+    null,
+    null,
+    66899.11,
+    66959.99
+   ],
+   [
+    1775088000,
+    null,
+    null,
+    68112.34,
+    66894.48
+   ],
+   [
+    1775001600,
+    null,
+    null,
+    68221.84,
+    68112.35
+   ],
+   [
+    1774915200,
+    null,
+    null,
+    66737.08,
+    68221.85
+   ],
+   [
+    1774828800,
+    null,
+    null,
+    65957.95,
+    66737.18
+   ],
+   [
+    1774742400,
+    null,
+    null,
+    66320.16,
+    65956.94
+   ],
+   [
+    1774656000,
+    null,
+    null,
+    66353.33,
+    66320.15
+   ],
+   [
+    1774569600,
+    null,
+    null,
+    68769.02,
+    66353.34
+   ],
+   [
+    1774483200,
+    null,
+    null,
+    71301.52,
+    68769.02
+   ],
+   [
+    1774396800,
+    null,
+    null,
+    70533.48,
+    71301.53
+   ],
+   [
+    1774310400,
+    null,
+    null,
+    70874.22,
+    70533.49
+   ],
+   [
+    1774224000,
+    null,
+    null,
+    67844.94,
+    70874.23
+   ],
+   [
+    1774137600,
+    null,
+    null,
+    68912.02,
+    67844.94
+   ],
+   [
+    1774051200,
+    null,
+    null,
+    70497.01,
+    68912.02
+   ]
+  ]
+ },
+ "ETH": {
+  "source": "https://api.exchange.coinbase.com/products/ETH-USD/candles?granularity=86400",
+  "checked": "2026-12-26T13:47:22+00:00",
+  "failed": false,
+  "items": [
+   [
+    1798156800,
+    null,
+    null,
+    1560.11,
+    1588.06
+   ],
+   [
+    1798070400,
+    null,
+    null,
+    1524.45,
+    1559.99
+   ],
+   [
+    1797984000,
+    null,
+    null,
+    1545.18,
+    1524.34
+   ],
+   [
+    1797897600,
+    null,
+    null,
+    1485.32,
+    1544.87
+   ],
+   [
+    1797811200,
+    null,
+    null,
+    1540.15,
+    1485.79
+   ],
+   [
+    1797724800,
+    null,
+    null,
+    1562.99,
+    1540.26
+   ],
+   [
+    1797638400,
+    null,
+    null,
+    1514.7,
+    1563.08
+   ],
+   [
+    1797552000,
+    null,
+    null,
+    1435.57,
+    1514.88
+   ],
+   [
+    1797465600,
+    null,
+    null,
+    1359.04,
+    1435.58
+   ],
+   [
+    1797379200,
+    null,
+    null,
+    1379.03,
+    1358.7
+   ],
+   [
+    1797292800,
+    null,
+    null,
+    1383.43,
+    1379.04
+   ],
+   [
+    1797206400,
+    null,
+    null,
+    1468.95,
+    1383.44
+   ],
+   [
+    1797120000,
+    null,
+    null,
+    1457.77,
+    1469.06
+   ],
+   [
+    1797033600,
+    null,
+    null,
+    1448.84,
+    1457.75
+   ],
+   [
+    1796947200,
+    null,
+    null,
+    1448.34,
+    1449.03
+   ],
+   [
+    1796860800,
+    null,
+    null,
+    1509.84,
+    1448.06
+   ],
+   [
+    1796774400,
+    null,
+    null,
+    1428,
+    1510.08
+   ],
+   [
+    1796688000,
+    null,
+    null,
+    1441.73,
+    1428.19
+   ],
+   [
+    1796601600,
+    null,
+    null,
+    1430.82,
+    1441.86
+   ],
+   [
+    1796515200,
+    null,
+    null,
+    1328.16,
+    1430.81
+   ],
+   [
+    1796428800,
+    null,
+    null,
+    1413.32,
+    1328.01
+   ],
+   [
+    1796342400,
+    null,
+    null,
+    1611.56,
+    1413.68
+   ],
+   [
+    1796256000,
+    null,
+    null,
+    1645,
+    1611.55
+   ],
+   [
+    1796169600,
+    null,
+    null,
+    1661.82,
+    1645
+   ],
+   [
+    1796083200,
+    null,
+    null,
+    1663.5,
+    1661.6
+   ],
+   [
+    1795996800,
+    null,
+    null,
+    1654.08,
+    1663.5
+   ],
+   [
+    1795910400,
+    null,
+    null,
+    1645.92,
+    1654.54
+   ],
+   [
+    1795824000,
+    null,
+    null,
+    1660.84,
+    1645.85
+   ],
+   [
+    1795737600,
+    null,
+    null,
+    1687.2,
+    1660.84
+   ],
+   [
+    1795651200,
+    null,
+    null,
+    1690.36,
+    1687.61
+   ],
+   [
+    1795564800,
+    null,
+    null,
+    1677.64,
+    1690.38
+   ],
+   [
+    1795478400,
+    null,
+    null,
+    1708.33,
+    1677.59
+   ],
+   [
+    1795392000,
+    null,
+    null,
+    1721.8,
+    1708.5
+   ],
+   [
+    1795305600,
+    null,
+    null,
+    1682.33,
+    1721.29
+   ],
+   [
+    1795219200,
+    null,
+    null,
+    1619.19,
+    1682.3
+   ],
+   [
+    1795132800,
+    null,
+    null,
+    1755.37,
+    1619.29
+   ],
+   [
+    1795046400,
+    null,
+    null,
+    1774.55,
+    1755.38
+   ],
+   [
+    1794960000,
+    null,
+    null,
+    1822.76,
+    1774.64
+   ],
+   [
+    1794873600,
+    null,
+    null,
+    1818.85,
+    1822.15
+   ],
+   [
+    1794787200,
+    null,
+    null,
+    1834.59,
+    1819.02
+   ],
+   [
+    1794700800,
+    null,
+    null,
+    1768.25,
+    1834.54
+   ],
+   [
+    1794614400,
+    null,
+    null,
+    1928.08,
+    1768.41
+   ],
+   [
+    1794528000,
+    null,
+    null,
+    2017.26,
+    1928.28
+   ],
+   [
+    1794441600,
+    null,
+    null,
+    2053.72,
+    2017.36
+   ],
+   [
+    1794355200,
+    null,
+    null,
+    2050.58,
+    2053.73
+   ],
+   [
+    1794268800,
+    null,
+    null,
+    2132.09,
+    2050.58
+   ],
+   [
+    1794182400,
+    null,
+    null,
+    2125,
+    2132.15
+   ],
+   [
+    1794096000,
+    null,
+    null,
+    2236.53,
+    2125.32
+   ],
+   [
+    1794009600,
+    null,
+    null,
+    2235.2,
+    2236.55
+   ],
+   [
+    1793923200,
+    null,
+    null,
+    2234.64,
+    2235.37
+   ],
+   [
+    1793836800,
+    null,
+    null,
+    2422.25,
+    2234.61
+   ],
+   [
+    1793750400,
+    null,
+    null,
+    2271.72,
+    2422.27
+   ],
+   [
+    1793664000,
+    null,
+    null,
+    2249.61,
+    2271.64
+   ],
+   [
+    1793577600,
+    null,
+    null,
+    2272.24,
+    2249.66
+   ],
+   [
+    1793491200,
+    null,
+    null,
+    2252.22,
+    2272.23
+   ],
+   [
+    1793404800,
+    null,
+    null,
+    2241.13,
+    2252.66
+   ],
+   [
+    1793318400,
+    null,
+    null,
+    2248.59,
+    2241.07
+   ],
+   [
+    1793232000,
+    null,
+    null,
+    2356.89,
+    2248.34
+   ],
+   [
+    1793145600,
+    null,
+    null,
+    2346.9,
+    2356.89
+   ],
+   [
+    1793059200,
+    null,
+    null,
+    2320.33,
+    2347.01
+   ],
+   [
+    1792972800,
+    null,
+    null,
+    2326.58,
+    2320.34
+   ],
+   [
+    1792886400,
+    null,
+    null,
+    2355.36,
+    2326.75
+   ],
+   [
+    1792800000,
+    null,
+    null,
+    2384.4,
+    2355.36
+   ],
+   [
+    1792713600,
+    null,
+    null,
+    2385.97,
+    2384.38
+   ],
+   [
+    1792627200,
+    null,
+    null,
+    2471.83,
+    2385.86
+   ],
+   [
+    1792540800,
+    null,
+    null,
+    2446.59,
+    2471.78
+   ],
+   [
+    1792454400,
+    null,
+    null,
+    2405.08,
+    2446.62
+   ],
+   [
+    1792368000,
+    null,
+    null,
+    2407.51,
+    2405.08
+   ],
+   [
+    1792281600,
+    null,
+    null,
+    2399.84,
+    2407.51
+   ],
+   [
+    1792195200,
+    null,
+    null,
+    2419.92,
+    2399.68
+   ],
+   [
+    1792108800,
+    null,
+    null,
+    2439.42,
+    2419.92
+   ],
+   [
+    1792022400,
+    null,
+    null,
+    2418.65,
+    2439.45
+   ],
+   [
+    1791936000,
+    null,
+    null,
+    2495.83,
+    2418.66
+   ],
+   [
+    1791849600,
+    null,
+    null,
+    2443.82,
+    2495.83
+   ],
+   [
+    1791763200,
+    null,
+    null,
+    2534.47,
+    2444.3
+   ],
+   [
+    1791676800,
+    null,
+    null,
+    2503.87,
+    2534.22
+   ],
+   [
+    1791590400,
+    null,
+    null,
+    2485.39,
+    2503.86
+   ],
+   [
+    1791504000,
+    null,
+    null,
+    2472.9,
+    2485.23
+   ],
+   [
+    1791417600,
+    null,
+    null,
+    2572.8,
+    2472.89
+   ],
+   [
+    1791331200,
+    null,
+    null,
+    2697.05,
+    2572.8
+   ],
+   [
+    1791244800,
+    null,
+    null,
+    2709.59,
+    2697.28
+   ],
+   [
+    1791158400,
+    null,
+    null,
+    2726.29,
+    2709.6
+   ],
+   [
+    1791072000,
+    null,
+    null,
+    2686.94,
+    2726.66
+   ],
+   [
+    1790985600,
+    null,
+    null,
+    2668.14,
+    2686.83
+   ],
+   [
+    1790899200,
+    null,
+    null,
+    2705.42,
+    2668.13
+   ],
+   [
+    1790812800,
+    null,
+    null,
+    2683.92,
+    2705.5
+   ],
+   [
+    1790726400,
+    null,
+    null,
+    2677.2,
+    2683.93
+   ],
+   [
+    1790640000,
+    null,
+    null,
+    2687.44,
+    2677.06
+   ],
+   [
+    1790553600,
+    null,
+    null,
+    2688.23,
+    2687.41
+   ],
+   [
+    1790467200,
+    null,
+    null,
+    2695.53,
+    2688.23
+   ],
+   [
+    1790380800,
+    null,
+    null,
+    2691.24,
+    2695.53
+   ],
+   [
+    1790294400,
+    null,
+    null,
+    2687.22,
+    2691.4
+   ],
+   [
+    1790208000,
+    null,
+    null,
+    2683.87,
+    2687.28
+   ],
+   [
+    1790121600,
+    null,
+    null,
+    2753.42,
+    2683.88
+   ],
+   [
+    1790035200,
+    null,
+    null,
+    2775.49,
+    2753.38
+   ],
+   [
+    1789948800,
+    null,
+    null,
+    2644,
+    2775.58
+   ],
+   [
+    1789862400,
+    null,
+    null,
+    2631.91,
+    2644.31
+   ],
+   [
+    1789776000,
+    null,
+    null,
+    2611.38,
+    2631.7
+   ],
+   [
+    1789689600,
+    null,
+    null,
+    2445.28,
+    2611.34
+   ],
+   [
+    1789603200,
+    null,
+    null,
+    2416.37,
+    2445.44
+   ],
+   [
+    1789516800,
+    null,
+    null,
+    2396.91,
+    2416.57
+   ],
+   [
+    1789430400,
+    null,
+    null,
+    2515.1,
+    2396.14
+   ],
+   [
+    1789344000,
+    null,
+    null,
+    2475.86,
+    2515.43
+   ],
+   [
+    1789257600,
+    null,
+    null,
+    2525.25,
+    2475.86
+   ],
+   [
+    1789171200,
+    null,
+    null,
+    2516.1,
+    2525.35
+   ],
+   [
+    1789084800,
+    null,
+    null,
+    2437.29,
+    2516.29
+   ],
+   [
+    1788998400,
+    null,
+    null,
+    2467.51,
+    2437.36
+   ],
+   [
+    1788912000,
+    null,
+    null,
+    2485.01,
+    2467.5
+   ],
+   [
+    1788825600,
+    null,
+    null,
+    2489.82,
+    2485.02
+   ],
+   [
+    1788739200,
+    null,
+    null,
+    2514.32,
+    2489.62
+   ],
+   [
+    1788652800,
+    null,
+    null,
+    2480.23,
+    2514.31
+   ],
+   [
+    1788566400,
+    null,
+    null,
+    2456.6,
+    2480.61
+   ],
+   [
+    1788480000,
+    null,
+    null,
+    2507.47,
+    2456.6
+   ],
+   [
+    1788393600,
+    null,
+    null,
+    2390.81,
+    2507.47
+   ],
+   [
+    1788307200,
+    null,
+    null,
+    2417.4,
+    2390.83
+   ],
+   [
+    1788220800,
+    null,
+    null,
+    2466.84,
+    2417.25
+   ],
+   [
+    1788134400,
+    null,
+    null,
+    2416.8,
+    2467.29
+   ],
+   [
+    1788048000,
+    null,
+    null,
+    2457.68,
+    2416.86
+   ],
+   [
+    1787961600,
+    null,
+    null,
+    2442.77,
+    2457.68
+   ],
+   [
+    1787875200,
+    null,
+    null,
+    2511.67,
+    2442.79
+   ],
+   [
+    1787788800,
+    null,
+    null,
+    2507.29,
+    2511.67
+   ],
+   [
+    1787702400,
+    null,
+    null,
+    2442.55,
+    2506.93
+   ],
+   [
+    1787616000,
+    null,
+    null,
+    2482.08,
+    2442.55
+   ],
+   [
+    1787529600,
+    null,
+    null,
+    2463.58,
+    2482.2
+   ],
+   [
+    1787443200,
+    null,
+    null,
+    2422,
+    2463.39
+   ],
+   [
+    1787356800,
+    null,
+    null,
+    2515.68,
+    2422
+   ],
+   [
+    1787270400,
+    null,
+    null,
+    2326.3,
+    2515.8
+   ],
+   [
+    1787184000,
+    null,
+    null,
+    2251.68,
+    2326.35
+   ],
+   [
+    1787097600,
+    null,
+    null,
+    1916.76,
+    2251.69
+   ],
+   [
+    1787011200,
+    null,
+    null,
+    1911.94,
+    1916.72
+   ],
+   [
+    1786924800,
+    null,
+    null,
+    1874.1,
+    1911.94
+   ],
+   [
+    1786838400,
+    null,
+    null,
+    1880.88,
+    1874.13
+   ],
+   [
+    1786752000,
+    null,
+    null,
+    1880.41,
+    1880.94
+   ],
+   [
+    1786665600,
+    null,
+    null,
+    1884.61,
+    1880.41
+   ],
+   [
+    1786579200,
+    null,
+    null,
+    1877.65,
+    1884.61
+   ],
+   [
+    1786492800,
+    null,
+    null,
+    1880.72,
+    1877.59
+   ],
+   [
+    1786406400,
+    null,
+    null,
+    1871.4,
+    1880.72
+   ],
+   [
+    1786320000,
+    null,
+    null,
+    1909.18,
+    1871.44
+   ],
+   [
+    1786233600,
+    null,
+    null,
+    1915.37,
+    1909.09
+   ],
+   [
+    1786147200,
+    null,
+    null,
+    1913.17,
+    1915.4
+   ],
+   [
+    1786060800,
+    null,
+    null,
+    1902.45,
+    1913.15
+   ],
+   [
+    1785974400,
+    null,
+    null,
+    1907.29,
+    1902.42
+   ],
+   [
+    1785888000,
+    null,
+    null,
+    1868.38,
+    1907.29
+   ],
+   [
+    1785801600,
+    null,
+    null,
+    1858.96,
+    1868.39
+   ],
+   [
+    1785715200,
+    null,
+    null,
+    1883.34,
+    1858.95
+   ],
+   [
+    1785628800,
+    null,
+    null,
+    1843.24,
+    1883.35
+   ],
+   [
+    1785542400,
+    null,
+    null,
+    1860.8,
+    1843.18
+   ],
+   [
+    1785456000,
+    null,
+    null,
+    1916.82,
+    1860.66
+   ],
+   [
+    1785369600,
+    null,
+    null,
+    1908.3,
+    1916.82
+   ],
+   [
+    1785283200,
+    null,
+    null,
+    1919.99,
+    1908.48
+   ],
+   [
+    1785196800,
+    null,
+    null,
+    1890.69,
+    1919.9
+   ],
+   [
+    1785110400,
+    null,
+    null,
+    1953.12,
+    1890.67
+   ],
+   [
+    1785024000,
+    null,
+    null,
+    1873.01,
+    1952.93
+   ],
+   [
+    1784937600,
+    null,
+    null,
+    1859.77,
+    1873.05
+   ],
+   [
+    1784851200,
+    null,
+    null,
+    1877.04,
+    1859.77
+   ],
+   [
+    1784764800,
+    null,
+    null,
+    1933.56,
+    1876.91
+   ],
+   [
+    1784678400,
+    null,
+    null,
+    1929.11,
+    1933.54
+   ],
+   [
+    1784592000,
+    null,
+    null,
+    1903.53,
+    1929
+   ],
+   [
+    1784505600,
+    null,
+    null,
+    1870.99,
+    1903.52
+   ],
+   [
+    1784419200,
+    null,
+    null,
+    1861.61,
+    1870.89
+   ],
+   [
+    1784332800,
+    null,
+    null,
+    1840.92,
+    1861.54
+   ],
+   [
+    1784246400,
+    null,
+    null,
+    1863.16,
+    1840.94
+   ],
+   [
+    1784160000,
+    null,
+    null,
+    1916.75,
+    1863.17
+   ],
+   [
+    1784073600,
+    null,
+    null,
+    1890.72,
+    1916.76
+   ],
+   [
+    1783987200,
+    null,
+    null,
+    1774.57,
+    1890.63
+   ],
+   [
+    1783900800,
+    null,
+    null,
+    1805.56,
+    1774.57
+   ],
+   [
+    1783814400,
+    null,
+    null,
+    1786.81,
+    1805.51
+   ],
+   [
+    1783728000,
+    null,
+    null,
+    1795.73,
+    1786.81
+   ],
+   [
+    1783641600,
+    null,
+    null,
+    1743.82,
+    1795.74
+   ],
+   [
+    1783555200,
+    null,
+    null,
+    1741.85,
+    1743.82
+   ],
+   [
+    1783468800,
+    null,
+    null,
+    1770.23,
+    1741.8
+   ],
+   [
+    1783382400,
+    null,
+    null,
+    1798.45,
+    1770.09
+   ],
+   [
+    1783296000,
+    null,
+    null,
+    1784.13,
+    1798.45
+   ],
+   [
+    1783209600,
+    null,
+    null,
+    1779.16,
+    1784.2
+   ],
+   [
+    1783123200,
+    null,
+    null,
+    1756.14,
+    1779.34
+   ],
+   [
+    1783036800,
+    null,
+    null,
+    1698.63,
+    1756.14
+   ],
+   [
+    1782950400,
+    null,
+    null,
+    1607.8,
+    1698.63
+   ],
+   [
+    1782864000,
+    null,
+    null,
+    1569.45,
+    1607.64
+   ],
+   [
+    1782777600,
+    null,
+    null,
+    1610.6,
+    1569.45
+   ],
+   [
+    1782691200,
+    null,
+    null,
+    1569.4,
+    1610.62
+   ],
+   [
+    1782604800,
+    null,
+    null,
+    1571.59,
+    1569.41
+   ],
+   [
+    1782518400,
+    null,
+    null,
+    1576.46,
+    1571.6
+   ],
+   [
+    1782432000,
+    null,
+    null,
+    1565.28,
+    1576.27
+   ],
+   [
+    1782345600,
+    null,
+    null,
+    1619.72,
+    1565.19
+   ],
+   [
+    1782259200,
+    null,
+    null,
+    1665.04,
+    1619.72
+   ],
+   [
+    1782172800,
+    null,
+    null,
+    1726.12,
+    1665.04
+   ],
+   [
+    1782086400,
+    null,
+    null,
+    1704.99,
+    1726.15
+   ],
+   [
+    1782000000,
+    null,
+    null,
+    1738.61,
+    1704.8
+   ],
+   [
+    1781913600,
+    null,
+    null,
+    1709.41,
+    1738.46
+   ],
+   [
+    1781827200,
+    null,
+    null,
+    1709,
+    1709.42
+   ],
+   [
+    1781740800,
+    null,
+    null,
+    1748.98,
+    1709.01
+   ],
+   [
+    1781654400,
+    null,
+    null,
+    1791.24,
+    1749
+   ],
+   [
+    1781568000,
+    null,
+    null,
+    1795,
+    1791.24
+   ],
+   [
+    1781481600,
+    null,
+    null,
+    1724.73,
+    1795.01
+   ],
+   [
+    1781395200,
+    null,
+    null,
+    1680.36,
+    1724.73
+   ],
+   [
+    1781308800,
+    null,
+    null,
+    1665.5,
+    1680.3
+   ],
+   [
+    1781222400,
+    null,
+    null,
+    1671.84,
+    1665.52
+   ],
+   [
+    1781136000,
+    null,
+    null,
+    1619.96,
+    1671.94
+   ],
+   [
+    1781049600,
+    null,
+    null,
+    1638.45,
+    1620.03
+   ],
+   [
+    1780963200,
+    null,
+    null,
+    1689.8,
+    1638.45
+   ],
+   [
+    1780876800,
+    null,
+    null,
+    1689.58,
+    1689.89
+   ],
+   [
+    1780790400,
+    null,
+    null,
+    1568.86,
+    1689.75
+   ],
+   [
+    1780704000,
+    null,
+    null,
+    1582.71,
+    1568.87
+   ],
+   [
+    1780617600,
+    null,
+    null,
+    1768.52,
+    1582.85
+   ],
+   [
+    1780531200,
+    null,
+    null,
+    1810.65,
+    1768.53
+   ],
+   [
+    1780444800,
+    null,
+    null,
+    1857.31,
+    1810.66
+   ],
+   [
+    1780358400,
+    null,
+    null,
+    2004.08,
+    1857.32
+   ],
+   [
+    1780272000,
+    null,
+    null,
+    2004.01,
+    2004
+   ],
+   [
+    1780185600,
+    null,
+    null,
+    2019.6,
+    2004
+   ],
+   [
+    1780099200,
+    null,
+    null,
+    2011.64,
+    2019.58
+   ],
+   [
+    1780012800,
+    null,
+    null,
+    2006.6,
+    2011.65
+   ],
+   [
+    1779926400,
+    null,
+    null,
+    2021.52,
+    2006.61
+   ],
+   [
+    1779840000,
+    null,
+    null,
+    2070.88,
+    2021.64
+   ],
+   [
+    1779753600,
+    null,
+    null,
+    2111.04,
+    2070.88
+   ],
+   [
+    1779667200,
+    null,
+    null,
+    2097.38,
+    2110.91
+   ],
+   [
+    1779580800,
+    null,
+    null,
+    2115.11,
+    2097.35
+   ],
+   [
+    1779494400,
+    null,
+    null,
+    2063.58,
+    2115.04
+   ],
+   [
+    1779408000,
+    null,
+    null,
+    2131.96,
+    2063.39
+   ],
+   [
+    1779321600,
+    null,
+    null,
+    2127.48,
+    2131.96
+   ],
+   [
+    1779235200,
+    null,
+    null,
+    2110.05,
+    2127.49
+   ],
+   [
+    1779148800,
+    null,
+    null,
+    2128.52,
+    2110.06
+   ],
+   [
+    1779062400,
+    null,
+    null,
+    2129.74,
+    2128.57
+   ],
+   [
+    1778976000,
+    null,
+    null,
+    2179.95,
+    2129.74
+   ],
+   [
+    1778889600,
+    null,
+    null,
+    2223,
+    2179.96
+   ],
+   [
+    1778803200,
+    null,
+    null,
+    2283.09,
+    2223
+   ],
+   [
+    1778716800,
+    null,
+    null,
+    2257.82,
+    2283.08
+   ],
+   [
+    1778630400,
+    null,
+    null,
+    2274.32,
+    2257.85
+   ],
+   [
+    1778544000,
+    null,
+    null,
+    2339.48,
+    2274.43
+   ],
+   [
+    1778457600,
+    null,
+    null,
+    2370.96,
+    2339.39
+   ],
+   [
+    1778371200,
+    null,
+    null,
+    2326.15,
+    2371.12
+   ],
+   [
+    1778284800,
+    null,
+    null,
+    2307.24,
+    2326.16
+   ],
+   [
+    1778198400,
+    null,
+    null,
+    2290.81,
+    2307.24
+   ],
+   [
+    1778112000,
+    null,
+    null,
+    2350.65,
+    2290.81
+   ],
+   [
+    1778025600,
+    null,
+    null,
+    2360.5,
+    2350.66
+   ],
+   [
+    1777939200,
+    null,
+    null,
+    2346.96,
+    2360.5
+   ],
+   [
+    1777852800,
+    null,
+    null,
+    2322.48,
+    2346.95
+   ],
+   [
+    1777766400,
+    null,
+    null,
+    2316.88,
+    2322.5
+   ],
+   [
+    1777680000,
+    null,
+    null,
+    2295.54,
+    2316.89
+   ],
+   [
+    1777593600,
+    null,
+    null,
+    2256.8,
+    2295.54
+   ],
+   [
+    1777507200,
+    null,
+    null,
+    2251.98,
+    2256.8
+   ],
+   [
+    1777420800,
+    null,
+    null,
+    2289.28,
+    2251.85
+   ],
+   [
+    1777334400,
+    null,
+    null,
+    2303.59,
+    2289.29
+   ],
+   [
+    1777248000,
+    null,
+    null,
+    2370.47,
+    2303.44
+   ],
+   [
+    1777161600,
+    null,
+    null,
+    2319.93,
+    2370.47
+   ],
+   [
+    1777075200,
+    null,
+    null,
+    2315.8,
+    2319.97
+   ],
+   [
+    1776988800,
+    null,
+    null,
+    2331.2,
+    2315.81
+   ],
+   [
+    1776902400,
+    null,
+    null,
+    2375.3,
+    2331.08
+   ],
+   [
+    1776816000,
+    null,
+    null,
+    2328,
+    2375.21
+   ],
+   [
+    1776729600,
+    null,
+    null,
+    2314.64,
+    2328
+   ],
+   [
+    1776643200,
+    null,
+    null,
+    2263.9,
+    2314.79
+   ],
+   [
+    1776556800,
+    null,
+    null,
+    2351.38,
+    2263.89
+   ],
+   [
+    1776470400,
+    null,
+    null,
+    2419.8,
+    2351.36
+   ],
+   [
+    1776384000,
+    null,
+    null,
+    2348.61,
+    2419.81
+   ],
+   [
+    1776297600,
+    null,
+    null,
+    2360.64,
+    2348.61
+   ],
+   [
+    1776211200,
+    null,
+    null,
+    2323.5,
+    2360.6
+   ],
+   [
+    1776124800,
+    null,
+    null,
+    2370.27,
+    2323.58
+   ],
+   [
+    1776038400,
+    null,
+    null,
+    2191.77,
+    2370.28
+   ],
+   [
+    1775952000,
+    null,
+    null,
+    2285.79,
+    2191.8
+   ],
+   [
+    1775865600,
+    null,
+    null,
+    2246.28,
+    2285.79
+   ],
+   [
+    1775779200,
+    null,
+    null,
+    2190.3,
+    2246.29
+   ],
+   [
+    1775692800,
+    null,
+    null,
+    2190.23,
+    2190.15
+   ],
+   [
+    1775606400,
+    null,
+    null,
+    2239.61,
+    2190.24
+   ],
+   [
+    1775520000,
+    null,
+    null,
+    2107.25,
+    2239.68
+   ],
+   [
+    1775433600,
+    null,
+    null,
+    2109.33,
+    2107.39
+   ],
+   [
+    1775347200,
+    null,
+    null,
+    2065.14,
+    2109.24
+   ],
+   [
+    1775260800,
+    null,
+    null,
+    2053.5,
+    2065.17
+   ],
+   [
+    1775174400,
+    null,
+    null,
+    2056.78,
+    2053.52
+   ],
+   [
+    1775088000,
+    null,
+    null,
+    2140.1,
+    2056.78
+   ],
+   [
+    1775001600,
+    null,
+    null,
+    2103.41,
+    2140.21
+   ],
+   [
+    1774915200,
+    null,
+    null,
+    2024.58,
+    2103.61
+   ],
+   [
+    1774828800,
+    null,
+    null,
+    1983.04,
+    2024.6
+   ],
+   [
+    1774742400,
+    null,
+    null,
+    1992.98,
+    1982.96
+   ],
+   [
+    1774656000,
+    null,
+    null,
+    1991.55,
+    1992.98
+   ],
+   [
+    1774569600,
+    null,
+    null,
+    2058.74,
+    1991.55
+   ],
+   [
+    1774483200,
+    null,
+    null,
+    2167.98,
+    2058.74
+   ],
+   [
+    1774396800,
+    null,
+    null,
+    2155.55,
+    2167.98
+   ],
+   [
+    1774310400,
+    null,
+    null,
+    2151.7,
+    2155.56
+   ],
+   [
+    1774224000,
+    null,
+    null,
+    2053.36,
+    2151.71
+   ],
+   [
+    1774137600,
+    null,
+    null,
+    2084.61,
+    2053.49
+   ],
+   [
+    1774051200,
+    null,
+    null,
+    2145.89,
+    2084.64
+   ]
+  ]
+ },
+ "world": {
+  "source": "https://rblvnt-news.nvk8bvbqk5.chatgpt.site/api/news?q=international%20diplomacy%20global%20economy",
+  "checked": "2026-12-26T13:47:22+00:00",
+  "failed": false,
+  "items": [
+   {
+    "title": "India’s undersea cable diplomacy: Critical initiative in data geopolitics",
+    "publisher": "Hindustan Times",
+    "url": "https://www.hindustantimes.com/ht-insight/governance/indias-undersea-cable-diplomacy-critical-initiative-in-data-geopolitics-101798021605105.html",
+    "date": "2026-12-24T19:29:00+00:00"
+   },
+   {
+    "title": "Vietnam expands global partnerships in a landmark year for diplomacy",
+    "publisher": "VietNamNet",
+    "url": "https://vietnamnet.vn/en/vietnam-expands-global-partnerships-in-a-landmark-year-for-diplomacy-2587097.html",
+    "date": "2026-12-23T00:05:00+00:00"
+   },
+   {
+    "title": "Openness, innovation and cooperation steer China's 2026 diplomacy",
+    "publisher": "Global Times",
+    "url": "https://www.globaltimes.cn/page/202612/1376733.shtml",
+    "date": "2026-12-22T15:32:00+00:00"
+   },
+   {
+    "title": "G20 diplomacy: Moving Nigeria from the periphery to the centre",
+    "publisher": "The Punch",
+    "url": "https://punchng.com/g20-diplomacy-moving-nigeria-from-the-periphery-to-the-centre/",
+    "date": "2026-12-20T11:38:00+00:00"
+   },
+   {
+    "title": "Mxolisi Johannes Ngubeni | Bridging diplomacy, investment and Africa’s economic transformation",
+    "publisher": "Sunday World",
+    "url": "https://sundayworld.co.za/news/opinion/mxolisi-johannes-ngubeni-bridging-diplomacy-investment-and-africas-economic-transformation/",
+    "date": "2026-12-18T00:01:00+00:00"
+   }
+  ]
+ },
+ "technology": {
+  "source": "https://rblvnt-news.nvk8bvbqk5.chatgpt.site/api/news?q=AI%20technology%20regulation",
+  "checked": "2026-12-26T13:47:22+00:00",
+  "failed": false,
+  "items": [
+   {
+    "title": "Europe lost the AI race - can quantum be its second chance?",
+    "publisher": "Euronews on MSN",
+    "url": "https://www.msn.com/en-za/technology/artificial-intelligence/europe-lost-the-ai-race-can-quantum-be-its-second-chance/ar-AA2kmriu",
+    "date": "2026-12-25T22:45:21+00:00"
+   },
+   {
+    "title": "Why Altman Might Want AI Federal Regulations",
+    "publisher": "MediaPost",
+    "url": "https://www.mediapost.com/publications/article/420326/why-altman-might-want-ai-federal-regulations.html",
+    "date": "2026-12-24T09:43:00+00:00"
+   },
+   {
+    "title": "Before Sam Altman and Neel Nanda, these tech leaders demanded AI regulation",
+    "publisher": "Times Now on MSN",
+    "url": "https://www.msn.com/en-in/news/other/before-sam-altman-and-neel-nanda-these-tech-leaders-demanded-ai-regulation/ar-AA2kfjrS",
+    "date": "2026-12-23T21:24:13+00:00"
+   },
+   {
+    "title": "Altman says AI 'models now smarter than people in important ways,' calls for regulation",
+    "publisher": "Mashable",
+    "url": "https://mashable.com/tech/altman-ai-models-smarter-than-people-calls-regulation",
+    "date": "2026-12-23T17:39:00+00:00"
+   },
+   {
+    "title": "AI’s Biggest Backers Warm Up To Regulation: Gerstner Says ‘Never Been More Cooperation Between Elon, Dario, Sam, Sunder’ As Altman Seeks Federal Agency",
+    "publisher": "Yahoo Finance",
+    "url": "https://finance.yahoo.com/technology/ai/articles/ai-biggest-backers-warm-regulation-033044544.html",
+    "date": "2026-12-23T16:00:00+00:00"
+   },
+   {
+    "title": "Hillary Clinton Calls Trump's Lack of AI Regulation 'Maddening,' Says US Should Work With China",
+    "publisher": "TheWrap on MSN",
+    "url": "https://www.msn.com/en-us/news/other/hillary-clinton-calls-trump-s-lack-of-ai-regulation-maddening-says-us-should-work-with-china/ar-AA2kdLqt",
+    "date": "2026-12-23T10:17:04+00:00"
+   }
+  ]
+ },
+ "economy": {
+  "source": "https://rblvnt-news.nvk8bvbqk5.chatgpt.site/api/news?q=US%20economy",
+  "checked": "2026-12-26T13:47:22+00:00",
+  "failed": false,
+  "items": [
+   {
+    "title": "America’s aging population is becoming a major concern for economic forecasters",
+    "publisher": "Insider",
+    "url": "https://www.businessinsider.com/america-population-growth-aging-us-economy-labor-impact-2026-12",
+    "date": "2026-12-26T02:15:00+00:00"
+   },
+   {
+    "title": "US economy posts strong growth",
+    "publisher": "Benzinga on MSN",
+    "url": "https://www.msn.com/en-us/money/economy/us-economy-posts-strong-growth/vi-AA2khZrN",
+    "date": "2026-12-24T09:00:00+00:00"
+   },
+   {
+    "title": "US Economic Strength Lifts the Dollar",
+    "publisher": "Yahoo Finance",
+    "url": "https://finance.yahoo.com/economy/policy/articles/us-economic-strength-lifts-dollar-203210370.html",
+    "date": "2026-12-23T12:32:00+00:00"
+   },
+   {
+    "title": "US economy grew at a 4.3% pace in third quarter",
+    "publisher": "Fox Business on MSN",
+    "url": "https://www.msn.com/en-us/news/other/us-economy-grew-at-a-43-pace-in-third-quarter/ar-AA2kcVaE",
+    "date": "2026-12-23T08:23:21+00:00"
+   },
+   {
+    "title": "Dollar Gains on Stronger-Than-Expected US Economic News",
+    "publisher": "Yahoo Finance",
+    "url": "https://finance.yahoo.com/economy/policy/articles/dollar-gains-stronger-expected-us-153456021.html",
+    "date": "2026-12-23T07:34:00+00:00"
+   },
+   {
+    "title": "US third-quarter GDP growth unrevised at 4.3%",
+    "publisher": "Reuters on MSN",
+    "url": "https://www.msn.com/en-us/news/other/us-third-quarter-gdp-growth-unrevised-at-43/ar-AA2kcLps",
+    "date": "2026-12-23T06:23:40+00:00"
+   }
+  ]
+ },
+ "defense": {
+  "source": "https://rblvnt-news.nvk8bvbqk5.chatgpt.site/api/news?q=US%20defense%20budget",
+  "checked": "2026-12-26T06:42:12+00:00",
+  "failed": true,
+  "items": [
+   {
+    "title": "The War In Iran Derails $1.15 Trillion US Defense Bill. Congress' 65-Year Streak Is Now In Jeopardy.",
+    "publisher": "International Business Times on MSN",
+    "url": "https://www.msn.com/en-us/news/other/the-war-in-iran-derails-115-trillion-us-defense-bill-congress-65-year-streak-is-now-in-jeopardy/ar-AA2k3dvC",
+    "date": "2026-12-21T07:19:46+00:00"
+   },
+   {
+    "title": "US Senate blocks defense policy bill; approves FISA renewal",
+    "publisher": "Reuters on MSN",
+    "url": "https://www.msn.com/en-us/news/other/us-senate-blocks-defense-policy-bill-approves-fisa-renewal/ar-AA2jYkMB?ocid=BingNewsVerp",
+    "date": "2026-12-20T01:17:02+00:00"
+   }
+  ],
+  "attempted": "2026-12-26T13:47:22+00:00"
+ },
+ "alliances": {
+  "source": "https://rblvnt-news.nvk8bvbqk5.chatgpt.site/api/news?q=NATO%20defense%20spending",
+  "checked": "2026-12-26T13:47:22+00:00",
+  "failed": false,
+  "items": [
+   {
+    "title": "Rutte Letter Tells Babiš Czechia Is NATO’s Lowest Defense Spender: Report",
+    "publisher": "The Defense Post",
+    "url": "https://thedefensepost.com/2026/12/25/rutte-letter-tells-babis-czechia-is-natos-lowest-defense-spender-report/",
+    "date": "2026-12-25T06:22:00+00:00"
+   },
+   {
+    "title": "NATO’s 5 Percent Target by the Numbers: Who Spends What",
+    "publisher": "The Defense Post",
+    "url": "https://thedefensepost.com/2026/12/25/natos-5-percent-target-by-the-numbers-who-spends-what/",
+    "date": "2026-12-25T05:08:00+00:00"
+   },
+   {
+    "title": "Trump demanded NATO members raise defense spending from 2% to 5% of GDP - European governments raised concerns over the increase",
+    "publisher": "FORGOTTEN HISTORY on MSN",
+    "url": "https://www.msn.com/en-ca/news/other/trump-demanded-nato-members-raise-defense-spending-from-2-to-5-of-gdp-european-governments-raised-concerns-over-the-increase/vi-AA2kcoX5",
+    "date": "2026-12-23T05:32:53+00:00"
+   },
+   {
+    "title": "Neither at war nor at peace, NATO weighs security needs on its eastern flank as new challenges loom",
+    "publisher": "The Dallas Morning News",
+    "url": "https://www.dallasnews.com/news/world/article/neither-at-war-nor-at-peace-nato-weighs-security-22590071.php",
+    "date": "2026-12-20T04:31:00+00:00"
+   },
+   {
+    "title": "Defending Europe: NATO, Russia, and the Rise of the Far Right",
+    "publisher": "TIME",
+    "url": "https://time.com/article/2026/12/19/defending-europe-nato-russia-and-the-rise-of-the-far-right/",
+    "date": "2026-12-19T04:00:00+00:00"
+   },
+   {
+    "title": "John Healey begs NATO to redefine defence spending as Chancellor scrambles to reach target",
+    "publisher": "GB News on MSN",
+    "url": "https://www.msn.com/en-gb/money/general/john-healey-begs-nato-to-redefine-defence-spending-as-chancellor-scrambles-to-reach-target/ar-AA2jt4z5",
+    "date": "2026-12-13T12:01:19+00:00"
+   }
+  ]
+ },
+ "fomc": {
+  "source": "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm",
+  "checked": "2026-12-26T13:47:22+00:00",
+  "failed": false,
+  "items": [
+   {
+    "date": "2027-01-27",
+    "event": "FOMC meeting ends"
+   },
+   {
+    "date": "2027-03-17",
+    "event": "FOMC meeting ends"
+   },
+   {
+    "date": "2027-04-28",
+    "event": "FOMC meeting ends"
+   },
+   {
+    "date": "2027-06-09",
+    "event": "FOMC meeting ends"
+   },
+   {
+    "date": "2027-07-28",
+    "event": "FOMC meeting ends"
+   },
+   {
+    "date": "2027-09-15",
+    "event": "FOMC meeting ends"
+   },
+   {
+    "date": "2027-10-27",
+    "event": "FOMC meeting ends"
+   },
+   {
+    "date": "2027-11-17",
+    "event": "FOMC meeting ends"
+   }
+  ]
+ },
+ "reports320193": {
+  "source": "https://stockanalysis.com/stocks/aapl/filings/",
+  "checked": "2026-12-26T06:42:12+00:00",
+  "failed": false,
+  "items": [
+   {
+    "filed": "2026-11-03",
+    "report": "Annual report"
+   },
+   {
+    "filed": "2026-07-30",
+    "report": "Quarterly report"
+   },
+   {
+    "filed": "2026-04-30",
+    "report": "Quarterly report"
+   },
+   {
+    "filed": "2026-01-29",
+    "report": "Quarterly report"
+   },
+   {
+    "filed": "2025-10-30",
+    "report": "Annual report"
+   },
+   {
+    "filed": "2025-07-31",
+    "report": "Quarterly report"
+   },
+   {
+    "filed": "2025-05-01",
+    "report": "Quarterly report"
+   },
+   {
+    "filed": "2025-01-30",
+    "report": "Quarterly report"
+   },
+   {
+    "filed": "2024-10-31",
+    "report": "Annual report"
+   },
+   {
+    "filed": "2024-08-01",
+    "report": "Quarterly report"
+   },
+   {
+    "filed": "2024-05-02",
+    "report": "Quarterly report"
+   },
+   {
+    "filed": "2024-02-01",
+    "report": "Quarterly report"
+   }
+  ],
+  "ticker": "AAPL",
+  "name": "Apple"
+ },
+ "reports789019": {
+  "source": "https://stockanalysis.com/stocks/msft/filings/",
+  "checked": "2026-12-26T06:42:12+00:00",
+  "failed": false,
+  "items": [
+   {
+    "filed": "2026-10-28",
+    "report": "Quarterly report"
+   },
+   {
+    "filed": "2026-07-29",
+    "report": "Annual report"
+   },
+   {
+    "filed": "2026-04-29",
+    "report": "Quarterly report"
+   },
+   {
+    "filed": "2026-01-28",
+    "report": "Quarterly report"
+   },
+   {
+    "filed": "2025-10-29",
+    "report": "Quarterly report"
+   },
+   {
+    "filed": "2025-07-30",
+    "report": "Annual report"
+   },
+   {
+    "filed": "2025-04-30",
+    "report": "Quarterly report"
+   },
+   {
+    "filed": "2025-01-29",
+    "report": "Quarterly report"
+   },
+   {
+    "filed": "2024-10-30",
+    "report": "Quarterly report"
+   },
+   {
+    "filed": "2024-07-30",
+    "report": "Annual report"
+   },
+   {
+    "filed": "2024-04-25",
+    "report": "Quarterly report"
+   },
+   {
+    "filed": "2024-01-30",
+    "report": "Quarterly report"
+   }
+  ],
+  "ticker": "MSFT",
+  "name": "Microsoft"
+ },
+ "reports1045810": {
+  "source": "https://stockanalysis.com/stocks/nvda/filings/",
+  "checked": "2026-12-26T06:42:12+00:00",
+  "failed": false,
+  "items": [
+   {
+    "filed": "2026-12-09",
+    "report": "Quarterly report"
+   },
+   {
+    "filed": "2026-08-26",
+    "report": "Quarterly report"
+   },
+   {
+    "filed": "2026-05-20",
+    "report": "Quarterly report"
+   },
+   {
+    "filed": "2026-02-25",
+    "report": "Annual report"
+   },
+   {
+    "filed": "2025-11-19",
+    "report": "Quarterly report"
+   },
+   {
+    "filed": "2025-08-27",
+    "report": "Quarterly report"
+   },
+   {
+    "filed": "2025-05-28",
+    "report": "Quarterly report"
+   },
+   {
+    "filed": "2025-02-26",
+    "report": "Annual report"
+   },
+   {
+    "filed": "2024-11-20",
+    "report": "Quarterly report"
+   },
+   {
+    "filed": "2024-08-28",
+    "report": "Quarterly report"
+   },
+   {
+    "filed": "2024-05-22",
+    "report": "Quarterly report"
+   },
+   {
+    "filed": "2024-02-21",
+    "report": "Annual report"
+   }
+  ],
+  "ticker": "NVDA",
+  "name": "NVIDIA"
+ },
+ "reports1652044": {
+  "source": "https://stockanalysis.com/stocks/googl/filings/",
+  "checked": "2026-12-26T06:42:12+00:00",
+  "failed": false,
+  "items": [
+   {
+    "filed": "2026-10-29",
+    "report": "Quarterly report"
+   },
+   {
+    "filed": "2026-07-22",
+    "report": "Quarterly report"
+   },
+   {
+    "filed": "2026-04-29",
+    "report": "Quarterly report"
+   },
+   {
+    "filed": "2026-02-04",
+    "report": "Annual report"
+   },
+   {
+    "filed": "2025-10-29",
+    "report": "Quarterly report"
+   },
+   {
+    "filed": "2025-07-23",
+    "report": "Quarterly report"
+   },
+   {
+    "filed": "2025-04-24",
+    "report": "Quarterly report"
+   },
+   {
+    "filed": "2025-02-04",
+    "report": "Annual report"
+   },
+   {
+    "filed": "2024-10-29",
+    "report": "Quarterly report"
+   },
+   {
+    "filed": "2024-07-23",
+    "report": "Quarterly report"
+   },
+   {
+    "filed": "2024-04-25",
+    "report": "Quarterly report"
+   },
+   {
+    "filed": "2024-01-30",
+    "report": "Annual report"
+   }
+  ],
+  "ticker": "GOOGL",
+  "name": "Alphabet"
+ },
+ "reports1018724": {
+  "source": "https://stockanalysis.com/stocks/amzn/filings/",
+  "checked": "2026-12-26T06:42:12+00:00",
+  "failed": false,
+  "items": [
+   {
+    "filed": "2026-10-30",
+    "report": "Quarterly report"
+   },
+   {
+    "filed": "2026-07-31",
+    "report": "Quarterly report"
+   },
+   {
+    "filed": "2026-04-30",
+    "report": "Quarterly report"
+   },
+   {
+    "filed": "2026-02-06",
+    "report": "Annual report"
+   },
+   {
+    "filed": "2026-02-05",
+    "report": "Annual report"
+   },
+   {
+    "filed": "2025-10-31",
+    "report": "Quarterly report"
+   },
+   {
+    "filed": "2025-10-14",
+    "report": "Quarterly report"
+   },
+   {
+    "filed": "2025-05-02",
+    "report": "Quarterly report"
+   },
+   {
+    "filed": "2025-02-07",
+    "report": "Annual report"
+   },
+   {
+    "filed": "2025-02-06",
+    "report": "Annual report"
+   },
+   {
+    "filed": "2024-11-01",
+    "report": "Quarterly report"
+   },
+   {
+    "filed": "2024-08-29",
+    "report": "Quarterly report"
+   }
+  ],
+  "ticker": "AMZN",
+  "name": "Amazon"
+ },
+ "reports1326801": {
+  "source": "https://stockanalysis.com/stocks/meta/filings/",
+  "checked": "2026-12-26T06:42:12+00:00",
+  "failed": false,
+  "items": [
+   {
+    "filed": "2026-10-22",
+    "report": "Quarterly report"
+   },
+   {
+    "filed": "2026-07-29",
+    "report": "Quarterly report"
+   },
+   {
+    "filed": "2026-04-29",
+    "report": "Quarterly report"
+   },
+   {
+    "filed": "2026-01-28",
+    "report": "Annual report"
+   },
+   {
+    "filed": "2025-10-29",
+    "report": "Quarterly report"
+   },
+   {
+    "filed": "2025-07-30",
+    "report": "Quarterly report"
+   },
+   {
+    "filed": "2025-04-30",
+    "report": "Quarterly report"
+   },
+   {
+    "filed": "2025-01-29",
+    "report": "Annual report"
+   },
+   {
+    "filed": "2024-10-30",
+    "report": "Quarterly report"
+   },
+   {
+    "filed": "2024-07-31",
+    "report": "Quarterly report"
+   },
+   {
+    "filed": "2024-04-24",
+    "report": "Quarterly report"
+   },
+   {
+    "filed": "2024-02-01",
+    "report": "Annual report"
+   }
+  ],
+  "ticker": "META",
+  "name": "Meta Platforms"
+ },
+ "reports1318605": {
+  "source": "https://stockanalysis.com/stocks/tsla/filings/",
+  "checked": "2026-12-26T06:42:12+00:00",
+  "failed": false,
+  "items": [
+   {
+    "filed": "2026-10-22",
+    "report": "Quarterly report"
+   },
+   {
+    "filed": "2026-07-23",
+    "report": "Quarterly report"
+   },
+   {
+    "filed": "2026-04-23",
+    "report": "Quarterly report"
+   },
+   {
+    "filed": "2026-01-29",
+    "report": "Annual report"
+   },
+   {
+    "filed": "2025-10-23",
+    "report": "Quarterly report"
+   },
+   {
+    "filed": "2025-07-24",
+    "report": "Quarterly report"
+   },
+   {
+    "filed": "2025-04-23",
+    "report": "Quarterly report"
+   },
+   {
+    "filed": "2025-01-30",
+    "report": "Annual report"
+   },
+   {
+    "filed": "2024-10-24",
+    "report": "Quarterly report"
+   },
+   {
+    "filed": "2024-08-28",
+    "report": "Quarterly report"
+   },
+   {
+    "filed": "2024-04-23",
+    "report": "Quarterly report"
+   },
+   {
+    "filed": "2024-01-24",
+    "report": "Annual report"
+   }
+  ],
+  "ticker": "TSLA",
+  "name": "Tesla"
+ },
+ "reports1050446": {
+  "source": "https://stockanalysis.com/stocks/mstr/filings/",
+  "checked": "2026-12-26T06:42:12+00:00",
+  "failed": false,
+  "items": [
+   {
+    "filed": "2026-11-02",
+    "report": "Quarterly report"
+   },
+   {
+    "filed": "2026-07-30",
+    "report": "Quarterly report"
+   },
+   {
+    "filed": "2026-05-05",
+    "report": "Quarterly report"
+   },
+   {
+    "filed": "2026-02-05",
+    "report": "Annual report"
+   },
+   {
+    "filed": "2025-10-30",
+    "report": "Quarterly report"
+   },
+   {
+    "filed": "2025-07-31",
+    "report": "Quarterly report"
+   },
+   {
+    "filed": "2025-05-01",
+    "report": "Quarterly report"
+   },
+   {
+    "filed": "2025-02-05",
+    "report": "Annual report"
+   },
+   {
+    "filed": "2024-10-30",
+    "report": "Quarterly report"
+   },
+   {
+    "filed": "2024-08-01",
+    "report": "Quarterly report"
+   },
+   {
+    "filed": "2024-04-29",
+    "report": "Quarterly report"
+   },
+   {
+    "filed": "2024-02-06",
+    "report": "Annual report"
+   }
+  ],
+  "ticker": "MSTR",
+  "name": "Strategy"
+ },
+ "reports1679788": {
+  "source": "https://stockanalysis.com/stocks/coin/filings/",
+  "checked": "2026-12-26T06:42:12+00:00",
+  "failed": false,
+  "items": [
+   {
+    "filed": "2026-10-29",
+    "report": "Quarterly report"
+   },
+   {
+    "filed": "2026-07-30",
+    "report": "Quarterly report"
+   },
+   {
+    "filed": "2026-05-07",
+    "report": "Quarterly report"
+   },
+   {
+    "filed": "2026-02-12",
+    "report": "Annual report"
+   },
+   {
+    "filed": "2025-10-30",
+    "report": "Quarterly report"
+   },
+   {
+    "filed": "2025-07-31",
+    "report": "Quarterly report"
+   },
+   {
+    "filed": "2025-05-08",
+    "report": "Quarterly report"
+   },
+   {
+    "filed": "2025-02-13",
+    "report": "Annual report"
+   },
+   {
+    "filed": "2024-10-30",
+    "report": "Quarterly report"
+   },
+   {
+    "filed": "2024-08-01",
+    "report": "Quarterly report"
+   },
+   {
+    "filed": "2024-05-02",
+    "report": "Quarterly report"
+   },
+   {
+    "filed": "2024-02-15",
+    "report": "Annual report"
+   }
+  ],
+  "ticker": "COIN",
+  "name": "Coinbase"
+ },
+ "reports1783879": {
+  "source": "https://stockanalysis.com/stocks/hood/filings/",
+  "checked": "2026-12-26T06:42:12+00:00",
+  "failed": false,
+  "items": [
+   {
+    "filed": "2026-10-28",
+    "report": "Quarterly report"
+   },
+   {
+    "filed": "2026-07-29",
+    "report": "Quarterly report"
+   },
+   {
+    "filed": "2026-04-28",
+    "report": "Quarterly report"
+   },
+   {
+    "filed": "2026-02-10",
+    "report": "Annual report"
+   },
+   {
+    "filed": "2025-11-05",
+    "report": "Quarterly report"
+   },
+   {
+    "filed": "2025-07-30",
+    "report": "Quarterly report"
+   },
+   {
+    "filed": "2025-04-30",
+    "report": "Quarterly report"
+   },
+   {
+    "filed": "2025-02-12",
+    "report": "Annual report"
+   },
+   {
+    "filed": "2024-10-30",
+    "report": "Quarterly report"
+   },
+   {
+    "filed": "2024-08-07",
+    "report": "Quarterly report"
+   },
+   {
+    "filed": "2024-05-08",
+    "report": "Quarterly report"
+   },
+   {
+    "filed": "2024-02-13",
+    "report": "Annual report"
+   }
+  ],
+  "ticker": "HOOD",
+  "name": "Robinhood"
+ },
+ "reports1067983": {
+  "source": "https://stockanalysis.com/stocks/brk.b/filings/",
+  "failed": true,
+  "attempted": "2026-12-26T13:47:22+00:00",
+  "ticker": "BRK.B",
+  "name": "Berkshire Hathaway"
+ },
+ "reports19617": {
+  "source": "https://stockanalysis.com/stocks/jpm/filings/",
+  "checked": "2026-12-26T06:42:12+00:00",
+  "failed": false,
+  "items": [
+   {
+    "filed": "2026-11-03",
+    "report": "Quarterly report"
+   },
+   {
+    "filed": "2026-08-06",
+    "report": "Quarterly report"
+   },
+   {
+    "filed": "2026-05-01",
+    "report": "Quarterly report"
+   },
+   {
+    "filed": "2026-04-06",
+    "report": "Annual report"
+   },
+   {
+    "filed": "2026-02-13",
+    "report": "Annual report"
+   },
+   {
+    "filed": "2025-11-04",
+    "report": "Quarterly report"
+   },
+   {
+    "filed": "2025-08-05",
+    "report": "Quarterly report"
+   },
+   {
+    "filed": "2025-05-01",
+    "report": "Quarterly report"
+   },
+   {
+    "filed": "2025-02-14",
+    "report": "Annual report"
+   },
+   {
+    "filed": "2025-01-15",
+    "report": "Annual report"
+   },
+   {
+    "filed": "2024-10-30",
+    "report": "Quarterly report"
+   },
+   {
+    "filed": "2024-07-12",
+    "report": "Quarterly report"
+   }
+  ],
+  "ticker": "JPM",
+  "name": "JPMorgan Chase"
+ }
+}
