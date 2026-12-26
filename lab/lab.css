@@ -5,3 +5,7 @@ article[data-state=closed]{border-left-color:#479a78}.closure{border-top:1px sol
 .pairFacts{display:flex;flex-wrap:wrap;gap:16px 36px;padding:16px 0;border-block:1px solid var(--edge)}
 .pairFacts dt{font-size:14px;color:var(--mute)}.pairFacts dd{font-weight:650;margin:4px 0 0;overflow-wrap:anywhere}
 #pairClient,#pairAccount{overflow-wrap:anywhere}#pairStatus{color:var(--mute)}
+nav{margin-bottom:16px}
+.badge{display:inline-block;margin-left:4px;padding:1px 6px;border-radius:999px;border:1px solid var(--edge);font:600 11px ui-monospace,monospace;color:var(--mute)}.badge:empty{display:none}
+.queue-strip{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}.queue-pill{font:600 12px ui-monospace,monospace;padding:5px 10px;border-radius:999px;background:var(--paper);border:1px solid var(--edge);color:var(--ink)}.queue-pill[data-queue=open]{border-color:var(--orange)}
+.roster-bar{margin:14px 0 6px}.roster-bar .actions{margin-top:0}.revoked-row{color:var(--mute)}
