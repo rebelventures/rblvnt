@@ -143,9 +143,9 @@ function rowToAuthorization(row) {
 
 /**
  * Durable SQLite-backed state store for single-use authorizations and shared cross-target locks.
- * Enforces atomic conditional consume, monotonic fencing, lease renewal/verification, and
- * multi-resource locking across independent dispatcher instances and process restarts via
- * SQLite BEGIN IMMEDIATE transactions.
+ * Enforces atomic conditional consume, monotonic fencing, lease renewal/verification,
+ * durable Worker activation intent tracking, and multi-resource locking across independent
+ * dispatcher instances and process restarts via SQLite BEGIN IMMEDIATE transactions.
  */
 export class SqliteReleaseStateStore {
   constructor(dbPath = ':memory:') {
@@ -198,6 +198,21 @@ export class SqliteReleaseStateStore {
         owner_actor TEXT NOT NULL,
         acquired_at TEXT NOT NULL,
         expires_at_ms INTEGER NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS worker_activation_intents (
+        intent_id TEXT PRIMARY KEY,
+        authorization_id TEXT NOT NULL,
+        worker_name TEXT NOT NULL,
+        uploaded_version_id TEXT NOT NULL,
+        previous_version_id TEXT,
+        head_sha TEXT NOT NULL,
+        integration_sha TEXT NOT NULL,
+        fence_token INTEGER NOT NULL,
+        status TEXT NOT NULL,
+        observed_active_version_id TEXT,
+        detail TEXT,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
       );
     `)
   }
@@ -445,6 +460,116 @@ export class SqliteReleaseStateStore {
     return this.db
       .prepare('SELECT resource_key, lock_token, fence_token, authorization_id, owner_actor, acquired_at, expires_at_ms FROM release_locks WHERE expires_at_ms > ? ORDER BY resource_key')
       .all(nowMs)
+  }
+
+  /**
+   * Durably persists a Worker version upload ID and activation intent BEFORE
+   * sending the traffic-switching POST /deployments request so lost responses
+   * or process restarts can reconcile actual live traffic safely.
+   */
+  recordWorkerActivationIntent({
+    authorizationId,
+    workerName,
+    uploadedVersionId,
+    previousVersionId = null,
+    headSha,
+    integrationSha,
+    fenceToken,
+    nowIso
+  }) {
+    check(typeof workerName === 'string' && workerName.trim().length > 0, 'workerName required for activation intent', 'INVALID_TARGET')
+    check(typeof uploadedVersionId === 'string' && uploadedVersionId.trim().length >= 4, 'uploadedVersionId required for activation intent', 'INVALID_INTENT')
+    check(Number.isInteger(fenceToken) && fenceToken > 0, 'Valid positive fenceToken required for activation intent', 'LOCK_LEASE_EXPIRED')
+    const ts = nowIso || new Date().toISOString()
+    const intentId = 'wint_' + randomBytes(12).toString('hex')
+    return this._tx(() => {
+      this.db.prepare(`
+        INSERT INTO worker_activation_intents (
+          intent_id, authorization_id, worker_name, uploaded_version_id, previous_version_id,
+          head_sha, integration_sha, fence_token, status, observed_active_version_id, detail,
+          created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `).run(
+        intentId,
+        authorizationId || 'direct',
+        workerName.trim(),
+        uploadedVersionId.trim(),
+        previousVersionId ? String(previousVersionId).trim() : null,
+        headSha || '',
+        integrationSha || '',
+        fenceToken,
+        'activating',
+        null,
+        'persisted_before_traffic_post',
+        ts,
+        ts
+      )
+      return this.getWorkerActivationIntent(intentId)
+    })
+  }
+
+  updateWorkerActivationIntent(intentId, { status, observedActiveVersionId = null, detail = null, nowIso } = {}) {
+    check(typeof intentId === 'string' && intentId.length > 0, 'intentId required', 'INVALID_INTENT')
+    const ts = nowIso || new Date().toISOString()
+    return this._tx(() => {
+      const res = this.db.prepare(`
+        UPDATE worker_activation_intents
+        SET status = ?, observed_active_version_id = ?, detail = ?, updated_at = ?
+        WHERE intent_id = ?
+      `).run(status, observedActiveVersionId, detail, ts, intentId)
+      check(Number(res.changes) === 1, `Unknown worker activation intent: ${intentId}`, 'INTENT_NOT_FOUND')
+      return this.getWorkerActivationIntent(intentId)
+    })
+  }
+
+  getWorkerActivationIntent(intentId) {
+    check(!this._closed, 'Release state store is closed', 'STORE_CLOSED')
+    if (typeof intentId !== 'string' || !intentId) return null
+    const row = this.db
+      .prepare('SELECT * FROM worker_activation_intents WHERE intent_id = ?')
+      .get(intentId)
+    if (!row) return null
+    return {
+      intentId: row.intent_id,
+      authorizationId: row.authorization_id,
+      workerName: row.worker_name,
+      uploadedVersionId: row.uploaded_version_id,
+      previousVersionId: row.previous_version_id || null,
+      headSha: row.head_sha,
+      integrationSha: row.integration_sha,
+      fenceToken: Number(row.fence_token),
+      status: row.status,
+      observedActiveVersionId: row.observed_active_version_id || null,
+      detail: row.detail || null,
+      createdAt: row.created_at,
+      updatedAt: row.updated_at
+    }
+  }
+
+  getPendingWorkerActivationIntents(workerName = null) {
+    check(!this._closed, 'Release state store is closed', 'STORE_CLOSED')
+    const rows = workerName
+      ? this.db
+          .prepare("SELECT * FROM worker_activation_intents WHERE worker_name = ? AND status IN ('activating', 'manual_recovery_required') ORDER BY created_at ASC")
+          .all(workerName)
+      : this.db
+          .prepare("SELECT * FROM worker_activation_intents WHERE status IN ('activating', 'manual_recovery_required') ORDER BY created_at ASC")
+          .all()
+    return rows.map(row => ({
+      intentId: row.intent_id,
+      authorizationId: row.authorization_id,
+      workerName: row.worker_name,
+      uploadedVersionId: row.uploaded_version_id,
+      previousVersionId: row.previous_version_id || null,
+      headSha: row.head_sha,
+      integrationSha: row.integration_sha,
+      fenceToken: Number(row.fence_token),
+      status: row.status,
+      observedActiveVersionId: row.observed_active_version_id || null,
+      detail: row.detail || null,
+      createdAt: row.created_at,
+      updatedAt: row.updated_at
+    }))
   }
 
   close() {
@@ -735,8 +860,10 @@ export class ReleaseDispatcher {
     const checks = await this.github.getChecks({
       repo: liveAuth.repo,
       sha: liveAuth.headSha,
+      baseBranch: liveAuth.baseBranch,
       baseSha: liveAuth.baseSha,
-      integrationSha: liveAuth.integrationSha
+      integrationSha: liveAuth.integrationSha,
+      prNumber: liveAuth.prNumber
     })
     const checkSummary = []
     for (const name of requiredChecks) {
@@ -829,6 +956,7 @@ export class ReleaseDispatcher {
     const partialReceipts = []
     const mutatedActions = new Set()
     let workerReceipt = null
+    let workerIntentId = null
     let mergeReceipt = null
     let deployedSha = null
     let smokeResult = null
@@ -838,6 +966,8 @@ export class ReleaseDispatcher {
     let leaseRenewals = 0
     let heartbeatError = null
     let heartbeatTimer = null
+    const previousWorkerVersionId =
+      auth.rollbackPlan.find(rb => rb.action === 'rollback_worker')?.previousVersionOrSha || null
 
     const renewActiveLease = () => {
       if (heartbeatError) throw heartbeatError
@@ -899,26 +1029,69 @@ export class ReleaseDispatcher {
             priorSteps: stepResults
           })
           checks = stepPre.checkSummary
+          // Re-verify active lease immediately after the last async precondition check
+          assertLeaseAlive()
         }
 
         if (step.action === 'deploy_worker') {
-          const scoped = await this.cloudflare.deployWorker({
-            workerName: step.target,
-            headSha: auth.headSha,
-            baseSha: auth.baseSha,
-            integrationSha: auth.integrationSha,
-            artifactDigest: auth.artifactDigest,
-            fenceToken: lock.fenceToken,
-            scope: 'worker_deploy_only'
-          })
+          let scoped
+          try {
+            scoped = await this.cloudflare.deployWorker({
+              authorizationId: auth.authorizationId,
+              repo: auth.repo,
+              baseBranch: auth.baseBranch,
+              workerName: step.target,
+              previousVersionId: previousWorkerVersionId,
+              headSha: auth.headSha,
+              baseSha: auth.baseSha,
+              integrationSha: auth.integrationSha,
+              artifactDigest: auth.artifactDigest,
+              fenceToken: lock.fenceToken,
+              scope: 'worker_deploy_only'
+            })
+          } catch (deployErr) {
+            if (typeof deployErr?.intentId === 'string') workerIntentId = deployErr.intentId
+            if (deployErr?.trafficSwitched === true || deployErr?.mutated === true) {
+              mutatedActions.add('deploy_worker')
+            }
+            if (
+              deployErr?.trafficSwitched === true ||
+              deployErr?.mutated === true ||
+              deployErr?.versionId ||
+              deployErr?.intentId ||
+              deployErr?.requiresManualIntervention === true
+            ) {
+              partialReceipts.push({
+                action: step.action,
+                target: step.target,
+                versionId: typeof deployErr.versionId === 'string' ? deployErr.versionId : null,
+                intentId: typeof deployErr.intentId === 'string' ? deployErr.intentId : null,
+                deployedSha: typeof deployErr.deployedSha === 'string' ? deployErr.deployedSha : null,
+                trafficSwitched: Boolean(deployErr.trafficSwitched),
+                ...(deployErr.observedActiveVersionId ? { observedActiveVersionId: deployErr.observedActiveVersionId } : {}),
+                ...(deployErr.alert ? { alert: deployErr.alert } : {}),
+                error: deployErr.message
+              })
+            }
+            throw deployErr
+          }
+          if (typeof scoped?.intentId === 'string') workerIntentId = scoped.intentId
           const hasValidVersion = Boolean(scoped && typeof scoped.versionId === 'string' && RECEIPT_ID_RE.test(scoped.versionId.trim()))
           const hasValidSha = Boolean(scoped && typeof scoped.deployedSha === 'string' && SHA40_RE.test(scoped.deployedSha))
+          // Mark deploy_worker as mutated BEFORE health/receipt checks whenever a version
+          // was uploaded/activated or traffic switched so automatic recovery ALWAYS executes.
+          if (hasValidVersion || scoped?.trafficSwitched === true) {
+            mutatedActions.add('deploy_worker')
+          }
           if (!hasValidVersion || !hasValidSha || scoped.deployedSha !== auth.headSha) {
             partialReceipts.push({
               action: step.action,
               target: step.target,
               versionId: hasValidVersion ? scoped.versionId.trim() : null,
-              deployedSha: typeof scoped?.deployedSha === 'string' ? scoped.deployedSha : null
+              ...(typeof scoped?.intentId === 'string' ? { intentId: scoped.intentId } : {}),
+              deployedSha: typeof scoped?.deployedSha === 'string' ? scoped.deployedSha : null,
+              ...(scoped?.trafficSwitched === true ? { trafficSwitched: true } : {}),
+              ...(scoped?.healthStatus != null ? { healthStatus: scoped.healthStatus } : {})
             })
           }
           check(hasValidVersion, 'Worker deployment receipt missing required versionId', 'MISSING_RECEIPT')
@@ -943,6 +1116,7 @@ export class ReleaseDispatcher {
           const merged = await this.github.mergePullRequest({
             repo: auth.repo,
             prNumber: auth.prNumber,
+            expectedBaseBranch: auth.baseBranch,
             expectedHeadSha: auth.headSha,
             expectedBaseSha: auth.baseSha,
             expectedIntegrationSha: auth.integrationSha,
@@ -1022,6 +1196,8 @@ export class ReleaseDispatcher {
           smokeResult = await this.smokeRunner.run({
             target: step.target,
             deployedSha: verifiedTargetSha,
+            workerDeployedSha: workerReceipt?.deployedSha || null,
+            headSha: auth.headSha,
             workerVersionId: workerReceipt?.versionId || null,
             mergeSha: mergeReceipt?.mergeSha || null,
             fenceToken: lock.fenceToken
@@ -1038,6 +1214,9 @@ export class ReleaseDispatcher {
             rollbackResult = await this._executeRollback(auth, {
               reason: 'smoke_check_failed',
               mutatedActions,
+              failedWorkerVersionId: workerReceipt?.versionId || null,
+              workerIntentId,
+              mergeSha: mergeReceipt?.mergeSha || null,
               fenceToken: lock.fenceToken,
               ensureLease: renewActiveLease,
               verifyLease: assertLeaseAlive
@@ -1109,9 +1288,16 @@ export class ReleaseDispatcher {
               .map(rb => ({ action: rb.action, target: rb.target, previousVersionOrSha: rb.previousVersionOrSha, status: 'skipped_lease_expired' }))
           }
         } else {
+          const failedWorkerVersionId =
+            workerReceipt?.versionId ||
+            partialReceipts.find(p => p.action === 'deploy_worker' && p.versionId)?.versionId ||
+            null
           rollbackResult = await this._executeRollback(auth, {
             reason: err.code || 'MID_FLIGHT_ABORT',
             mutatedActions,
+            failedWorkerVersionId,
+            workerIntentId,
+            mergeSha: mergeReceipt?.mergeSha || null,
             fenceToken: lock.fenceToken,
             ensureLease: renewActiveLease,
             verifyLease: assertLeaseAlive
@@ -1131,6 +1317,7 @@ export class ReleaseDispatcher {
       }
 
       const requiresManualIntervention = Boolean(
+        err.requiresManualIntervention === true ||
         (leaseLost && mutatedActions.size > 0) ||
         (rollbackResult && rollbackResult.ok !== true)
       )
@@ -1149,7 +1336,14 @@ export class ReleaseDispatcher {
         }
       } else if (leaseLost) {
         failureStatus = 'aborted_lease_expired'
+      } else if (requiresManualIntervention) {
+        failureStatus = 'manual_recovery_required'
       }
+
+      const recordedWorkerVersionId =
+        workerReceipt?.versionId ||
+        partialReceipts.find(p => p.action === 'deploy_worker' && p.versionId)?.versionId ||
+        null
 
       if (this.labAudit) {
         await this.labAudit.record({
@@ -1163,7 +1357,7 @@ export class ReleaseDispatcher {
           baseSha: auth.baseSha,
           integrationSha: auth.integrationSha,
           deployedSha,
-          workerVersionId: workerReceipt?.versionId || null,
+          workerVersionId: recordedWorkerVersionId,
           mergeSha: mergeReceipt?.mergeSha || null,
           targetEnv: auth.targetEnv,
           locks: lock.resourceKeys,
@@ -1175,6 +1369,7 @@ export class ReleaseDispatcher {
           smoke: smokeResult,
           rollback: rollbackResult,
           requiresManualIntervention,
+          ...(err.alert ? { alert: err.alert } : {}),
           status: failureStatus,
           errorCode: err.code || 'ERROR',
           error: err.message,
@@ -1200,6 +1395,9 @@ export class ReleaseDispatcher {
   async _executeRollback(auth, {
     reason = 'smoke_check_failed',
     mutatedActions = null,
+    failedWorkerVersionId = null,
+    workerIntentId = null,
+    mergeSha = null,
     fenceToken = null,
     ensureLease = null,
     verifyLease = null
@@ -1249,6 +1447,8 @@ export class ReleaseDispatcher {
           const res = await this.cloudflare.rollbackWorker({
             workerName: rb.target,
             versionId: rb.previousVersionOrSha,
+            failedVersionId: failedWorkerVersionId,
+            intentId: workerIntentId,
             fenceToken,
             scope: 'worker_deploy_only'
           })
@@ -1272,6 +1472,7 @@ export class ReleaseDispatcher {
             repo: auth.repo,
             baseBranch: auth.baseBranch,
             revertToSha: rb.previousVersionOrSha,
+            mergeSha,
             fenceToken,
             scope: 'repo_pr_merge_only'
           })
@@ -1282,6 +1483,7 @@ export class ReleaseDispatcher {
             action: rb.action,
             target: rb.target,
             restored: rb.previousVersionOrSha,
+            ...(res?.revertPrNumber ? { revertPrNumber: res.revertPrNumber } : {}),
             revertCommitSha: res?.revertCommitSha || null,
             ok: receiptOk,
             ...(receiptOk ? {} : { errorCode: 'ROLLBACK_RECEIPT_INVALID', error: 'PR revert receipt missing valid 40-character revertCommitSha' })
@@ -1296,6 +1498,8 @@ export class ReleaseDispatcher {
           action: rb.action,
           target: rb.target,
           restored: rb.previousVersionOrSha,
+          ...(rbErr.revertPrNumber ? { revertPrNumber: rbErr.revertPrNumber } : {}),
+          ...(rbErr.revertHeadSha ? { revertHeadSha: rbErr.revertHeadSha } : {}),
           ok: false,
           errorCode: rbErr.code || 'ROLLBACK_ACTION_FAILED',
           error: rbErr.message
