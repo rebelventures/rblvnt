@@ -17,7 +17,12 @@ TREASURY='https://home.treasury.gov/resource-center/data-chart-center/interest-r
 NYFED='https://markets.newyorkfed.org/api/rates/{}/{}/search.json?startDate={}&endDate={}&type=rate'
 OFR='https://www.financialresearch.gov/financial-stress-index/data/fsi.csv'
 OFR_COLS={'credit':'OFR_CREDIT','funding':'OFR_FUNDING','volatility':'OFR_VOLATILITY','equityvaluation':'OFR_EQUITY','safeassets':'OFR_SAFE','unitedstates':'OFR_US','otheradvancedeconomies':'OFR_AE','emergingmarkets':'OFR_EM'}
-TODAY=dt.datetime.now(dt.timezone.utc).date().isoformat()
+def cutoff_date(now=None):
+    # Accept already-published US close dates after 23:00 UTC (matching refresh-thrust.mjs).
+    # Never advance or fabricate observation dates.
+    ts=now or dt.datetime.now(dt.timezone.utc)
+    return (ts+dt.timedelta(hours=1)).date().isoformat()
+TODAY=cutoff_date()
 def download(url):
     for attempt in range(2):
         try:
@@ -29,12 +34,13 @@ def download(url):
         except Exception:
             if attempt: raise
             sleep(2)
-def valid(d,v):
+def valid(d,v,cutoff=None):
     if v is None or not d: return None
+    limit=cutoff or TODAY
     try:
         date=dt.date.fromisoformat(d.strip()).isoformat()
         num=float(v)
-        if START <= date < TODAY and math.isfinite(num): return date,num
+        if START <= date < limit and math.isfinite(num): return date,num
     except (ValueError, TypeError): return None
 def parse_fred(text,key):
     reader=csv.DictReader(io.StringIO(text))
@@ -147,6 +153,26 @@ def load_cot():
         rows.extend(page)
         if len(page)<5000: return parse_cot(rows)
     raise ValueError('CFTC pagination exceeded limit')
+def build_payload(series,errors,received,allowed,old=None,now=None):
+    old=old or {}
+    now_iso=(now or dt.datetime.now(dt.timezone.utc)).isoformat()
+    is_partial=bool(errors) or len(received)<len(allowed)
+    prev_full=old.get('lastFullSuccessAt')
+    if not prev_full and old.get('retrievedAt') and not old.get('sourceErrors'):
+        prev_full=old.get('retrievedAt')
+    last_full=prev_full if is_partial else now_iso
+    return {
+        'schema':1,
+        'retrievedAt':now_iso,
+        'refreshStatus':'partial' if is_partial else 'ok',
+        'lastFullSuccessAt':last_full,
+        'sourcesReceived':len(received),
+        'sourcesExpected':len(allowed),
+        'ceilingSource':'OFR_CREDIT',
+        'series':series,
+        'sourceErrors':errors,
+        'latestDates':{k:max(v) for k,v in series.items() if v}
+    }
 def main():
     target=ROOT/'risk'/'public-series.json'
     old=json.loads(target.read_text()) if target.exists() else {'series':{}}
@@ -173,7 +199,7 @@ def main():
             except Exception as e:
                 errors[k]=str(e)[:240];print(f'{k}: {e}',file=sys.stderr)
     if not received: raise SystemExit('All sources failed; keeping previous snapshot unchanged')
-    payload={'schema':1,'retrievedAt':dt.datetime.now(dt.timezone.utc).isoformat(),'series':series,'sourceErrors':errors,'latestDates':{k:max(v) for k,v in series.items() if v}}
+    payload=build_payload(series,errors,received,allowed,old=old)
     temp=target.with_suffix('.tmp');temp.write_text(json.dumps(payload,separators=(',',':'),allow_nan=False)+'\n');temp.replace(target)
-    print('Updated',len(received),'series;',len(errors),'source errors')
+    print('Updated',len(received),'of',len(allowed),'series;',len(errors),'source errors; status:',payload['refreshStatus'])
 if __name__=='__main__': main()

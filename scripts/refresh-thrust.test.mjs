@@ -14,10 +14,11 @@ test('split and cash distribution leave a flat total return',()=>{
  assert.ok(Object.values(data).every(x=>x===49));
  assert.throws(()=>adjust('ABC',prices(bars),'invalid','2026-12-19'));
 });
-test('publish only aggregate fields and respect US close',async()=>{
+test('publish only aggregate fields including retrievedAt and respect US close',async()=>{
  const t=await summary(now,get);
- assert.deepEqual(Object.keys(t),['method','experimental','status','date','ema','recovery','lastSignal','signals']);
+ assert.deepEqual(Object.keys(t),['method','experimental','status','date','retrievedAt','ema','recovery','lastSignal','signals']);
  assert.equal(t.date,dates.at(-1));assert.equal(t.ema,0.5);
+ assert.equal(t.retrievedAt,new Date(now).toISOString());
  assert.equal((await summary(now-8640000,get)).date,dates.at(-2));
 });
 test('reject stale or incomplete input',async()=>{

@@ -1,4 +1,4 @@
-"""Deterministic parser tests; no network or live observations."""
+"""Deterministic parser and refresh-metadata tests; no network or live observations."""
 import datetime as dt
 import runpy
 import unittest
@@ -51,4 +51,33 @@ class TestPublicParsers(unittest.TestCase):
         with self.assertRaises(ValueError): m['parse_cot']([row,row])
         with self.assertRaises(ValueError): m['parse_cot']([{**row,'open_interest_all':'0'}])
         with self.assertRaises(ValueError): m['parse_cot']([{**row,'cftc_contract_market_code':'unknown'}])
+    def test_cutoff_date_aligns_post_23_utc_close(self):
+        before_close=dt.datetime(2026,12,22,22,59,tzinfo=dt.timezone.utc)
+        after_close=dt.datetime(2026,12,22,23,37,tzinfo=dt.timezone.utc)
+        self.assertEqual(m['cutoff_date'](before_close),'2026-12-22')
+        self.assertEqual(m['cutoff_date'](after_close),'2026-12-23')
+        self.assertIsNone(m['valid']('2026-12-22','4.1',cutoff=m['cutoff_date'](before_close)))
+        self.assertEqual(m['valid']('2026-12-22','4.1',cutoff=m['cutoff_date'](after_close)),('2026-12-22',4.1))
+    def test_build_payload_tracks_partial_and_preserves_last_full_success(self):
+        allowed={'DGS2','OFR_CREDIT'}
+        t1=dt.datetime(2026,12,22,4,10,tzinfo=dt.timezone.utc)
+        full=m['build_payload'](
+            {'DGS2':{'2026-12-21':4.2},'OFR_CREDIT':{'2026-12-18':-0.75}},
+            {},['DGS2','OFR_CREDIT'],allowed,old={},now=t1
+        )
+        self.assertEqual(full['refreshStatus'],'ok')
+        self.assertEqual(full['lastFullSuccessAt'],t1.isoformat())
+        self.assertEqual(full['ceilingSource'],'OFR_CREDIT')
+        self.assertEqual(full['sourcesReceived'],2)
+        self.assertEqual(full['sourcesExpected'],2)
+        t2=dt.datetime(2026,12,23,3,38,tzinfo=dt.timezone.utc)
+        partial=m['build_payload'](
+            {'DGS2':{'2026-12-22':4.3},'OFR_CREDIT':{'2026-12-18':-0.75}},
+            {'OFR':'HTTP 503'},['DGS2'],allowed,old=full,now=t2
+        )
+        self.assertEqual(partial['refreshStatus'],'partial')
+        self.assertEqual(partial['retrievedAt'],t2.isoformat())
+        self.assertEqual(partial['lastFullSuccessAt'],t1.isoformat())
+        self.assertEqual(partial['sourcesReceived'],1)
+        self.assertEqual(partial['latestDates']['OFR_CREDIT'],'2026-12-18')
 if __name__=='__main__': unittest.main()

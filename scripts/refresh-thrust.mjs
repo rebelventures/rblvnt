@@ -73,7 +73,7 @@ export async function summary(now=Date.now(),get=download){
  const t=calculateRecoveryThrust(series,{today:until});
  requireData(t.status==='ready'&&Number.isFinite(t.ema)&&now-Date.parse(t.date)<5*day,'Incomplete or stale history');
  // Explicit allowlist. No prices, constituent votes or adjustment data leave memory.
- return {method:t.method,experimental:true,status:t.status,date:t.date,ema:t.ema,
+ return {method:t.method,experimental:true,status:t.status,date:t.date,retrievedAt:new Date(now).toISOString(),ema:t.ema,
   recovery:t.recovery,lastSignal:t.lastSignal,signals:t.history.filter(p=>p.recovery).map(p=>p.date)};
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){

@@ -1,4 +1,5 @@
 import {INDICATORS,PUBLIC_INDICATORS,PILLARS,calculate,parseMarketCSV,template} from './engine.mjs?v=0.3';
+import {assessRiskFreshness,assessThrustFreshness,formatUtcTimestamp} from './freshness.mjs?v=0.4';
 const $=id=>document.getElementById(id),ok=Number.isFinite,fmt=v=>ok(v)?(v>0?'+':'')+v.toFixed(2):'—';
 let current=null,publicSnapshot=null,localData=null,range=252,chartRows=[],pointer=-1;
 const scoreOf=(model,p)=>model?.mode==='public alternatives'?p?.riskScore:p?.riskZ;
@@ -23,22 +24,38 @@ function renderChart(){const can=$('historyChart'),w=can.clientWidth||400,h=can.
  const valid=chartRows.some(r=>ok(scoreOf(current,r)));if(!valid){ctx.fillStyle=c.muted;ctx.textAlign='center';ctx.font='12px system-ui';ctx.fillText('Not enough comparable observations',w/2,h/2-8);}
  if(chartRows.length){ctx.fillStyle=c.muted;ctx.textAlign='left';ctx.fillText(chartRows[0].date,pad.l,h-6);ctx.textAlign='right';ctx.fillText(chartRows.at(-1).date,w-pad.r,h-6);}
  const slider=$('historySlider');slider.max=Math.max(0,chartRows.length-1);slider.disabled=!chartRows.length;if(pointer<0||pointer>=chartRows.length)pointer=chartRows.length-1;slider.value=Math.max(0,pointer);const p=chartRows[pointer];if(p){ctx.strokeStyle=c.muted;ctx.setLineDash([3,3]);ctx.beginPath();ctx.moveTo(x(pointer),pad.t);ctx.lineTo(x(pointer),h-pad.b);ctx.stroke();ctx.setLineDash([]);if(ok(scoreOf(current,p))){ctx.fillStyle=c.amber;ctx.beginPath();ctx.arc(x(pointer),y(scoreOf(current,p)),4,0,Math.PI*2);ctx.fill();}$('chartReadout').textContent=p.date+' · '+fmt(scoreOf(current,p))+unitOf(current)+' · '+p.available+'/27';}else $('chartReadout').textContent='No history yet';}
-function render(data){current=data;const p=data?.latest,v=scoreOf(data,p),local=data?.mode==='local market import',alternative=data?.mode==='public alternatives',definitions=alternative||!data?PUBLIC_INDICATORS:INDICATORS;drawGauge(v);$('score').textContent=ok(v)?fmt(v)+unitOf(data):'—';$('score').className='score '+tone(v);$('scoreLabel').textContent=ok(v)?(v<=-1?'Risk-off':v<-.3?'Defensive':v>.8?'Risk-on':v>.3?'Improving appetite':'Neutral')+' · '+(p.available===27?(alternative?'full proxy panel':'full market panel'):'partial panel'):'Awaiting comparable history';$('coverage').textContent=(p?.available??0)+' / 27 inputs';$('mode').textContent=local?'LOCAL TEST DRIVE':alternative?'PUBLIC DATA / ALTERNATIVES':'PUBLIC DATA / PARTIAL';$('asof').textContent=data?.asOf?'Observation date '+data.asOf:'Observation date —';
+function render(data){current=data;const p=data?.latest,v=scoreOf(data,p),local=data?.mode==='local market import',alternative=data?.mode==='public alternatives',definitions=alternative||!data?PUBLIC_INDICATORS:INDICATORS;drawGauge(v);$('score').textContent=ok(v)?fmt(v)+unitOf(data):'—';$('score').className='score '+tone(v);$('scoreLabel').textContent=ok(v)?(v<=-1?'Risk-off':v<-.3?'Defensive':v>.8?'Risk-on':v>.3?'Improving appetite':'Neutral')+' · '+(p.available===27?(alternative?'full proxy panel':'full market panel'):'partial panel'):'Awaiting comparable history';$('coverage').textContent=(p?.available??0)+' / 27 inputs';$('mode').textContent=local?'LOCAL TEST DRIVE':alternative?'PUBLIC DATA / ALTERNATIVES':'PUBLIC DATA / PARTIAL';
+ const fresh=assessRiskFreshness(data);
+ $('asof').textContent=fresh.asOf?'Risk model as of '+fresh.asOf+(fresh.latestSourceDate&&fresh.latestSourceDate>fresh.asOf?' (OFR cutoff; daily feeds '+fresh.latestSourceDate+')':''):'Risk model as of —';
+ const badge=$('riskStatusBadge');
+ if(badge){badge.textContent=local?'Local CSV · '+fresh.badge:fresh.badge;badge.className='fresh-badge '+fresh.tone;}
+ const refreshEl=$('riskRefresh');
+ if(refreshEl){
+  if(fresh.retrievedAt){
+   refreshEl.textContent='Risk feed refreshed '+formatUtcTimestamp(fresh.retrievedAt)+(fresh.refreshAgeLabel?' ('+fresh.refreshAgeLabel+')':'')+(fresh.partial?' · partial':'');
+  }else{
+   refreshEl.textContent='Risk feed refresh —';
+  }
+ }
  $('breadth5').textContent=p?.evaluated5?p.improving5+'/'+p.evaluated5:'—';$('breadth20').textContent=p?.evaluated?p.improving+'/'+p.evaluated:'—';
  renderThrust(data?.thrust,local);
  $('chart-key').textContent=alternative?'Mean pillar z-score':'Composite standard deviations';$('partial-legend').hidden=!alternative;
- const age=data?.asOf?Math.floor((Date.now()-Date.parse(data.asOf))/86400000):null;
- const errors=Object.keys(data?.sourceErrors||{});$('notice').textContent=!p?'No verified data snapshot yet. The daily updater will populate this page; no readings are fabricated.':(alternative?'Public alternative model: '+p.available+' of 27 inputs scored, including labeled substitutes for market-price inputs. Public gauge is the mean of pillar z-scores, not composite standard deviations. CFTC positioning updates periodically, not daily. Recovery Thrust uses a separate daily calculation across 15 ETFs.':p.complete?'Full 27-input local market panel.':'Partial research panel: '+p.available+' of 27 inputs scored. The new Recovery Thrust is calculated separately from the risk score using the ETF import.')+(age!==null&&age>7?' WARNING: observation date is stale ('+age+' calendar days old).':'')+(errors.length?' Source issues: '+errors.join(', ')+'. Retained observations are dated.':'')+(data.retrievedAt?' Refreshed '+data.retrievedAt.slice(0,16).replace('T',' ')+' UTC.':'');
+ $('notice').textContent=!p?'No verified data snapshot yet. The daily updater will populate this page; no readings are fabricated.':(alternative?'Public alternative model: '+p.available+' of 27 inputs scored, including labeled substitutes for market-price inputs. Public gauge is the mean of pillar z-scores, not composite standard deviations. CFTC positioning updates periodically, not daily. Recovery Thrust uses a separate daily calculation and refresh schedule across 15 ETFs.':p.complete?'Full 27-input local market panel.':'Partial research panel: '+p.available+' of 27 inputs scored. Recovery Thrust is calculated separately from the risk score using the ETF import.')+' '+fresh.summary+(fresh.retrievedAt?' Risk feed last refreshed '+formatUtcTimestamp(fresh.retrievedAt)+'.':'');
  $('panic-legend').hidden=!(local&&p?.complete);renderRows(p,definitions);renderPillars(p,definitions);pointer=-1;renderChart();}
 const rawBase='https://raw.githubusercontent.com/rebelventures/rblvnt/main/risk/';
 async function jsonFile(name){let error;const ver='?v=0.3-'+Math.floor(Date.now()/900000);for(const url of ['./'+name+ver, rawBase+name+ver]){try{const r=await fetch(url,{signal:AbortSignal.timeout(15000)});if(!r.ok)throw Error('HTTP '+r.status);return await r.json();}catch(e){error=e;}}throw error;}
 function renderThrust(t,local=false){
- const stale=t?.date&&Math.floor((Date.now()-Date.parse(t.date))/86400000)>=5,ready=t?.status==='ready';
- $('thrust').textContent=stale?'Stale':ready?(t.recovery?'THRUST':'No signal'):t?.status==='warming'?'Warming up':local?'Missing ETFs':'Unavailable';$('thrust').className=ready&&!stale&&t.recovery?'positive':'muted';
+ const fresh=assessThrustFreshness(t),ready=t?.status==='ready',stale=fresh.status==='stale';
+ $('thrust').textContent=stale?fresh.badge:ready?(t.recovery?'THRUST':'No signal'):t?.status==='warming'?'Warming up':local?'Missing ETFs':'Unavailable';
+ $('thrust').className=stale?'negative':ready&&t.recovery?'positive':'muted';
  $('thrustPct').textContent=ready?(t.ema*100).toFixed(2)+'%':'—';
  $('pin').hidden=!ready;
  if(ready)$('pin').style.left=(100*t.ema)+'%';
- $('thrustDetail').textContent=ready?((local?'Local · ':'')+t.date+' · Last thrust '+(t.lastSignal||'none recorded')):!local?'No verified breadth reading':t?.status==='warming'?'Need 30 consecutive daily breadth readings':'Missing '+(t?.missing||[]).join(', ');
+ $('thrustDetail').textContent=ready?((local?'Local · ':'')+'Observation as of '+t.date+' · Last thrust '+(t.lastSignal||'none recorded')):!local?'No verified breadth reading':t?.status==='warming'?'Need 30 consecutive daily breadth readings':'Missing '+(t?.missing||[]).join(', ');
+ const thrustRefresh=$('thrustRefresh');
+ if(thrustRefresh){
+  thrustRefresh.textContent=local?'Calculated locally in this tab from imported CSV.':ready?(fresh.retrievedAt?'Thrust feed refreshed '+formatUtcTimestamp(fresh.retrievedAt)+(fresh.refreshAgeLabel?' ('+fresh.refreshAgeLabel+')':''):'Separate daily ETF feed · refresh timestamp recorded on next scheduled update.'):'Separate daily ETF feed · awaiting verified refresh.';
+ }
  $('thrust-legend').hidden=!ready;$('thrustImport').hidden=!!(ready&&!stale);
 }
 async function refresh(){
@@ -50,6 +67,7 @@ async function refresh(){
    jsonFile('thrust.json').then(t=>{
     if(t?.status!=='ready'||!ok(t.ema)||t.ema<0||t.ema>1||typeof t.recovery!=='boolean'||
       !Array.isArray(t.signals)||!Number.isFinite(Date.parse(t.date))||Date.parse(t.date)>Date.now())return null;
+    if(t.retrievedAt!==undefined&&(typeof t.retrievedAt!=='string'||!Number.isFinite(Date.parse(t.retrievedAt))))return null;
     if(!localData)renderThrust(t);
     return t;
    }).catch(()=>null)
@@ -69,7 +87,7 @@ async function refresh(){
   if(!t&&!localData&&reading?.status==='ready')$('thrustDetail').textContent+=' · Refresh failed';
  }finally{b.disabled=false;}
 }
-async function importLocal(series){$('importStatus').textContent='Calculating your local market history…';try{const data=await jsonFile('public-series.json');if(data.schema!==1||!data.series)throw Error('Public data not yet available');const result=calculate(data.series,{privateSeries:series});if(!result.latest)throw Error('No overlapping observations');localData=series;render({...result,retrievedAt:data.retrievedAt,sourceErrors:data.sourceErrors});$('clear').hidden=false;$('importStatus').textContent='Local calculation complete: '+result.latest.available+'/27 scored. No data was uploaded.';}catch(e){$('importStatus').textContent='Could not calculate: '+e.message;}}
+async function importLocal(series){$('importStatus').textContent='Calculating your local market history…';try{const data=await jsonFile('public-series.json');if(data.schema!==1||!data.series)throw Error('Public data not yet available');const result=calculate(data.series,{privateSeries:series});if(!result.latest)throw Error('No overlapping observations');localData=series;render({...result,retrievedAt:data.retrievedAt,refreshStatus:data.refreshStatus,lastFullSuccessAt:data.lastFullSuccessAt,ceilingSource:data.ceilingSource,latestDates:data.latestDates,sourceErrors:data.sourceErrors});$('clear').hidden=false;$('importStatus').textContent='Local calculation complete: '+result.latest.available+'/27 scored. No data was uploaded.';}catch(e){$('importStatus').textContent='Could not calculate: '+e.message;}}
 $('refresh').onclick=refresh;$('marketFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{if(f.size>8e6)throw Error('File is too large (8 MB maximum).');await importLocal(parseMarketCSV(await f.text()));}catch(e){$('importStatus').textContent=e.message;}finally{e.target.value='';}};
 $('clear').onclick=()=>{localData=null;$('clear').hidden=true;$('importStatus').textContent='Imported data cleared from this tab.';render(publicSnapshot);};$('template').onclick=()=>{const url=URL.createObjectURL(new Blob([template()],{type:'text/csv'})),a=element('a');a.href=url;a.download='rblvnt-risk-market-template.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
 document.querySelectorAll('[data-range]').forEach(b=>b.onclick=()=>{range=+b.dataset.range;document.querySelectorAll('[data-range]').forEach(a=>a.setAttribute('aria-pressed',String(a===b)));pointer=-1;renderChart();});$('historySlider').oninput=e=>{pointer=+e.target.value;renderChart();};$('historyChart').addEventListener('click',e=>{if(!chartRows.length)return;const box=e.target.getBoundingClientRect();pointer=Math.max(0,Math.min(chartRows.length-1,Math.round((e.clientX-box.left-36)/(box.width-48)*(chartRows.length-1))));renderChart();});
