@@ -735,8 +735,10 @@ export class ReleaseDispatcher {
     const checks = await this.github.getChecks({
       repo: liveAuth.repo,
       sha: liveAuth.headSha,
+      baseBranch: liveAuth.baseBranch,
       baseSha: liveAuth.baseSha,
-      integrationSha: liveAuth.integrationSha
+      integrationSha: liveAuth.integrationSha,
+      prNumber: liveAuth.prNumber
     })
     const checkSummary = []
     for (const name of requiredChecks) {
@@ -902,23 +904,48 @@ export class ReleaseDispatcher {
         }
 
         if (step.action === 'deploy_worker') {
-          const scoped = await this.cloudflare.deployWorker({
-            workerName: step.target,
-            headSha: auth.headSha,
-            baseSha: auth.baseSha,
-            integrationSha: auth.integrationSha,
-            artifactDigest: auth.artifactDigest,
-            fenceToken: lock.fenceToken,
-            scope: 'worker_deploy_only'
-          })
+          let scoped
+          try {
+            scoped = await this.cloudflare.deployWorker({
+              repo: auth.repo,
+              baseBranch: auth.baseBranch,
+              workerName: step.target,
+              headSha: auth.headSha,
+              baseSha: auth.baseSha,
+              integrationSha: auth.integrationSha,
+              artifactDigest: auth.artifactDigest,
+              fenceToken: lock.fenceToken,
+              scope: 'worker_deploy_only'
+            })
+          } catch (deployErr) {
+            if (deployErr?.trafficSwitched === true || deployErr?.mutated === true) {
+              mutatedActions.add('deploy_worker')
+              partialReceipts.push({
+                action: step.action,
+                target: step.target,
+                versionId: typeof deployErr.versionId === 'string' ? deployErr.versionId : null,
+                deployedSha: typeof deployErr.deployedSha === 'string' ? deployErr.deployedSha : null,
+                trafficSwitched: true,
+                error: deployErr.message
+              })
+            }
+            throw deployErr
+          }
           const hasValidVersion = Boolean(scoped && typeof scoped.versionId === 'string' && RECEIPT_ID_RE.test(scoped.versionId.trim()))
           const hasValidSha = Boolean(scoped && typeof scoped.deployedSha === 'string' && SHA40_RE.test(scoped.deployedSha))
+          // Mark deploy_worker as mutated BEFORE health/receipt checks whenever a version
+          // was uploaded/activated or traffic switched so automatic recovery ALWAYS executes.
+          if (hasValidVersion || scoped?.trafficSwitched === true) {
+            mutatedActions.add('deploy_worker')
+          }
           if (!hasValidVersion || !hasValidSha || scoped.deployedSha !== auth.headSha) {
             partialReceipts.push({
               action: step.action,
               target: step.target,
               versionId: hasValidVersion ? scoped.versionId.trim() : null,
-              deployedSha: typeof scoped?.deployedSha === 'string' ? scoped.deployedSha : null
+              deployedSha: typeof scoped?.deployedSha === 'string' ? scoped.deployedSha : null,
+              ...(scoped?.trafficSwitched === true ? { trafficSwitched: true } : {}),
+              ...(scoped?.healthStatus != null ? { healthStatus: scoped.healthStatus } : {})
             })
           }
           check(hasValidVersion, 'Worker deployment receipt missing required versionId', 'MISSING_RECEIPT')
@@ -943,6 +970,7 @@ export class ReleaseDispatcher {
           const merged = await this.github.mergePullRequest({
             repo: auth.repo,
             prNumber: auth.prNumber,
+            expectedBaseBranch: auth.baseBranch,
             expectedHeadSha: auth.headSha,
             expectedBaseSha: auth.baseSha,
             expectedIntegrationSha: auth.integrationSha,
@@ -1022,6 +1050,8 @@ export class ReleaseDispatcher {
           smokeResult = await this.smokeRunner.run({
             target: step.target,
             deployedSha: verifiedTargetSha,
+            workerDeployedSha: workerReceipt?.deployedSha || null,
+            headSha: auth.headSha,
             workerVersionId: workerReceipt?.versionId || null,
             mergeSha: mergeReceipt?.mergeSha || null,
             fenceToken: lock.fenceToken
@@ -1038,6 +1068,7 @@ export class ReleaseDispatcher {
             rollbackResult = await this._executeRollback(auth, {
               reason: 'smoke_check_failed',
               mutatedActions,
+              mergeSha: mergeReceipt?.mergeSha || null,
               fenceToken: lock.fenceToken,
               ensureLease: renewActiveLease,
               verifyLease: assertLeaseAlive
@@ -1112,6 +1143,7 @@ export class ReleaseDispatcher {
           rollbackResult = await this._executeRollback(auth, {
             reason: err.code || 'MID_FLIGHT_ABORT',
             mutatedActions,
+            mergeSha: mergeReceipt?.mergeSha || null,
             fenceToken: lock.fenceToken,
             ensureLease: renewActiveLease,
             verifyLease: assertLeaseAlive
@@ -1151,6 +1183,11 @@ export class ReleaseDispatcher {
         failureStatus = 'aborted_lease_expired'
       }
 
+      const recordedWorkerVersionId =
+        workerReceipt?.versionId ||
+        partialReceipts.find(p => p.action === 'deploy_worker' && p.versionId)?.versionId ||
+        null
+
       if (this.labAudit) {
         await this.labAudit.record({
           actor: requestor.actor,
@@ -1163,7 +1200,7 @@ export class ReleaseDispatcher {
           baseSha: auth.baseSha,
           integrationSha: auth.integrationSha,
           deployedSha,
-          workerVersionId: workerReceipt?.versionId || null,
+          workerVersionId: recordedWorkerVersionId,
           mergeSha: mergeReceipt?.mergeSha || null,
           targetEnv: auth.targetEnv,
           locks: lock.resourceKeys,
@@ -1200,6 +1237,7 @@ export class ReleaseDispatcher {
   async _executeRollback(auth, {
     reason = 'smoke_check_failed',
     mutatedActions = null,
+    mergeSha = null,
     fenceToken = null,
     ensureLease = null,
     verifyLease = null
@@ -1272,6 +1310,7 @@ export class ReleaseDispatcher {
             repo: auth.repo,
             baseBranch: auth.baseBranch,
             revertToSha: rb.previousVersionOrSha,
+            mergeSha,
             fenceToken,
             scope: 'repo_pr_merge_only'
           })
@@ -1282,6 +1321,7 @@ export class ReleaseDispatcher {
             action: rb.action,
             target: rb.target,
             restored: rb.previousVersionOrSha,
+            ...(res?.revertPrNumber ? { revertPrNumber: res.revertPrNumber } : {}),
             revertCommitSha: res?.revertCommitSha || null,
             ok: receiptOk,
             ...(receiptOk ? {} : { errorCode: 'ROLLBACK_RECEIPT_INVALID', error: 'PR revert receipt missing valid 40-character revertCommitSha' })
@@ -1296,6 +1336,8 @@ export class ReleaseDispatcher {
           action: rb.action,
           target: rb.target,
           restored: rb.previousVersionOrSha,
+          ...(rbErr.revertPrNumber ? { revertPrNumber: rbErr.revertPrNumber } : {}),
+          ...(rbErr.revertHeadSha ? { revertHeadSha: rbErr.revertHeadSha } : {}),
           ok: false,
           errorCode: rbErr.code || 'ROLLBACK_ACTION_FAILED',
           error: rbErr.message

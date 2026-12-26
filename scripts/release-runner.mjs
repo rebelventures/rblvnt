@@ -86,27 +86,34 @@ export function computeTrustedCodeManifest(scriptsDir = ACTUAL_LOADED_SCRIPTS_DI
  * so authorizations and execution requests cannot mix Worker-only, Pages-only,
  * and full-stack operations or smuggle unauthorized targets.
  */
-export function validateTargetAndPlanBinding({ repo, baseBranch, targetEnv, orderedPlan = [], rollbackPlan = [] }) {
+export function validateTargetAndPlanBinding({ repo, baseBranch, baseSha, targetEnv, orderedPlan = [], rollbackPlan = [] }) {
   check(repo === ALLOWED_RELEASE_REPO, `Disallowed repository: ${String(repo)}`, 'INVALID_REPO')
   check(['main', 'rblvnt.agents'].includes(baseBranch), `Disallowed baseBranch: ${String(baseBranch)}`, 'INVALID_BASE')
   check(['rblvnt-agents', 'rblvnt-pages', 'rblvnt-full'].includes(targetEnv), `Disallowed targetEnv: ${String(targetEnv)}`, 'INVALID_TARGET')
   check(Array.isArray(orderedPlan) && orderedPlan.length > 0, 'orderedPlan must be non-empty', 'INVALID_PLAN')
   check(Array.isArray(rollbackPlan) && rollbackPlan.length > 0, 'rollbackPlan must be non-empty', 'INVALID_ROLLBACK')
 
+  // Enforce strict targetEnv <-> baseBranch binding even when orderedPlan omits merge_pr.
+  if (targetEnv === 'rblvnt-agents') {
+    check(baseBranch === 'rblvnt.agents', 'rblvnt-agents releases must bind to baseBranch rblvnt.agents', 'TARGET_PLAN_MISMATCH')
+  } else if (targetEnv === 'rblvnt-pages') {
+    check(baseBranch === 'main', 'rblvnt-pages releases must bind to baseBranch main', 'TARGET_PLAN_MISMATCH')
+  }
+
+  let hasDeployWorker = false
+  let hasMergePr = false
+
   for (const step of orderedPlan) {
     if (step.action === 'deploy_worker') {
+      hasDeployWorker = true
       check(step.target === ALLOWED_WORKER_NAME, `deploy_worker target must be ${ALLOWED_WORKER_NAME}`, 'TARGET_PLAN_MISMATCH')
       check(targetEnv !== 'rblvnt-pages', 'deploy_worker is prohibited for rblvnt-pages targetEnv', 'TARGET_PLAN_MISMATCH')
     } else if (step.action === 'verify_pages') {
       check(step.target === 'rblvnt.com', 'verify_pages target must be rblvnt.com', 'TARGET_PLAN_MISMATCH')
       check(targetEnv !== 'rblvnt-agents', 'verify_pages is prohibited for rblvnt-agents targetEnv', 'TARGET_PLAN_MISMATCH')
     } else if (step.action === 'merge_pr') {
+      hasMergePr = true
       check(step.target === ALLOWED_RELEASE_REPO, `merge_pr target must be ${ALLOWED_RELEASE_REPO}`, 'TARGET_PLAN_MISMATCH')
-      if (targetEnv === 'rblvnt-agents') {
-        check(baseBranch === 'rblvnt.agents', 'rblvnt-agents PR merges must target rblvnt.agents branch', 'TARGET_PLAN_MISMATCH')
-      } else if (targetEnv === 'rblvnt-pages') {
-        check(baseBranch === 'main', 'rblvnt-pages PR merges must target main branch', 'TARGET_PLAN_MISMATCH')
-      }
     } else if (step.action === 'smoke_check') {
       const isWorkerSmoke = step.target === 'https://agents.rblvnt.com/healthz' || step.target === ALLOWED_WORKER_NAME
       const isPagesSmoke = step.target === 'https://rblvnt.com/' || step.target === 'rblvnt.com'
@@ -116,14 +123,34 @@ export function validateTargetAndPlanBinding({ repo, baseBranch, targetEnv, orde
     }
   }
 
+  let hasRollbackWorker = false
+  let hasRevertPr = false
+
   for (const rb of rollbackPlan) {
     if (rb.action === 'rollback_worker') {
+      hasRollbackWorker = true
       check(rb.target === ALLOWED_WORKER_NAME, `rollback_worker target must be ${ALLOWED_WORKER_NAME}`, 'TARGET_PLAN_MISMATCH')
       check(targetEnv !== 'rblvnt-pages', 'rollback_worker is prohibited for rblvnt-pages targetEnv', 'TARGET_PLAN_MISMATCH')
+      check(typeof rb.previousVersionOrSha === 'string' && rb.previousVersionOrSha.trim().length >= 4, 'rollback_worker requires previousVersionOrSha', 'INVALID_ROLLBACK')
     } else if (rb.action === 'revert_pr') {
+      hasRevertPr = true
       check(rb.target === ALLOWED_RELEASE_REPO, `revert_pr target must be ${ALLOWED_RELEASE_REPO}`, 'TARGET_PLAN_MISMATCH')
       check(SHA40_RE.test(rb.previousVersionOrSha || ''), 'revert_pr requires exact 40-char previousVersionOrSha', 'INVALID_ROLLBACK')
+      if (SHA40_RE.test(baseSha || '')) {
+        check(
+          rb.previousVersionOrSha === baseSha,
+          `revert_pr previousVersionOrSha (${rb.previousVersionOrSha}) must match pinned baseSha (${baseSha})`,
+          'INVALID_ROLLBACK'
+        )
+      }
     }
+  }
+
+  if (hasDeployWorker) {
+    check(hasRollbackWorker, 'Every orderedPlan with deploy_worker must include a preauthorized rollback_worker action', 'INVALID_ROLLBACK')
+  }
+  if (hasMergePr) {
+    check(hasRevertPr, 'Every orderedPlan with merge_pr must include a preauthorized revert_pr action', 'INVALID_ROLLBACK')
   }
   return true
 }
@@ -293,6 +320,9 @@ function statusCodeForError(code) {
     case 'SELF_APPROVAL':
     case 'SHARED_CREDENTIAL':
     case 'EXCESSIVE_PRIVILEGE':
+    case 'CREDENTIAL_POLICY_MISMATCH':
+    case 'UNVERIFIED_CREDENTIAL_POLICY':
+    case 'CREDENTIAL_TTL_EXCEEDED':
     case 'UNTRUSTED_ORIGIN':
     case 'UNTRUSTED_CODE_ROOT':
     case 'UNTRUSTED_RUNTIME_INJECTION':
@@ -321,7 +351,12 @@ function statusCodeForError(code) {
     case 'PR_NOT_MERGEABLE':
     case 'PR_DRAFT':
     case 'ROLLBACK_FAILED':
-    case 'ROLLBACK_PENDING_REVIEW_AND_CI': return 409
+    case 'ROLLBACK_PENDING_REVIEW_AND_CI':
+    case 'ROLLBACK_INTERVENING_CHANGES': return 409
+    case 'MISSING_RECEIPT':
+    case 'RECEIPT_MISMATCH':
+    case 'PAGES_VERIFY_FAILED':
+    case 'HEALTH_CHECK_FAILED': return 502
     case 'PAYLOAD_TOO_LARGE': return 413
     case 'INVALID_JSON':
     case 'INVALID_ENVELOPE':
