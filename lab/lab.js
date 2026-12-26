@@ -28,7 +28,7 @@ function checkLimits(data){
  }
  return problems
 }
-let token='',me,writer,reviewer,before,criteria={},parent,requestId,serial=0
+let token='',me,writer,reviewer,before,criteria={},parent,requestId,serial=0,latestCounts=null,showHiddenRevoked=false,currentHeading='Recent entries'
 function show(id,yes=true){const n=$(id);if(n)n.hidden=!yes}
 function el(tag,text){const node=document.createElement(tag);node.textContent=text;return node}
 function badge(target,text,tone=''){const b=el('span',text);b.className=tone?'badge '+tone:'badge';target.append(b)}
@@ -55,6 +55,51 @@ async function call(op,args={}){
  if(!r.ok)throw Error(data.error||'Request failed')
  return data
 }
+function setBadge(id,value){
+ const node=$(id)
+ if(!node)return
+ node.textContent=Number.isInteger(value)&&value>=0?String(value):''
+}
+function renderCounts(c){
+ if(!c||typeof c!=='object')return
+ latestCounts=c
+ setBadge('cnt-all',c.entries)
+ setBadge('cnt-tasks',c.open)
+ setBadge('cnt-channel',c.unread>0?c.unread:null)
+ setBadge('cnt-closed',c.closed)
+ setBadge('cnt-registry',c.integrations)
+ setBadge('cnt-glitch',c.glitch)
+ setBadge('cnt-people',c.contributors?c.contributors.active:null)
+ const strip=$('queueSummary')
+ if(!strip||typeof strip.replaceChildren!=='function')return
+ const items=[
+  ['open','Open',c.open],
+  ['claimed','Claimed',c.claimed],
+  ['resolved','Pending review',c.resolved],
+  ['closed','Closed',c.closed]
+ ].filter(([, ,n])=>Number.isInteger(n))
+ strip.replaceChildren()
+ for(const [state,label,n] of items){
+  const b=el('button',label+': '+n)
+  b.type='button'
+  b.className='queue-pill'
+  if(b.dataset)b.dataset.queue=state
+  b.onclick=safe(async()=>{
+   show('cards',false);show('channel',false);show('skills',false);show('researchView',false);show('servicesView',false);show('journal',true)
+   filters.reset()
+   if(filters.elements?.state)filters.elements.state.value=state
+   criteria={state}
+   currentHeading=label+' work'
+   $('heading').textContent=currentHeading
+   await load()
+  })
+  strip.append(b)
+ }
+ strip.hidden=!items.length
+}
+async function refreshCounts(){
+ try{renderCounts(await call('counts'))}catch{}
+}
 $('generate').onclick=safe(async()=>{
  const k=crypto.randomUUID()+crypto.randomUUID()
  $('private').value=$('key').value=k
@@ -73,6 +118,7 @@ async function login(resume){
  show('gate',false);show('desk');show('lock');show('people',me.role==='owner')
  show('delegate',me.role==='delegate');show('new',writer);show('import',writer);show('addService',writer)
  for(const k of [...me.types,'status'])filters.elements.kind.add(new Option(k,k))
+ if(me.counts)renderCounts(me.counts)
  if(me)showPairControls()
  await view('all')
 }
@@ -109,7 +155,7 @@ form.onsubmit=safe(async()=>{
  if(parent)data.parent=parent
  const result=await call('add',{...data,requestId})
  $('editor').close()
- await view('all')
+ await Promise.all([view('all'),refreshCounts()])
  $('msg').textContent='Posted #'+result.id
 })
 function attribution(row){
@@ -118,7 +164,7 @@ function attribution(row){
 function displayActor(id){return id==='astra-6-3'?'Astra 6.3':id==='owner'?'Sergio':id}
 async function openThread(id){
  await view('all')
- filters.reset();criteria={thread:id};$('heading').textContent='History #'+id
+ filters.reset();criteria={thread:id};currentHeading='History #'+id;$('heading').textContent=currentHeading
  await load()
  if(typeof $('heading')?.scrollIntoView==='function')$('heading').scrollIntoView()
 }
@@ -140,17 +186,17 @@ function render(r){
  card.append(el('small',[r.kind==='status'?r.state+' → current: '+r.current:r.current,r.holder&&displayActor(r.holder),r.tags,r.ref].filter(Boolean).join('  /  ')))
  actions.className='actions'
  action(actions,'History #'+(r.parent||r.id),safe(async()=>{
-   filters.reset();criteria={thread:r.parent||r.id};$('heading').textContent='History #'+criteria.thread;await load()
+   filters.reset();criteria={thread:r.parent||r.id};currentHeading='History #'+criteria.thread;$('heading').textContent=currentHeading;await load()
  }))
- if(!r.parent&&me.role!=='reader')action(actions,'Reply',()=>edit(r))
+ if(!r.parent&&me?.role&&me.role!=='reader')action(actions,'Reply',()=>edit(r))
  const transition=(label,state)=>action(actions,label,safe(async()=>{
   const note=prompt(label+' #'+r.id+' · brief reason')
   if(!note?.trim())return
   if(note.length>2000)throw Error('Reason is '+(note.length-2000).toLocaleString()+' over the 2,000-character limit.')
   await call('status',{parent:r.id,state,note,latest:r.latest})
-  await load()
+  await Promise.all([load(),refreshCounts()])
  }))
- if(!r.parent&&writer&&(!r.holder||r.holder===me.name||me.role==='owner')){
+ if(!r.parent&&writer&&me&&(!r.holder||r.holder===me.name||me.role==='owner')){
    if(r.current==='open')transition('Claim','claimed')
    if(['claimed','open'].includes(r.current))transition(r.kind==='research'?'Mark research complete':'Resolve','resolved')
    if(r.kind==='research'){
@@ -170,6 +216,7 @@ async function load(older=false){
  if(!older)$('list').replaceChildren()
  data.items.forEach(render)
  if(!$('list').children.length)$('list').append(el('p',criteria.state==='closed'?'No closed tasks match this view.':'No matching entries.'))
+ if(Number.isInteger(data.total))$('heading').textContent=currentHeading+' ('+data.total+')'
  before=data.before
  show('more',!!before)
 }
@@ -193,11 +240,12 @@ async function view(mode){
  if(mode==='tasks')filters.elements.state.value='open'
  if(mode==='glitch')filters.elements.actor.value='glitch'
  criteria=fields(filters)
- $('heading').textContent=({all:'Recent entries',tasks:'Open work',closed:'Closed work',registry:'Integration registry',glitch:'Glitch reports'})[mode]
+ currentHeading=({all:'Recent entries',tasks:'Open work',closed:'Closed work',registry:'Integration registry',glitch:'Glitch reports'})[mode]
+ $('heading').textContent=currentHeading
  await load()
 }
 for(const b of document.querySelectorAll('nav button'))b.onclick=safe(()=>view(b.dataset.view||'cards'))
-filters.onsubmit=safe(async()=>{criteria=fields(filters);$('heading').textContent='Search results';await load()})
+filters.onsubmit=safe(async()=>{criteria=fields(filters);currentHeading='Search results';$('heading').textContent=currentHeading;await load()})
 if(filters?.querySelector)filters.querySelector('[type=reset]').onclick=safe(()=>view('all'))
 $('more').onclick=safe(()=>load(true))
 $('export').onclick=safe(async()=>{
@@ -275,8 +323,8 @@ bind('reviewForm','onsubmit',safe(async()=>{
  const res=await call('research_review',payload)
  $('reviewDialog').close()
  $('msg').textContent='Recorded '+res.decision.replace('_',' ')+' review for #'+res.parent
- if(reviewContext.source==='research')await loadResearch()
- else await load()
+ if(reviewContext.source==='research')await Promise.all([loadResearch(),refreshCounts()])
+ else await Promise.all([load(),refreshCounts()])
 }))
 function renderResearchCard(target,item){
  const card=el('article',''),tags=el('div',''),actions=el('div','')
@@ -457,7 +505,7 @@ function renderServiceCard(list,s){
  if(s.inventoryRef)action(actions,'Integrations: '+s.inventoryRef,safe(async()=>{
    await view('registry')
    filters.elements.q.value=s.inventoryRef
-   criteria=fields(filters);$('heading').textContent='Integration · '+s.inventoryRef;await load()
+   criteria=fields(filters);currentHeading='Integration · '+s.inventoryRef;$('heading').textContent=currentHeading;await load()
  }))
  action(actions,'Audit history',safe(async()=>{
    const existingLog=card.querySelector?.('.audit-log')
@@ -540,19 +588,53 @@ if($('serviceFilters')?.querySelector)$('serviceFilters').querySelector('[type=r
 bind('serviceMore','onclick',safe(()=>loadServices(true)))
 
 async function roster(){
- const rows=await call('cards')
+ const rows=await call('cards',showHiddenRevoked?{includeHidden:true}:{})
  $('roster').replaceChildren()
+ const activeCount=rows.filter(r=>r.active).length
+ const visibleRevoked=rows.filter(r=>!r.active&&!r.hidden).length
+ const hiddenCount=showHiddenRevoked?rows.filter(r=>!r.active&&r.hidden).length:(latestCounts?.contributors?.hidden??0)
+ const summary=$('rosterSummary')
+ if(summary){
+  const parts=[activeCount+' active',visibleRevoked+' revoked']
+  if(hiddenCount>0)parts.push(hiddenCount+' removed from view')
+  summary.textContent=parts.join(' · ')
+ }
+ show('removeAllRevoked',visibleRevoked>0)
+ const toggle=$('toggleHiddenRevoked')
+ if(toggle){
+  toggle.hidden=!(hiddenCount>0||showHiddenRevoked)
+  toggle.textContent=showHiddenRevoked?'Hide removed':'Show removed ('+hiddenCount+')'
+ }
  for(const r of rows){
-  const item=el('div',r.name+' · '+r.role+(r.active?'':' · revoked'));item.className='row'
-  if(r.active)action(item,'Revoke',safe(async()=>{if(confirm('Revoke '+r.name+'?')){await call('revoke',{name:r.name});await view('cards')}}))
+  const label=r.name+' · '+r.role+(r.active?'':r.hidden?' · revoked · removed':' · revoked')
+  const item=el('div',label);item.className=r.active?'row':'row revoked-row'
+  if(r.active){
+   action(item,'Revoke',safe(async()=>{if(confirm('Revoke '+r.name+'?')){await call('revoke',{name:r.name});await refreshCounts();await roster()}}))
+  }else if(r.hidden){
+   action(item,'Restore to list',safe(async()=>{await call('restore_revoked',{name:r.name});$('msg').textContent='Restored revoked contributor '+r.name+' to list.';await refreshCounts();await roster()}))
+  }else{
+   action(item,'Remove',safe(async()=>{await call('hide_revoked',{name:r.name});$('msg').textContent='Removed revoked contributor '+r.name+' from queue (ID remains reserved).';await refreshCounts();await roster()}))
+  }
   $('roster').append(item)
  }
 }
+if($('removeAllRevoked'))$('removeAllRevoked').onclick=safe(async()=>{
+ if(!confirm('Remove all revoked contributors from the Contributors queue? Their IDs stay permanently reserved and cannot be reused.'))return
+ const result=await call('hide_revoked',{all:true})
+ $('msg').textContent='Removed '+(result.removed??0)+' revoked contributor'+(result.removed===1?'':'s')+' from queue.'
+ await refreshCounts()
+ await roster()
+})
+if($('toggleHiddenRevoked'))$('toggleHiddenRevoked').onclick=safe(async()=>{
+ showHiddenRevoked=!showHiddenRevoked
+ await roster()
+})
 $('issue').onsubmit=safe(async()=>{
  const result=await call('issue',fields($('issue')))
  $('once').value=result.key
  show('issued')
  $('issue').reset()
+ await refreshCounts()
  await roster()
 })
 
@@ -577,7 +659,7 @@ async function discover(more=false){
    actions.className='actions'
    action(actions,'Registry history #'+item.entry,safe(async()=>{
     await view('registry')
-    filters.reset();criteria={thread:item.entry};$('heading').textContent='History #'+item.entry
+    filters.reset();criteria={thread:item.entry};currentHeading='History #'+item.entry;$('heading').textContent=currentHeading
     await load()
     $('heading').scrollIntoView()
    }))
@@ -621,7 +703,7 @@ async function refreshMail(older=false){
      $('mailTicket').value=m.ticket;$('scope').value='team';await refreshMail()
    }))
    if(me.role!=='reader'){
-     if(mine&&!m.seen)action(buttons,'Acknowledge',safe(async()=>{await call('ack',{id:m.id});await refreshMail()}))
+     if(mine&&!m.seen)action(buttons,'Acknowledge',safe(async()=>{await call('ack',{id:m.id});await Promise.all([refreshMail(),refreshCounts()])}))
      if(m.sender!==me.name)action(buttons,'Reply',()=>{
        $('recipient').value=m.sender;$('linkTicket').value=m.ticket||'';$('bodyText').focus()
      })
@@ -642,7 +724,7 @@ $('dispatch').onsubmit=safe(async()=>{
  retryMail=null
  if($('bodyText').value.trim()===args.body)$('bodyText').value=''
  $('scope').value='team';$('mailTicket').value=args.ticket||''
- await refreshMail()
+ await Promise.all([refreshMail(),refreshCounts()])
 })
 
 // Never forward a credential or a caller-supplied redirect URL to ChatGPT.

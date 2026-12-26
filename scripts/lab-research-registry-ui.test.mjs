@@ -149,7 +149,7 @@ test('lab/index.html preserves main cache tokens, exposes Open research, Service
   assert.ok(html.includes('href="lab.css?v=139"'))
   assert.ok(html.includes('src="lab.js?v=141"'))
   assert.ok(html.includes('data-view="research">Open research</button>'))
-  assert.ok(html.includes('data-view="registry">Integrations</button><button data-view="services">Service registry</button>'))
+  assert.match(html, /data-view="registry">Integrations(?:\s*<span class="badge" id="cnt-registry"><\/span>)?<\/button><button data-view="services">Service registry<\/button>/)
   assert.ok(html.includes('id="researchView"'))
   assert.ok(html.includes('id="servicesView"'))
   assert.ok(html.includes('id="reviewDialog"'))
