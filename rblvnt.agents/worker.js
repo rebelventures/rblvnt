@@ -25,6 +25,7 @@ export function handle(path, method, log = console.log, gitSha = '') {
   })
 }
 
+import { assertNotDirectResearchClose, labResearchQueue, labResearchAuthorize, labResearchReview, labServiceSearch, labServiceUpsert, labServiceDismiss, researchRegistryTools } from './lab-research-registry.js'
 const endpoint = 'https://bitview.space/api/series/bulk?series=date,price,nupl,mvrv_z,lth_sopr_24h,age_6m_to_9m_realized_cap,age_9m_to_1y_realized_cap,age_1y_to_18m_realized_cap,age_18m_to_2y_realized_cap,age_2y_to_3y_realized_cap,age_1d_to_1w_realized_cap,age_1w_to_1m_realized_cap,age_1m_to_2m_realized_cap,age_2m_to_3m_realized_cap&index=day1&start=-720';
 const day = 86400000;
 const iso = t => new Date(t).toISOString().slice(0,10);
@@ -1294,6 +1295,13 @@ async function labRun(env,user,op,a){
   }
   if(op==='capabilities')return labCapabilities(env,a)
   if(op==='search')return labFind(db,a)
+  if(op==='status'&&a?.state==='closed'&&['owner','writer','delegate'].includes(role))await assertNotDirectResearchClose(db,a.parent,labCheck)
+  if(op==='research_queue'){await ensureAttribution(db,'lab_log');return labResearchQueue(db,a)}
+  if(op==='research_authorize')return labResearchAuthorize(db,user,a)
+  if(op==='research_review'){await ensureAttribution(db,'lab_log');return labResearchReview(db,user,a,{labBudget,labFields,labValues})}
+  if(op==='service_search')return labServiceSearch(db,a)
+  if(op==='service_upsert')return labServiceUpsert(db,user,a,{labBudget})
+  if(op==='service_dismiss')return labServiceDismiss(db,user,a,{labBudget})
   if(op==='cards'||op==='issue'||op==='revoke'){
     labCheck(owner,'Owner only',403)
     if(op==='cards')return (await db.prepare('SELECT name,role,issued,digest IS NOT NULL AS active FROM lab_cards ORDER BY name').all()).results
@@ -1438,7 +1446,7 @@ async function labRoute(req,env,path){
     if(path==='/lab')return send(await labRun(env,user,b.op,b.args??{}))
     const id=b.id??null,jsonrpc='2.0'
     const rpc=result=>send({id,jsonrpc,result})
-    if(b.method==='initialize')return rpc({protocolVersion:['2025-11-25','2025-06-18','2025-03-26'].includes(b.params?.protocolVersion)?b.params.protocolVersion:'2025-06-18',capabilities:{tools:{}},serverInfo:{name:'rblvnt-lab',version:'1.0.0'}})
+    if(b.method==='initialize')return rpc({protocolVersion:['2025-11-25','2025-06-18','2025-03-26'].includes(b.params?.protocolVersion)?b.params.protocolVersion:'2025-06-18',capabilities:{tools:{}},serverInfo:{name:'rblvnt-lab',version:'1.2.0'}})
     if(b.method?.startsWith('notifications/'))return new Response(null,{status:202,headers})
     if(b.method==='ping')return rpc({})
     const available=user.role==='reader'?2:user.role==='commenter'?3:4
@@ -1565,7 +1573,7 @@ function channelTools(role){
  return channelSpec.slice(0,role==='reader'?3:5).map(([op,description,fields,required])=>({
    name:'lab_'+op,description,inputSchema:{type:'object',additionalProperties:false,required,
    properties:Object.fromEntries(fields.split(' ').filter(Boolean).map(k=>[k,k==='reportedModel'?modelField:{type:['ticket','id','before','limit'].includes(k)?'integer':'string'}]))}
- }))
+ })).concat(researchRegistryTools(role))
 }
 async function channel(db,user,op,a){
  const {name,role}=user
@@ -1584,7 +1592,8 @@ async function channel(db,user,op,a){
      const {items,before}=await labFind(db,opts)
      return {before,items:items.map(({id,title,kind,parent,actor,actorRole,reportedModel,current,holder,latest})=>({id,title,kind,parent,actor,actorRole,reportedModel,current,holder,latest}))}
    }
-   return {name,role,open:await compact({state:'open',limit:20}),claimed:await compact({state:'claimed',limit:10}),recent:await compact({limit:5}),inbox:await channel(db,user,'inbox',{limit:3})}
+   const rq=await labResearchQueue(db,{limit:50})
+   return {name,role,open:await compact({state:'open',limit:20}),claimed:await compact({state:'claimed',limit:10}),recent:await compact({limit:5}),inbox:await channel(db,user,'inbox',{limit:3}),research:rq.counts}
  }
  if(op!=='inbox')labCheck(role!=='reader','Read only',403)
  // Existing installations can upgrade without requiring the owner to sign in.

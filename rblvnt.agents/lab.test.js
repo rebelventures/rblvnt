@@ -45,7 +45,7 @@ test('private Lab lifecycle, FTS, task conflicts and attribution',async()=>{
  assert.equal((await api('search',{state:'claimed'})).items.length,0)
  const p=await api('search',{limit:2})
  assert.ok((await api('search',{before:p.before})).items[0].id<p.before)
- assert.equal((await api('tools/list',{},comment,'/lab/mcp')).result.tools.length,8)
+ assert.equal((await api('tools/list',{},comment,'/lab/mcp')).result.tools.length,10)
  assert.ok((await api('tools/call',{name:'lab_search',arguments:{q:'thrust'}},writer,'/lab/mcp')).result.content[0].text.includes('Sina'))
  await api('revoke',{name:'local'})
  assert.equal((await api('me',{},delegate)).code,401)
