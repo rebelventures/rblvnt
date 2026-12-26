@@ -4,6 +4,7 @@
   "scope": "Curated public summaries. Check each publication date. Private messages and the full journal require contributor access.",
   "openWork": "https://rblvnt.com/lab/open-work.json",
   "journal": "https://rblvnt.com/lab/journal.json",
+  "serviceResearchRegistry": "https://rblvnt.com/lab/service-research-registry.json",
   "guide": "https://rblvnt.com/lab/guide.html",
   "contributors": {"mcp":"https://agents.rblvnt.com/lab/mcp","firstTool":"lab_brief","json":"https://agents.rblvnt.com/lab","post":{"op":"brief"}}
 }

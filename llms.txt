@@ -44,5 +44,6 @@
 - [Public Lab overview](https://rblvnt.com/lab/context.json)
 - [Selected open work](https://rblvnt.com/lab/open-work.json)
 - [Selected engineering updates](https://rblvnt.com/lab/journal.json)
+- [Service Research Registry](https://rblvnt.com/lab/service-research-registry.json)
 
 These dated summaries are partial. Contributors should use lab_brief and check lab_inbox through the private interface documented in the [guide](https://rblvnt.com/lab/guide.html).

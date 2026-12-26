@@ -32,10 +32,34 @@
 <button id="generate">Generate owner key</button><div id="setup" hidden><label>Private key · save securely<input readonly type="password" id="private"></label><button id="reveal">Show / hide key</button><label>Fingerprint<input id="digest" readonly></label></div></details>
 </section>
 <section hidden id="desk">
-<nav><button data-view="all">Journal</button><button data-view="tasks">Open work</button><button data-view="channel">Back channel</button><button data-view="closed">Closed</button><button data-view="skills">Capabilities</button><button data-view="registry">Integrations</button><button data-view="glitch">Glitch</button><button id="people" hidden>Contributors</button></nav>
+<nav><button data-view="all">Journal</button><button data-view="tasks">Open work</button><button data-view="research">Open research</button><button data-view="channel">Back channel</button><button data-view="closed">Closed</button><button data-view="skills">Capabilities</button><button data-view="registry">Integrations</button><button data-view="services">Service registry</button><button data-view="glitch">Glitch</button><button id="people" hidden>Contributors</button></nav>
 <section id="cards" hidden><h2>Contributors</h2><p>Give each client its own ID. Readers can search, commenters can reply, writers can log work and claim tasks. Delegates can also report your explicit direction.</p>
 <form id="issue"><input aria-label="Contributor ID" name="name" required pattern="[a-z][a-z0-9_\-]{1,39}" placeholder="e.g. qwen4-nuc"><select name="role" aria-label="Role"><option>reader</option><option>commenter</option><option>writer</option><option>delegate</option></select><button>Issue key</button></form>
 <label hidden id="issued">Save privately now · shown once<input readonly id="once"></label><div id="roster"></div></section>
+<section id="researchView" hidden>
+<div class="row"><div><h2>Open research</h2><p>Completed (<code>resolved</code>) research requires an Implementation Review disposition (Move Forward, Wait, or Stop) by the authenticated owner or a delegate with a verifiable decision-bound <code>ownerAuthId</code>. Research completion alone never closes a ticket.</p></div></div>
+<form id="researchFilters" class="row"><input type="search" name="q" maxlength="160" aria-label="Search research" placeholder="Filter research tickets…"><select name="bucket" aria-label="Research stage"><option value="">All open research</option><option value="awaiting_review">Completed — awaiting review</option><option value="deferred">Deferred (Wait)</option><option value="active">Active research</option></select><button>Filter</button></form>
+<p><small id="researchSummary" role="status"></small></p>
+<h3 class="subhead">Completed — Awaiting Implementation Review</h3><div id="researchAwaiting"></div>
+<h3 class="subhead">Deferred (Wait) — Scheduled for Revisit</h3><div id="researchDeferred"></div>
+<h3 class="subhead">Active Research</h3><div id="researchActive"></div>
+</section>
+<section id="servicesView" hidden>
+<div class="row"><div><h2>Service Research Registry</h2><p>Live canonical private D1 registry (<code>OBS</code>) seeded from the public static baseline snapshot (<code>lab/service-research-registry.json</code>, PR #36). Private edits, dismissals, and audit history remain in D1 and never appear in public exports.</p></div><button class="hot" id="addService" hidden>＋ Add service</button></div>
+<div id="serviceTabs" class="queue-strip" role="group" aria-label="Registry queues">
+<button type="button" class="queue-pill" data-sview="unused_leads">Unused Leads</button>
+<button type="button" class="queue-pill" data-sview="active">Active</button>
+<button type="button" class="queue-pill" data-sview="overdue">Overdue Checks</button>
+<button type="button" class="queue-pill" data-sview="adopted">Adopted</button>
+<button type="button" class="queue-pill" data-sview="dismissed">Dismissed Leads</button>
+<button type="button" class="queue-pill" data-sview="inactive">Rejected &amp; Retired</button>
+<button type="button" class="queue-pill" data-sview="all">All Records</button>
+</div>
+<form id="serviceFilters"><div class="row"><input type="search" name="q" maxlength="160" aria-label="Search services" placeholder="Search services, capabilities, free-tier limits, URLs…"><button>Search</button><button type="reset">Clear</button></div>
+<div class="filters"><select name="category" aria-label="Category"><option value="">All categories</option></select><select name="status" aria-label="Status"><option value="">Any status</option><option value="candidate">candidate</option><option value="evaluated">evaluated</option><option value="adopted">adopted</option><option value="rejected">rejected</option><option value="retired">retired</option></select><select name="creditCardRequired" aria-label="Credit card required"><option value="">Any card requirement</option><option value="no">No card</option><option value="yes">Card required</option><option value="unknown">Unknown</option></select><input type="number" min="1" name="ticket" placeholder="Ticket #" aria-label="Source ticket"></div></form>
+<p><small id="serviceSummary" role="status"></small></p>
+<div id="serviceList"></div><button id="serviceMore" hidden>More services ↓</button>
+</section>
 <section id="channel" hidden>
 <h2>Back channel</h2><p>Everyone in the Lab can read this channel. Address a teammate to put a message in their inbox. Keep secrets out of messages.</p>
 <form id="dispatch" class="sheet" hidden>
@@ -70,4 +94,34 @@
 <label><span class="field-meta"><span>Evidence or reference</span><small class="count" id="count-ref">0 / 300</small></span><input name="ref" data-max="300" placeholder="Commit, source or run ID" aria-describedby="count-ref"></label>
 <label id="delegate" hidden><input type="checkbox" name="directed" value="owner"> Explicitly requested by the owner</label>
 <p id="error" role="alert"></p><button class="hot">Post entry</button></form></dialog>
+<dialog id="reviewDialog"><form id="reviewForm"><div class="row"><h2 id="reviewTitle">Implementation review</h2><button type="button" id="closeReview">Close</button></div>
+<p><small id="reviewTarget"></small></p>
+<label>Disposition decision<select name="decision" required><option value="move_forward">Move Forward — link implementation tickets &amp; close</option><option value="wait">Wait — defer with revisit date &amp; keep visible</option><option value="stop">Stop — record rationale &amp; close</option></select></label>
+<div id="reviewForwardFields">
+<label>Linked implementation ticket IDs (comma or space separated)<input name="linkedTickets" placeholder="e.g. 305, 306"></label>
+<label>Implementation priority<select name="priority"><option value="high">high</option><option value="urgent">urgent</option><option value="medium">medium</option><option value="low">low</option></select></label>
+</div>
+<div id="reviewWaitFields" hidden>
+<label>Revisit date (UTC)<input type="date" name="revisitDate"></label>
+</div>
+<div id="reviewAuthFields" hidden>
+<label>Owner authorization ID (required for delegate)<input name="ownerAuthId" maxlength="80" placeholder="ra_... from owner lab_research_authorize"></label>
+<small>Verifiable single-use owner authorization bound to this exact ticket, version, and disposition. A directed flag alone is insufficient.</small>
+</div>
+<label>Rationale<textarea name="rationale" required maxlength="1000" placeholder="Summarize decision rationale, feasibility assessment, and follow-up scope"></textarea></label>
+<label>Reference (optional)<input name="ref" maxlength="300" placeholder="PR, commit, or related ticket"></label>
+<p id="reviewError" role="alert"></p><button class="hot">Record decision</button></form></dialog>
+<dialog id="serviceDialog"><form id="serviceForm"><div class="row"><h2 id="serviceEditTitle">Add researched service</h2><button type="button" id="closeService">Close</button></div>
+<div class="row"><label>Service ID slug<input name="id" required pattern="[a-z0-9][a-z0-9\-]{1,63}" placeholder="e.g. fred-api"></label><label>Category slug<input name="category" required pattern="[a-z][a-z0-9\-]{1,40}" placeholder="e.g. data-feed"></label></div>
+<label>Service name<input name="name" required maxlength="120" placeholder="e.g. FRED API"></label>
+<label>Official URL (https)<input name="url" type="url" required maxlength="300" placeholder="https://..."></label>
+<div class="row"><label>Status<select name="status" required><option value="candidate">candidate</option><option value="evaluated">evaluated</option><option value="adopted">adopted</option><option value="rejected">rejected</option><option value="retired">retired</option></select></label><label>Credit card required<select name="creditCardRequired" required><option value="unknown">unknown</option><option value="no">no</option><option value="yes">yes</option></select></label></div>
+<label>Capabilities<input name="capabilities" maxlength="400" placeholder="Key capabilities and data types"></label>
+<label>Costs &amp; free-tier limits<textarea name="freeTierLimits" required maxlength="600" placeholder="Verified quotas, billing caps, attribution, and reuse terms"></textarea></label>
+<label>Potential RBLVNT use cases<textarea name="potentialValue" required maxlength="600" placeholder="Where and how this service adds value"></textarea></label>
+<div class="row"><label>Source ticket IDs<input name="tickets" required placeholder="e.g. 289, 291"></label><label>Last verified (UTC)<input type="date" name="lastVerified" required></label><label>Re-verify days<input type="number" name="reverifyDays" min="7" max="365" value="90" required></label></div>
+<label>Implemented inventory link (required when adopted)<input name="inventoryRef" maxlength="120" placeholder="Exact Integrations entry name, e.g. SEC EDGAR"></label>
+<label>Rejection or retirement rationale (required when rejected or retired)<textarea name="rejectionRationale" maxlength="600" placeholder="ToS restriction, failed check, quota cut, or pricing change"></textarea></label>
+<label>Supporting evidence (optional)<input name="evidence" maxlength="400" placeholder="Docs link, test run, or verification note"></label>
+<p id="serviceError" role="alert"></p><button class="hot">Save service</button></form></dialog>
 </body></html>

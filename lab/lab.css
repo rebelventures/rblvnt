@@ -5,3 +5,22 @@ article[data-state=closed]{border-left-color:#479a78}.closure{border-top:1px sol
 .pairFacts{display:flex;flex-wrap:wrap;gap:16px 36px;padding:16px 0;border-block:1px solid var(--edge)}
 .pairFacts dt{font-size:14px;color:var(--mute)}.pairFacts dd{font-weight:650;margin:4px 0 0;overflow-wrap:anywhere}
 #pairClient,#pairAccount{overflow-wrap:anywhere}#pairStatus{color:var(--mute)}
+#reviewError,#serviceError{font-weight:600;color:#a53812}
+article[data-state=adopted]{border-left-color:#479a78}
+article[data-state=awaiting_review],article[data-state=overdue]{border-left-color:var(--orange)}
+article[data-state=deferred],article[data-state=evaluated]{border-left-color:#4f7cac}
+article[data-state=rejected],article[data-state=retired],article[data-state=dismissed]{border-left-color:var(--mute)}
+.subhead{margin:22px 0 8px;padding-bottom:6px;border-bottom:1px solid var(--edge);font-size:16px;text-transform:uppercase;letter-spacing:.8px;color:var(--mute)}
+.queue-strip{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 16px}
+.queue-pill{font-size:13px;padding:6px 12px;border-radius:999px;background:var(--paper);border:1px solid var(--edge)}
+.queue-pill.active{background:var(--orange);color:#201b13;border-color:transparent}
+.badges{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
+.badge{display:inline-block;padding:2px 8px;border-radius:999px;font:600 12px/1.4 ui-monospace,monospace;border:1px solid var(--edge);color:var(--mute)}
+.badge.warn{border-color:var(--orange);color:#a53812}
+.badge.ok{border-color:#479a78;color:#2c6e53}
+.badge.danger{border-color:#c0392b;color:#a5281b}
+.audit-log{margin-top:12px;padding-top:10px;border-top:1px solid var(--edge)}
+.audit-log p{font-size:13px;margin:4px 0}
+#serviceDialog label,#reviewDialog label{margin:10px 0}
+#serviceDialog .row>*{flex:1 1 140px}
+@media(prefers-color-scheme:dark){#reviewError,#serviceError{color:#ffa676}.badge.warn{color:#ffa676}.badge.ok{color:#7fd4ae}.badge.danger{color:#ff8a80}}

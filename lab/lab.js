@@ -28,18 +28,23 @@ function checkLimits(data){
  }
  return problems
 }
-let token='',me,writer,before,criteria={},parent,requestId,serial=0
-function show(id,yes=true){$(id).hidden=!yes}
+let token='',me,writer,reviewer,before,criteria={},parent,requestId,serial=0
+function show(id,yes=true){const n=$(id);if(n)n.hidden=!yes}
 function el(tag,text){const node=document.createElement(tag);node.textContent=text;return node}
-function action(target,label,fn){const b=el('button',label);b.onclick=fn;target.append(b)}
+function badge(target,text,tone=''){const b=el('span',text);b.className=tone?'badge '+tone:'badge';target.append(b)}
+function action(target,label,fn){const b=el('button',label);b.type='button';b.onclick=fn;target.append(b)}
+function bind(id,prop,fn){const n=$(id);if(n)n[prop]=fn}
+function parseIdList(raw){
+ return [...new Set(String(raw||'').split(/[\s,#]+/).map(s=>Number(s.trim())).filter(n=>Number.isSafeInteger(n)&&n>0))]
+}
 function safe(fn){
  return async event=>{
   event?.preventDefault()
   const button=event?.submitter||event?.currentTarget
   if(button)button.disabled=true
-  const msg=$($('editor').open?'error':'msg')
-  msg.textContent=''
-  try{await fn(event)}catch(e){msg.textContent=e.message}finally{if(button)button.disabled=false}
+  const msg=$($('editor')?.open?'error':$('reviewDialog')?.open?'reviewError':$('serviceDialog')?.open?'serviceError':'msg')
+  if(msg)msg.textContent=''
+  try{await fn(event)}catch(e){if(msg)msg.textContent=e.message}finally{if(button)button.disabled=false}
  }
 }
 async function call(op,args={}){
@@ -62,10 +67,11 @@ async function login(resume){
  token=resume?'':$('key').value.trim()
  me=await call('me',{remember:!resume&&$('remember').checked})
  writer=['owner','writer','delegate'].includes(me.role)
+ reviewer=['owner','delegate'].includes(me.role)
  $('private').value=$('key').value=''
  $('who').textContent=me.name+' · '+me.role+(me.storageBytes?' · DB '+Math.ceil(me.storageBytes/1000000)+' MB':'')
  show('gate',false);show('desk');show('lock');show('people',me.role==='owner')
- show('delegate',me.role==='delegate');show('new',writer);show('import',writer)
+ show('delegate',me.role==='delegate');show('new',writer);show('import',writer);show('addService',writer)
  for(const k of [...me.types,'status'])filters.elements.kind.add(new Option(k,k))
  if(me)showPairControls()
  await view('all')
@@ -91,7 +97,7 @@ function edit(root=null,initial=''){
  updateAllCounts()
  $('editor').showModal()
 }
-for(const [name,max] of FIELD_LIMITS)form.elements[name].addEventListener('input',()=>updateCount(name,max))
+for(const [name,max] of FIELD_LIMITS)if(typeof form?.elements?.[name]?.addEventListener==='function')form.elements[name].addEventListener('input',()=>updateCount(name,max))
 $('new').onclick=()=>edit()
 $('import').onclick=()=>{if($('old').value.length>2000){$('msg').textContent='Copy up to 2,000 characters at a time from your local note.';return}edit(null,$('old').value)}
 $('close').onclick=()=>$('editor').close()
@@ -109,11 +115,17 @@ form.onsubmit=safe(async()=>{
 function attribution(row){
  return [row.actorRole,row.reportedModel?'Self-reported model · '+row.reportedModel:''].filter(Boolean).map(v=>' · '+v).join('')
 }
+function displayActor(id){return id==='astra-6-3'?'Astra 6.3':id==='owner'?'Sergio':id}
+async function openThread(id){
+ await view('all')
+ filters.reset();criteria={thread:id};$('heading').textContent='History #'+id
+ await load()
+ if(typeof $('heading')?.scrollIntoView==='function')$('heading').scrollIntoView()
+}
 function render(r){
  const card=el('article',''),actions=el('div','')
  card.dataset.state=r.current
- const display=id=>id==='astra-6-3'?'Astra 6.3':id==='owner'?'Sergio':id
- const actor=display(r.actor)
+ const actor=displayActor(r.actor)
  const origin=r.preparedBy?r.preparedBy+' · imported via '+r.actor:
   r.directed?'Sergio-directed (reported) · posted by '+actor:r.actor==='owner'?'Sergio · direct':actor
  card.append(el('small','#'+r.id+'  /  '+r.kind.toUpperCase()+'  ·  '+origin+attribution(r)+'  ·  '+new Date(r.ts).toLocaleString()),
@@ -122,10 +134,10 @@ function render(r){
  if(r.closedAt){
   const closure=el('div','')
   closure.className='closure'
-  closure.append(el('small','Closed by '+display(r.closedBy)+' · '+new Date(r.closedAt).toLocaleString()),el('p',r.closeReason))
+  closure.append(el('small','Closed by '+displayActor(r.closedBy)+' · '+new Date(r.closedAt).toLocaleString()),el('p',r.closeReason))
   card.append(closure)
  }
- card.append(el('small',[r.kind==='status'?r.state+' → current: '+r.current:r.current,r.holder&&display(r.holder),r.tags,r.ref].filter(Boolean).join('  /  ')))
+ card.append(el('small',[r.kind==='status'?r.state+' → current: '+r.current:r.current,r.holder&&displayActor(r.holder),r.tags,r.ref].filter(Boolean).join('  /  ')))
  actions.className='actions'
  action(actions,'History #'+(r.parent||r.id),safe(async()=>{
    filters.reset();criteria={thread:r.parent||r.id};$('heading').textContent='History #'+criteria.thread;await load()
@@ -140,8 +152,12 @@ function render(r){
  }))
  if(!r.parent&&writer&&(!r.holder||r.holder===me.name||me.role==='owner')){
    if(r.current==='open')transition('Claim','claimed')
-   if(['claimed','open'].includes(r.current))transition('Resolve','resolved')
-   if(['open','claimed','resolved'].includes(r.current))transition('Close','closed')
+   if(['claimed','open'].includes(r.current))transition(r.kind==='research'?'Mark research complete':'Resolve','resolved')
+   if(r.kind==='research'){
+     if(reviewer&&r.current==='resolved')action(actions,'Implementation review',()=>openReview(r,'journal'))
+   }else{
+     if(['open','claimed','resolved'].includes(r.current))transition('Close','closed')
+   }
    if(r.current!=='open')transition(r.holder?'Release':['closed','resolved','archived'].includes(r.current)?'Reopen':'Open','open')
    if(!['archived','closed'].includes(r.current))transition('Archive','archived')
  }
@@ -158,12 +174,19 @@ async function load(older=false){
  show('more',!!before)
 }
 async function view(mode){
- show('cards',mode==='cards');show('channel',mode==='channel');show('journal',mode!=='channel'&&mode!=='cards'&&mode!=='skills');show('skills',mode==='skills')
- $('once').value='';show('issued',false)
+ show('cards',mode==='cards')
+ show('channel',mode==='channel')
+ show('skills',mode==='skills')
+ show('researchView',mode==='research')
+ show('servicesView',mode==='services')
+ show('journal',!['channel','cards','skills','research','services'].includes(mode))
+ if($('once'))$('once').value='';show('issued',false)
  for(const button of document.querySelectorAll('nav button'))button.classList.toggle('active',(button.dataset.view||'cards')===mode)
  if(mode==='channel')return enterChannel()
  if(mode==='cards')return roster()
  if(mode==='skills')return discover()
+ if(mode==='research')return loadResearch()
+ if(mode==='services')return loadServices()
  filters.reset()
  if(mode==='registry')filters.elements.kind.value='integration'
  if(mode==='closed')filters.elements.state.value='closed'
@@ -175,7 +198,7 @@ async function view(mode){
 }
 for(const b of document.querySelectorAll('nav button'))b.onclick=safe(()=>view(b.dataset.view||'cards'))
 filters.onsubmit=safe(async()=>{criteria=fields(filters);$('heading').textContent='Search results';await load()})
-filters.querySelector('[type=reset]').onclick=safe(()=>view('all'))
+if(filters?.querySelector)filters.querySelector('[type=reset]').onclick=safe(()=>view('all'))
 $('more').onclick=safe(()=>load(true))
 $('export').onclick=safe(async()=>{
  let cursor,parts=[],total=0
@@ -199,6 +222,323 @@ $('export').onclick=safe(async()=>{
   $('msg').textContent='Exported '+total+' entries'
  }catch(e){await file?.abort();throw e}
 })
+
+// Open Research queue and mandatory Implementation Review (#296).
+let researchRun=0,reviewContext=null,reviewReqId=''
+function syncReviewFields(){
+ const rf=$('reviewForm')
+ if(!rf?.elements?.decision)return
+ const d=rf.elements.decision.value
+ show('reviewForwardFields',d==='move_forward')
+ show('reviewWaitFields',d==='wait')
+ show('reviewAuthFields',me?.role==='delegate')
+}
+function openReview(item,source='research'){
+ const rf=$('reviewForm'),dlg=$('reviewDialog')
+ if(!rf||!dlg||!reviewer||item.current!=='resolved')return
+ reviewContext={item,source}
+ reviewReqId=crypto.randomUUID()
+ rf.reset()
+ $('reviewTitle').textContent='Implementation review · #'+item.id
+ $('reviewTarget').textContent=item.title+' ('+item.current+')'
+ if(item.review?.decision==='wait'){
+   rf.elements.decision.value='wait'
+   if(rf.elements.revisitDate)rf.elements.revisitDate.value=item.review.revisitDate||''
+ }
+ $('reviewError').textContent=''
+ syncReviewFields()
+ dlg.showModal()
+}
+if(typeof $('reviewForm')?.elements?.decision?.addEventListener==='function')$('reviewForm').elements.decision.addEventListener('change',syncReviewFields)
+bind('closeReview','onclick',()=>$('reviewDialog')?.close())
+bind('reviewForm','onsubmit',safe(async()=>{
+ if(!reviewContext)return
+ if(!reviewer||reviewContext.item.current!=='resolved')throw Error('Owner or authorized delegate review on a resolved research ticket is required.')
+ const rf=$('reviewForm'),data=fields(rf)
+ const payload={parent:reviewContext.item.id,decision:data.decision,rationale:data.rationale,latest:reviewContext.item.latest,requestId:reviewReqId}
+ if(data.ref)payload.ref=data.ref
+ if(me.role==='delegate'){
+   const authId=String(data.ownerAuthId||'').trim()
+   if(!authId)throw Error('Delegates must enter a verifiable ownerAuthId from owner lab_research_authorize (a directed flag alone is insufficient).')
+   payload.ownerAuthId=authId
+ }
+ if(data.decision==='move_forward'){
+   const ids=parseIdList(data.linkedTickets)
+   if(!ids.length)throw Error('Enter at least one linked implementation ticket ID.')
+   payload.linkedTickets=ids
+   payload.priority=data.priority
+ }
+ if(data.decision==='wait'){
+   if(!data.revisitDate)throw Error('Choose a revisit date for Wait decisions.')
+   payload.revisitDate=data.revisitDate
+ }
+ const res=await call('research_review',payload)
+ $('reviewDialog').close()
+ $('msg').textContent='Recorded '+res.decision.replace('_',' ')+' review for #'+res.parent
+ if(reviewContext.source==='research')await loadResearch()
+ else await load()
+}))
+function renderResearchCard(target,item){
+ const card=el('article',''),tags=el('div',''),actions=el('div','')
+ tags.className='badges';actions.className='actions'
+ card.dataset.state=item.bucket
+ card.append(el('small','#'+item.id+'  /  RESEARCH  ·  '+displayActor(item.actor)+attribution(item)+'  ·  '+new Date(item.ts).toLocaleString()),el('h3',item.title))
+ if(item.bucket==='awaiting_review')badge(tags,'AWAITING REVIEW','warn')
+ else if(item.bucket==='deferred'){
+   badge(tags,'WAIT · REVISIT '+(item.review?.revisitDate||'TBD'),item.review?.overdue?'danger':'ok')
+   if(item.review?.overdue)badge(tags,'OVERDUE REVISIT','danger')
+ }else badge(tags,item.current==='claimed'?'ACTIVE · CLAIMED BY '+displayActor(item.holder):'ACTIVE')
+ card.append(tags,el('p',item.note))
+ if(item.why)card.append(el('p','Why · '+item.why))
+ if(item.review){
+   const box=el('div','')
+   box.className='closure'
+   box.append(el('small','Last review ('+item.review.decision.toUpperCase()+') by '+displayActor(item.review.reviewer)+(item.review.ownerAuthId?' · auth '+item.review.ownerAuthId:'')+' · '+new Date(item.review.reviewedAt).toLocaleString()),el('p',item.review.rationale))
+   card.append(box)
+ }
+ card.append(el('small',[item.tags,item.ref].filter(Boolean).join('  /  ')))
+ action(actions,'History #'+item.id,safe(()=>openThread(item.id)))
+ if(me.role!=='reader')action(actions,'Reply',()=>edit(item))
+ if(writer&&(!item.holder||item.holder===me.name||me.role==='owner')){
+   if(item.bucket==='active'){
+     if(item.current==='open')action(actions,'Claim',safe(async()=>{
+       const note=prompt('Claim research #'+item.id+' · brief reason');if(!note?.trim())return
+       await call('status',{parent:item.id,state:'claimed',note,latest:item.latest});await loadResearch()
+     }))
+     action(actions,'Mark research complete',safe(async()=>{
+       const note=prompt('Mark research #'+item.id+' complete (moves to Implementation Review) · brief summary');if(!note?.trim())return
+       await call('status',{parent:item.id,state:'resolved',note,latest:item.latest});await loadResearch()
+     }))
+   }
+   if(reviewer&&item.current==='resolved')action(actions,'Review decision',()=>openReview(item,'research'))
+   if(item.current==='resolved')action(actions,'Reopen to active',safe(async()=>{
+     const note=prompt('Reopen research #'+item.id+' · brief reason');if(!note?.trim())return
+     await call('status',{parent:item.id,state:'open',note,latest:item.latest});await loadResearch()
+   }))
+ }
+ card.append(actions);target.append(card)
+}
+async function loadResearch(){
+ const run=++researchRun
+ const summary=$('researchSummary')
+ if(summary)summary.textContent='Loading Open Research queue…'
+ const f=$('researchFilters')
+ const q=f?fields(f):{}
+ let data
+ try{data=await call('research_queue',q)}catch(e){
+   if(summary)summary.textContent='Open Research requires the updated Lab Worker ('+e.message+').'
+   return
+ }
+ if(run!==researchRun)return
+ const c=data.counts
+ if(summary)summary.textContent=c.total+' open research · '+c.awaitingReview+' awaiting review · '+c.deferred+' deferred'+(c.overdueRevisit?' ('+c.overdueRevisit+' overdue revisit)':'')+' · '+c.active+' active'
+ const fill=(id,items,empty)=>{
+   const box=$(id);if(!box)return
+   box.replaceChildren()
+   if(!items.length){box.append(el('p',empty));return}
+   for(const it of items)renderResearchCard(box,it)
+ }
+ fill('researchAwaiting',data.awaitingReview,'No completed research waiting for review.')
+ fill('researchDeferred',data.deferred,'No deferred research with revisit dates.')
+ fill('researchActive',data.active,'No active research tickets match this filter.')
+}
+bind('researchFilters','onsubmit',safe(()=>loadResearch()))
+
+// Service Research Registry (#241/#297/#298/#300) and Unused Leads queue (#299).
+let serviceView='unused_leads',serviceNext=null,serviceRun=0,serviceReqId='',serviceEditMode=false
+function updateServiceTabPills(counts={}){
+ const labels={
+   unused_leads:'Unused Leads',active:'Active',overdue:'Overdue Checks',
+   adopted:'Adopted',dismissed:'Dismissed Leads',inactive:'Rejected & Retired',all:'All Records'
+ }
+ const map={
+   unused_leads:counts.unusedLeads,active:(counts.unusedLeads??0)+(counts.adopted??0),
+   overdue:counts.overdue,adopted:counts.adopted,dismissed:counts.dismissed,inactive:counts.inactive,all:counts.all
+ }
+ for(const btn of document.querySelectorAll('#serviceTabs button')){
+   const v=btn.dataset.sview
+   btn.classList.toggle('active',v===serviceView)
+   if(labels[v])btn.textContent=Number.isInteger(map[v])?labels[v]+' ('+map[v]+')':labels[v]
+ }
+}
+function openServiceModal(svc=null,reactivate=false){
+ const sf=$('serviceForm'),dlg=$('serviceDialog')
+ if(!sf||!dlg||!writer)return
+ sf.reset()
+ serviceEditMode=!!svc
+ serviceReqId=crypto.randomUUID()
+ const today=new Date().toISOString().slice(0,10)
+ $('serviceEditTitle').textContent=reactivate?'Reactivate service · '+svc.name:svc?'Edit / Re-verify · '+svc.name:'Add researched service'
+ sf.elements.id.readOnly=!!svc
+ if(svc){
+   sf.elements.id.value=svc.id
+   sf.elements.name.value=svc.name
+   sf.elements.url.value=svc.url
+   sf.elements.category.value=svc.category
+   sf.elements.capabilities.value=svc.capabilities||''
+   sf.elements.freeTierLimits.value=svc.freeTierLimits
+   sf.elements.creditCardRequired.value=svc.creditCardRequired
+   sf.elements.potentialValue.value=svc.potentialValue
+   sf.elements.status.value=reactivate?'evaluated':svc.status
+   sf.elements.tickets.value=(svc.tickets||[]).join(', ')
+   sf.elements.lastVerified.value=reactivate?today:svc.lastVerified
+   sf.elements.reverifyDays.value=String(svc.reverifyDays||90)
+   sf.elements.inventoryRef.value=svc.inventoryRef||''
+   sf.elements.rejectionRationale.value=reactivate?'':(svc.rejectionRationale||'')
+   sf.elements.evidence.value=svc.evidence||''
+ }else{
+   sf.elements.lastVerified.value=today
+   sf.elements.reverifyDays.value='90'
+ }
+ $('serviceError').textContent=''
+ dlg.showModal()
+}
+bind('addService','onclick',()=>openServiceModal(null))
+bind('closeService','onclick',()=>$('serviceDialog')?.close())
+bind('serviceForm','onsubmit',safe(async()=>{
+ const sf=$('serviceForm'),data=fields(sf)
+ const tickets=parseIdList(data.tickets)
+ if(!tickets.length)throw Error('Enter at least one source Lab ticket number.')
+ const payload={
+   id:data.id.trim().toLowerCase(),name:data.name,url:data.url,category:data.category.trim().toLowerCase(),
+   capabilities:data.capabilities||'',freeTierLimits:data.freeTierLimits,creditCardRequired:data.creditCardRequired,
+   potentialValue:data.potentialValue,status:data.status,tickets,lastVerified:data.lastVerified,
+   reverifyDays:Number(data.reverifyDays||90),requestId:serviceReqId
+ }
+ if(data.inventoryRef)payload.inventoryRef=data.inventoryRef
+ else if(serviceEditMode)payload.inventoryRef=null
+ if(data.rejectionRationale)payload.rejectionRationale=data.rejectionRationale
+ else if(serviceEditMode)payload.rejectionRationale=null
+ if(data.evidence)payload.evidence=data.evidence
+ const res=await call('service_upsert',payload)
+ $('serviceDialog').close()
+ $('msg').textContent='Service '+res.action+': '+res.service.name
+ await loadServices()
+}))
+function renderServiceCard(list,s){
+ const card=el('article',''),tags=el('div',''),actions=el('div','')
+ tags.className='badges';actions.className='actions'
+ card.dataset.state=s.dismissed?'dismissed':s.overdue?'overdue':s.status
+ card.append(el('small',s.id+'  /  '+s.category.toUpperCase()+'  ·  Verified '+s.lastVerified+' (re-verify by '+s.reverifyBy+')'))
+ const title=el('h3',s.name)
+ card.append(title)
+ if(/^https:\/\//i.test(s.url)){
+   const p=el('p',''),a=el('a',s.url)
+   a.href=s.url;a.target='_blank';a.rel='noopener noreferrer'
+   p.append(a);card.append(p)
+ }
+ badge(tags,s.status.toUpperCase(),s.status==='adopted'?'ok':['rejected','retired'].includes(s.status)?'':'warn')
+ badge(tags,'CARD: '+s.creditCardRequired.toUpperCase(),s.creditCardRequired==='no'?'ok':s.creditCardRequired==='yes'?'warn':'')
+ if(s.overdue)badge(tags,'OVERDUE RE-VERIFY ('+s.ageDays+'d)','danger')
+ if(s.deteriorationFlag)badge(tags,'DETERIORATED · NEEDS REVIEW','danger')
+ if(s.dismissed)badge(tags,'DISMISSED FROM UNUSED LEADS','warn')
+ card.append(tags)
+ if(s.capabilities)card.append(el('p','Capabilities · '+s.capabilities))
+ card.append(el('p','Free tier & limits · '+s.freeTierLimits))
+ card.append(el('p','Potential use cases · '+s.potentialValue))
+ if(s.rejectionRationale){
+   const box=el('div','');box.className='closure'
+   box.append(el('small',s.status==='retired'?'Retirement rationale':'Rejection rationale'),el('p',s.rejectionRationale))
+   card.append(box)
+ }
+ if(s.deteriorationFlag&&s.deteriorationNote){
+   const box=el('div','');box.className='closure'
+   box.append(el('small','Adopted service deterioration · flagged by '+displayActor(s.deteriorationBy)),el('p',s.deteriorationNote))
+   card.append(box)
+ }
+ if(s.dismissed){
+   const box=el('div','');box.className='closure'
+   box.append(el('small','Dismissed by '+displayActor(s.dismissedBy)+' · '+new Date(s.dismissedAt).toLocaleString()),el('p',s.dismissReason||'No reason recorded.'))
+   card.append(box)
+ }
+ const meta=[s.inventoryRef?'Inventory · '+s.inventoryRef:'',s.evidence?'Evidence · '+s.evidence:'','Updated by '+displayActor(s.updatedBy)+(s.reportedModel?' ('+s.reportedModel+')':'')+' · '+new Date(s.updatedAt).toLocaleString()].filter(Boolean)
+ card.append(el('small',meta.join('  /  ')))
+ for(const tid of s.tickets||[])action(actions,'Ticket #'+tid,safe(()=>openThread(tid)))
+ if(s.inventoryRef)action(actions,'Integrations: '+s.inventoryRef,safe(async()=>{
+   await view('registry')
+   filters.elements.q.value=s.inventoryRef
+   criteria=fields(filters);$('heading').textContent='Integration · '+s.inventoryRef;await load()
+ }))
+ action(actions,'Audit history',safe(async()=>{
+   const existingLog=card.querySelector?.('.audit-log')
+   if(existingLog){existingLog.remove();return}
+   const detail=await call('service_search',{id:s.id})
+   const box=el('div','');box.className='audit-log'
+   box.append(el('small','Audit trail ('+(detail.audit?.length||0)+' events)'))
+   for(const a of detail.audit||[])box.append(el('p',new Date(a.ts).toLocaleString()+' · '+displayActor(a.actor)+' · '+a.action+' — '+a.summary))
+   card.append(box)
+ }))
+ if(writer){
+   action(actions,'Edit / Re-verify',()=>openServiceModal(s,false))
+   if(!s.dismissed&&s.status!=='adopted')action(actions,'Dismiss',safe(async()=>{
+     const reason=prompt('Dismiss '+s.name+' from Unused Leads queue (optional reason; registry record is preserved):')
+     if(reason===null)return
+     await call('service_dismiss',{id:s.id,action:'dismiss',reason:reason.trim()||undefined,requestId:crypto.randomUUID()})
+     $('msg').textContent='Dismissed '+s.name+' from Unused Leads.'
+     await loadServices()
+   }))
+   if(s.dismissed)action(actions,'Restore lead',safe(async()=>{
+     const reason=prompt('Restore '+s.name+' to Unused Leads queue (optional reason):')
+     if(reason===null)return
+     await call('service_dismiss',{id:s.id,action:'restore',reason:reason.trim()||undefined,requestId:crypto.randomUUID()})
+     $('msg').textContent='Restored '+s.name+' to Unused Leads.'
+     await loadServices()
+   }))
+   if(!['rejected','retired','adopted'].includes(s.status))action(actions,'Retire',safe(async()=>{
+     const reason=prompt('Retire '+s.name+' (requires reason >= 10 chars; preserved in registry history):')
+     if(!reason?.trim())return
+     await call('service_upsert',{id:s.id,status:'retired',rejectionRationale:reason.trim(),requestId:crypto.randomUUID()})
+     $('msg').textContent='Retired '+s.name+'.'
+     await loadServices()
+   }))
+   if(['rejected','retired'].includes(s.status))action(actions,'Reactivate',()=>openServiceModal(s,true))
+   if(s.status==='adopted')action(actions,s.deteriorationFlag?'Clear deterioration':'Flag deterioration',safe(async()=>{
+     if(s.deteriorationFlag){
+       if(!confirm('Clear deterioration flag on '+s.name+'?'))return
+       await call('service_upsert',{id:s.id,deteriorationFlag:false,requestId:crypto.randomUUID()})
+     }else{
+       const note=prompt('Flag '+s.name+' for Implementation Review (describe pricing, quota, ToS, or reliability deterioration >= 10 chars):')
+       if(!note?.trim())return
+       await call('service_upsert',{id:s.id,deteriorationFlag:true,deteriorationNote:note.trim(),requestId:crypto.randomUUID()})
+     }
+     await loadServices()
+   }))
+ }
+ card.append(actions);list.append(card)
+}
+async function loadServices(more=false){
+ const run=++serviceRun
+ const summary=$('serviceSummary'),sf=$('serviceFilters')
+ if(!more&&summary)summary.textContent='Loading Service Research Registry…'
+ const raw=sf?fields(sf):{}
+ const query={view:serviceView,...raw}
+ if(query.ticket)query.ticket=Number(query.ticket)
+ if(more&&serviceNext!=null)query.offset=serviceNext
+ let data
+ try{data=await call('service_search',query)}catch(e){
+   if(summary)summary.textContent='Service Registry requires the updated Lab Worker ('+e.message+').'
+   return
+ }
+ if(run!==serviceRun)return
+ serviceNext=data.next
+ updateServiceTabPills(data.counts)
+ const catSel=sf?.elements?.category
+ if(catSel&&data.categories&&catSel.options?.length<=1){
+   for(const cat of data.categories)catSel.add(new Option(cat,cat))
+ }
+ if(summary)summary.textContent=data.total+' matching services · '+data.counts.unusedLeads+' unused leads · '+data.counts.overdue+' overdue · '+data.counts.adopted+' adopted'+(data.counts.deteriorated?' ('+data.counts.deteriorated+' deteriorated)':'')+' · '+data.counts.dismissed+' dismissed · '+data.counts.inactive+' rejected/retired'
+ const list=$('serviceList')
+ if(!list)return
+ if(!more)list.replaceChildren()
+ for(const s of data.items)renderServiceCard(list,s)
+ if(!list.children.length)list.append(el('p','No services match this view.'))
+ show('serviceMore',data.next!==null)
+}
+for(const btn of document.querySelectorAll('#serviceTabs button'))btn.onclick=safe(async()=>{serviceView=btn.dataset.sview;await loadServices()})
+bind('serviceFilters','onsubmit',safe(()=>loadServices()))
+if($('serviceFilters')?.querySelector)$('serviceFilters').querySelector('[type=reset]').onclick=safe(async()=>{serviceView='unused_leads';$('serviceFilters').reset();await loadServices()})
+bind('serviceMore','onclick',safe(()=>loadServices(true)))
+
 async function roster(){
  const rows=await call('cards')
  $('roster').replaceChildren()
