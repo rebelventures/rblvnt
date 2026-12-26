@@ -90,6 +90,17 @@
 </ul>
 </article>
 
+<article>
+<small>RELEASE AUTONOMY &amp; GUARDRAILS (#311)</small>
+<h2>Authorized release execution &amp; separation of duties</h2>
+<p>Release automation (<code>scripts/release-dispatcher.mjs</code>, runbook <code>scripts/release-autonomy.md</code>) is <strong>disabled by default</strong> and requires a shared durable state store when enabled, until independent Sirena review and Owner activation. No self-approval, safeguard bypass, or unauthorized production change is permitted.</p>
+<ul>
+<li><strong>Steve</strong> owns implementation, testing, and revocable release execution requests; never approves own PRs and never holds billing, DNS, workflow, ruleset, or admin authority.</li>
+<li><strong>Sirena</strong> owns independent PR review, exact-head approval, and single-use expiring release authorizations bound to exact repo, PR, head SHA, base branch, base SHA, tested integration SHA, target, artifact digest, ordered plan, and rollback plan.</li>
+<li><strong>Mandatory gates:</strong> shared durable state, fenced lock leases, non-draft mergeable PR, green trusted CI (<code>main-tests</code> / <code>worker-tests</code>) on the pinned integration, enforced <code>#129</code> zero-bypass protections, <code>#221</code> fail-closed <code>$0</code> billing guard, Worker-first deployment ordering, smoke tests with preauthorized rollback, and Lab Notes audit logging.</li>
+</ul>
+</article>
+
 <footer><a href="/lab/">← Back to Lab Notes</a> · <a href="LAB.md">Full Markdown (LAB.md)</a> · <a href="https://github.com/rebelventures/rblvnt/blob/main/LAB.md" target="_blank" rel="noopener">GitHub source ↗</a></footer>
 </main>
 </body></html>

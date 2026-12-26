@@ -124,3 +124,11 @@ Write a short public summary without private history, internal messages or
 credentials. Set `asOf` to the UTC review date, run
 `node --test scripts/open-work.test.mjs` and log the review privately.
 This file is a dated selection. Use the authenticated journal for live status.
+
+## Release autonomy & guardrails (#311)
+
+Release execution follows strict separation of duties documented in `scripts/release-autonomy.md` (disabled by default until Sirena review and Owner activation):
+
+- **Steve** owns implementation, testing, and revocable release execution requests via the protected trusted dispatcher (`scripts/release-dispatcher.mjs`); never self-approves, never bypasses `#129` branch protections, and never holds billing, DNS, workflow, ruleset, or broad admin access.
+- **Sirena** owns independent PR review, exact-head approval, and durable single-use expiring release authorizations bound to exact repo, PR, `headSha`, `baseBranch`, `baseSha`, `integrationSha`, target/environment, artifact digest, ordered plan, and preauthorized rollback plan.
+- **Mandatory gates**: shared durable state in enabled mode, active lock lease renewal and fail-closed lease expiry handling, non-draft mergeable PR, green trusted CI (`main-tests` / `worker-tests`) pinned to exact `headSha`/`baseSha`/`integrationSha`, zero `CHANGES_REQUESTED`, enforced `#129` zero-bypass protections, `#221` fail-closed `$0` billing guard, Worker-first deployment ordering, verified actual deployment/merge receipts, smoke tests with preauthorized rollback, and Lab Notes audit logging.
