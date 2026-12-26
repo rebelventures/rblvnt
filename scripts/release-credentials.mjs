@@ -3,6 +3,8 @@ import { createSign } from 'node:crypto'
 export const ALLOWED_RELEASE_REPO = 'rebelventures/rblvnt'
 export const ALLOWED_WORKER_NAME = 'rblvnt-agents'
 export const MAX_GITHUB_APP_JWT_SECONDS = 60
+export const MAX_GITHUB_INSTALL_TOKEN_TTL_MS = 65 * 60 * 1000 // GitHub App installation tokens are strictly 1h (5m clock slack)
+export const MAX_CLOUDFLARE_TOKEN_TTL_DAYS = 90
 
 export const REQUIRED_GH_MERGE_PERMISSIONS = Object.freeze({
   contents: 'write',
@@ -11,30 +13,30 @@ export const REQUIRED_GH_MERGE_PERMISSIONS = Object.freeze({
   metadata: 'read',
 })
 
-export const FORBIDDEN_GH_PERMISSIONS = Object.freeze([
-  'workflows',
-  'administration',
-  'actions',
-  'secrets',
-  'environments',
-  'members',
-  'organization_administration',
-  'organization_secrets',
-  'organization_hooks',
-  'repository_hooks',
+export const REQUIRED_GH_READ_PERMISSIONS = Object.freeze({
+  contents: 'read',
+  pull_requests: 'read',
+  checks: 'read',
+  metadata: 'read',
+})
+
+export const FORBIDDEN_CF_PROBE_PATHS = Object.freeze([
+  Object.freeze({ name: 'billing', path: accountId => `/accounts/${encodeURIComponent(accountId)}/billing/profile` }),
+  Object.freeze({ name: 'dns_zones', path: () => '/zones?per_page=1' }),
+  Object.freeze({ name: 'd1_admin', path: accountId => `/accounts/${encodeURIComponent(accountId)}/d1/database?per_page=1` }),
+  Object.freeze({ name: 'account_tokens', path: accountId => `/accounts/${encodeURIComponent(accountId)}/tokens?per_page=1` }),
 ])
 
-export const FORBIDDEN_CF_SCOPES = Object.freeze([
-  'billing',
-  'dns',
-  'account_settings',
-  'account_admin',
-  'd1_write',
-  'd1_delete',
-  'r2_write',
-  'kv_write',
-  'queues_write',
-  'zone_settings',
+const FORBIDDEN_CF_BINDING_TYPES = Object.freeze([
+  'r2_bucket',
+  'kv_namespace',
+  'queue',
+  'durable_object_namespace',
+  'vectorize',
+  'hyperdrive',
+  'browser',
+  'workflow',
+  'analytics_engine',
 ])
 
 function check(ok, message, code = 'CREDENTIAL_POLICY_VIOLATION') {
@@ -110,9 +112,14 @@ export function redactSecrets(value, secrets = []) {
 
 /**
  * Isolated short-lived credential broker running strictly inside the protected
- * trusted dispatcher. Mints single-repo GitHub App installation tokens with
- * immediate post-operation revocation, and validates scoped Cloudflare
- * Worker-deploy-only tokens before any deployment or rollback call.
+ * trusted runner.
+ *
+ * - GitHub: mints single-repo GitHub App installation tokens with strict exact-key
+ *   permission allowlist, <=65m bounded TTL, and mandatory DELETE revocation.
+ * - Cloudflare: verifies real /user/tokens/verify status + <=90d bounded TTL,
+ *   executes live negative-capability probes confirming HTTP 401/403 on Billing,
+ *   DNS/Zones, D1 Admin, and Account Tokens, and confirms target Worker access
+ *   with zero paid bindings or logpush.
  */
 export class ScopedCredentialBroker {
   constructor({
@@ -157,19 +164,13 @@ export class ScopedCredentialBroker {
     return u.toString()
   }
 
-  /**
-   * Mints a short-lived, single-repository GitHub App installation token strictly
-   * scoped to PR merge / read operations on rebelventures/rblvnt. Rejects any
-   * response granting forbidden scopes or multi-repo access, and returns a
-   * revocable lease handle.
-   */
-  async mintGitHubMergeToken({ repo, scope }) {
-    check(repo === ALLOWED_RELEASE_REPO, `Disallowed repository for merge token: ${String(repo)}`, 'INVALID_REPO')
-    check(scope === 'repo_pr_merge_only', `Disallowed GitHub token scope request: ${String(scope)}`, 'EXCESSIVE_PRIVILEGE')
+  async _mintGitHubToken({ repo, expectedPermissions }) {
+    check(repo === ALLOWED_RELEASE_REPO, `Disallowed repository for GitHub token: ${String(repo)}`, 'INVALID_REPO')
     check(this.githubAppId && this.githubInstallationId && this.githubPrivateKeyPem, 'GitHub App credentials not configured in trusted broker', 'MISSING_CREDENTIAL')
 
     const repoName = repo.split('/')[1]
-    const nowSec = Math.floor(Date.parse(this.now()) / 1000)
+    const nowMs = Date.parse(this.now())
+    const nowSec = Math.floor(nowMs / 1000)
     const jwt = createGitHubAppJwt({
       appId: this.githubAppId,
       privateKeyPem: this.githubPrivateKeyPem,
@@ -184,34 +185,60 @@ export class ScopedCredentialBroker {
       headers: {
         Authorization: `Bearer ${jwt}`,
         Accept: 'application/vnd.github+json',
+        'X-GitHub-Api-Version': '2022-11-28',
         'Content-Type': 'application/json',
         'User-Agent': 'rblvnt-trusted-release-dispatcher/1.0',
       },
       body: JSON.stringify({
         repositories: [repoName],
-        permissions: REQUIRED_GH_MERGE_PERMISSIONS,
+        permissions: expectedPermissions,
       }),
     })
     check(res.ok, `GitHub installation token mint failed with HTTP ${res.status}`, 'CREDENTIAL_MINT_FAILED')
     const data = await res.json()
     check(typeof data?.token === 'string' && data.token.length >= 20, 'GitHub installation token missing from response', 'CREDENTIAL_MINT_FAILED')
     check(typeof data.expires_at === 'string' && Number.isFinite(Date.parse(data.expires_at)), 'GitHub installation token missing expires_at', 'CREDENTIAL_MINT_FAILED')
-    check(Date.parse(data.expires_at) > Date.parse(this.now()), 'Minted GitHub token is already expired', 'CREDENTIAL_EXPIRED')
+    const expiresAtMs = Date.parse(data.expires_at)
+    check(expiresAtMs > nowMs, 'Minted GitHub token is already expired', 'CREDENTIAL_EXPIRED')
+    check(
+      expiresAtMs - nowMs <= MAX_GITHUB_INSTALL_TOKEN_TTL_MS,
+      `Minted GitHub token TTL exceeds short-lived limit (${Math.round((expiresAtMs - nowMs) / 60000)}m > 65m)`,
+      'CREDENTIAL_TTL_EXCEEDED'
+    )
     check(data.repository_selection === 'selected', 'GitHub installation token must be restricted to selected repository only', 'EXCESSIVE_PRIVILEGE')
-    if (Array.isArray(data.repositories)) {
+    check(
+      Array.isArray(data.repositories) &&
+      data.repositories.length === 1 &&
+      data.repositories[0]?.full_name === ALLOWED_RELEASE_REPO,
+      'GitHub installation token must explicitly enumerate single allowed repository rebelventures/rblvnt',
+      'EXCESSIVE_PRIVILEGE'
+    )
+
+    // Strict exact-key permission allowlist (rejects ANY extra permission key, not just a blocklist).
+    const grantedPerms = data.permissions && typeof data.permissions === 'object' && !Array.isArray(data.permissions)
+      ? data.permissions
+      : null
+    check(grantedPerms, 'GitHub installation token response missing permissions object', 'CREDENTIAL_SCOPE_MISMATCH')
+    const expectedKeys = Object.keys(expectedPermissions).sort()
+    const grantedKeys = Object.keys(grantedPerms).sort()
+    for (const k of grantedKeys) {
       check(
-        data.repositories.length === 1 && data.repositories[0]?.full_name === ALLOWED_RELEASE_REPO,
-        'GitHub installation token granted access outside rebelventures/rblvnt',
+        Object.hasOwn(expectedPermissions, k),
+        `GitHub installation token granted unallowlisted extra permission: ${k}`,
         'EXCESSIVE_PRIVILEGE'
       )
     }
-
-    const grantedPerms = data.permissions && typeof data.permissions === 'object' ? data.permissions : {}
-    for (const forbidden of FORBIDDEN_GH_PERMISSIONS) {
-      check(!(forbidden in grantedPerms), `GitHub installation token granted forbidden permission: ${forbidden}`, 'EXCESSIVE_PRIVILEGE')
-    }
-    for (const [k, v] of Object.entries(REQUIRED_GH_MERGE_PERMISSIONS)) {
-      check(grantedPerms[k] === v, `GitHub installation token permission mismatch for ${k}: expected ${v}, got ${String(grantedPerms[k])}`, 'CREDENTIAL_SCOPE_MISMATCH')
+    check(
+      grantedKeys.length === expectedKeys.length,
+      `GitHub installation token permission set mismatch (expected ${expectedKeys.join(',')}, got ${grantedKeys.join(',')})`,
+      'CREDENTIAL_SCOPE_MISMATCH'
+    )
+    for (const [k, v] of Object.entries(expectedPermissions)) {
+      check(
+        grantedPerms[k] === v,
+        `GitHub installation token permission level mismatch for ${k}: expected ${v}, got ${String(grantedPerms[k])}`,
+        'CREDENTIAL_SCOPE_MISMATCH'
+      )
     }
 
     const token = data.token
@@ -228,6 +255,7 @@ export class ScopedCredentialBroker {
         headers: {
           Authorization: `Bearer ${token}`,
           Accept: 'application/vnd.github+json',
+          'X-GitHub-Api-Version': '2022-11-28',
           'User-Agent': 'rblvnt-trusted-release-dispatcher/1.0',
         },
       })
@@ -242,25 +270,41 @@ export class ScopedCredentialBroker {
     }
   }
 
+  async mintGitHubMergeToken({ repo, scope }) {
+    check(scope === 'repo_pr_merge_only', `Disallowed GitHub token scope request: ${String(scope)}`, 'EXCESSIVE_PRIVILEGE')
+    return this._mintGitHubToken({ repo, expectedPermissions: REQUIRED_GH_MERGE_PERMISSIONS })
+  }
+
+  async mintGitHubReadToken({ repo }) {
+    return this._mintGitHubToken({ repo, expectedPermissions: REQUIRED_GH_READ_PERMISSIONS })
+  }
+
   /**
-   * Validates the separately scoped Cloudflare Worker-deploy-only token via
-   * /user/tokens/verify before allowing deploy_worker or rollback_worker.
-   * Rejects inactive, expired, unbounded, or overly-broad tokens.
+   * Verifies the separately scoped Cloudflare Worker-deploy-only token against
+   * real Cloudflare API contracts:
+   * 1. GET /user/tokens/verify -> active status, valid not_before, bounded expires_on (<=90d).
+   * 2. Effective-scope negative probes -> Billing, DNS/Zones, D1 Admin, Account Tokens
+   *    MUST all return HTTP 401/403 (fail closed if ANY returns 200 or non-denied status).
+   * 3. Positive target probe -> GET /accounts/{id}/workers/scripts/rblvnt-agents/settings
+   *    MUST return HTTP 200 with logpush=false and zero forbidden paid binding types.
    */
   async acquireCloudflareDeployToken({ workerName, scope }) {
     check(workerName === ALLOWED_WORKER_NAME, `Disallowed Worker target for Cloudflare credential: ${String(workerName)}`, 'INVALID_TARGET')
     check(scope === 'worker_deploy_only', `Disallowed Cloudflare token scope request: ${String(scope)}`, 'EXCESSIVE_PRIVILEGE')
     check(this.cloudflareApiToken && this.cloudflareAccountId, 'Cloudflare deploy credentials not configured in trusted broker', 'MISSING_CREDENTIAL')
 
+    const authHeaders = {
+      Authorization: `Bearer ${this.cloudflareApiToken}`,
+      Accept: 'application/json',
+    }
+
+    // 1. Real /user/tokens/verify status + bounded TTL verification
     const verifyUrl = this._assertAllowedUrl(`${this.cloudflareApiBase}/user/tokens/verify`)
     const res = await this.fetchImpl(verifyUrl, {
       method: 'GET',
       redirect: 'error',
       signal: AbortSignal.timeout(this.timeoutMs),
-      headers: {
-        Authorization: `Bearer ${this.cloudflareApiToken}`,
-        Accept: 'application/json',
-      },
+      headers: authHeaders,
     })
     check(res.ok, `Cloudflare token verification failed with HTTP ${res.status}`, 'CREDENTIAL_VERIFY_FAILED')
     const body = await res.json()
@@ -268,14 +312,52 @@ export class ScopedCredentialBroker {
 
     const nowMs = Date.parse(this.now())
     if (body.result.not_before) {
-      check(Date.parse(body.result.not_before) <= nowMs, 'Cloudflare deploy token is not yet valid', 'CREDENTIAL_NOT_YET_VALID')
+      const notBeforeMs = Date.parse(body.result.not_before)
+      check(Number.isFinite(notBeforeMs) && notBeforeMs <= nowMs, 'Cloudflare deploy token is not yet valid', 'CREDENTIAL_NOT_YET_VALID')
     }
     check(typeof body.result.expires_on === 'string' && Number.isFinite(Date.parse(body.result.expires_on)), 'Cloudflare deploy token must have an explicit expiration (expires_on)', 'CREDENTIAL_UNBOUNDED')
-    check(Date.parse(body.result.expires_on) > nowMs, 'Cloudflare deploy token has expired', 'CREDENTIAL_EXPIRED')
+    const expiresOnMs = Date.parse(body.result.expires_on)
+    check(expiresOnMs > nowMs, 'Cloudflare deploy token has expired', 'CREDENTIAL_EXPIRED')
+    check(
+      expiresOnMs - nowMs <= MAX_CLOUDFLARE_TOKEN_TTL_DAYS * 86400000,
+      `Cloudflare deploy token TTL exceeds maximum ${MAX_CLOUDFLARE_TOKEN_TTL_DAYS} days`,
+      'CREDENTIAL_TTL_EXCEEDED'
+    )
 
-    const reportedScopes = Array.isArray(body.result.scopes) ? body.result.scopes : []
-    for (const s of reportedScopes) {
-      check(!FORBIDDEN_CF_SCOPES.includes(String(s).toLowerCase()), `Cloudflare token contains forbidden scope: ${s}`, 'EXCESSIVE_PRIVILEGE')
+    // 2. Real effective-scope negative capability probes (real CF /verify omits scopes)
+    const deniedCapabilities = []
+    for (const probe of FORBIDDEN_CF_PROBE_PATHS) {
+      const probeUrl = this._assertAllowedUrl(`${this.cloudflareApiBase}${probe.path(this.cloudflareAccountId)}`)
+      const probeRes = await this.fetchImpl(probeUrl, {
+        method: 'GET',
+        redirect: 'error',
+        signal: AbortSignal.timeout(this.timeoutMs),
+        headers: authHeaders,
+      })
+      check(
+        probeRes.status === 401 || probeRes.status === 403,
+        `Cloudflare deploy token unexpectedly permitted or failed to deny forbidden capability "${probe.name}" (HTTP ${probeRes.status})`,
+        'EXCESSIVE_PRIVILEGE'
+      )
+      deniedCapabilities.push(probe.name)
+    }
+
+    // 3. Positive target-script settings probe confirming least-privilege Worker reachability & $0 settings
+    const settingsUrl = this._assertAllowedUrl(
+      `${this.cloudflareApiBase}/accounts/${encodeURIComponent(this.cloudflareAccountId)}/workers/scripts/${encodeURIComponent(workerName)}/settings`
+    )
+    const settingsRes = await this.fetchImpl(settingsUrl, {
+      method: 'GET',
+      redirect: 'error',
+      signal: AbortSignal.timeout(this.timeoutMs),
+      headers: authHeaders,
+    })
+    check(settingsRes.ok, `Cloudflare deploy token cannot read target Worker settings (HTTP ${settingsRes.status})`, 'CREDENTIAL_SCOPE_MISMATCH')
+    const settingsJson = await settingsRes.json().catch(() => null)
+    check(settingsJson?.success === true && settingsJson?.result, 'Cloudflare target Worker settings payload invalid', 'CREDENTIAL_SCOPE_MISMATCH')
+    check(settingsJson.result.logpush !== true, 'Target Worker has logpush enabled (billing guard violation)', 'BILLING_GUARD_FAILED')
+    for (const b of settingsJson.result.bindings || []) {
+      check(!FORBIDDEN_CF_BINDING_TYPES.includes(b.type), `Target Worker has forbidden paid binding type: ${b.type}`, 'BILLING_GUARD_FAILED')
     }
 
     return {
@@ -283,6 +365,7 @@ export class ScopedCredentialBroker {
       accountId: this.cloudflareAccountId,
       tokenId: body.result.id || 'verified',
       expiresOn: body.result.expires_on,
+      verifiedDeniedCapabilities: deniedCapabilities,
     }
   }
 

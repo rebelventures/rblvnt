@@ -1,11 +1,32 @@
 import http from 'node:http'
+import fs from 'node:fs'
 import path from 'node:path'
-import { ReleaseDispatcher, RELEASE_DISPATCHER_DEFAULT_ENABLED, SqliteReleaseStateStore } from './release-dispatcher.mjs'
+import { createHash, timingSafeEqual } from 'node:crypto'
+import { fileURLToPath } from 'node:url'
+import {
+  ReleaseDispatcher,
+  RELEASE_DISPATCHER_DEFAULT_ENABLED,
+  SqliteReleaseStateStore,
+  computeLockResourceKeys,
+} from './release-dispatcher.mjs'
 import { ReleaseIdentityStore } from './release-identities.mjs'
-import { redactSecrets } from './release-credentials.mjs'
+import { ALLOWED_RELEASE_REPO, ALLOWED_WORKER_NAME, redactSecrets } from './release-credentials.mjs'
 
 export const RELEASE_RUNNER_DEFAULT_ENABLED = RELEASE_DISPATCHER_DEFAULT_ENABLED
 export const MAX_RUNNER_BODY_BYTES = 64 * 1024
+export const TRUSTED_RUNNER_FILES = Object.freeze([
+  'release-dispatcher.mjs',
+  'release-identities.mjs',
+  'release-credentials.mjs',
+  'release-adapters.mjs',
+  'release-runner.mjs',
+  'release-bootstrap-specs.mjs',
+])
+
+const ACTUAL_LOADED_SCRIPTS_DIR = path.dirname(fileURLToPath(import.meta.url))
+const SHA40_RE = /^[0-9a-f]{40}$/
+const SHA64_RE = /^[0-9a-f]{64}$/
+const UNSAFE_NODE_OPTIONS_RE = /(?:^|\s)(?:--import|--loader|--experimental-loader|--require|-r)(?:=|\s|$)/i
 
 function check(ok, message, code = 'RUNNER_POLICY_VIOLATION') {
   if (!ok) {
@@ -15,14 +36,108 @@ function check(ok, message, code = 'RUNNER_POLICY_VIOLATION') {
   }
 }
 
+function safeEqual(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false
+  return timingSafeEqual(Buffer.from(a, 'utf8'), Buffer.from(b, 'utf8'))
+}
+
+function isPathInside(childPath, parentPath) {
+  const rel = path.relative(parentPath, childPath)
+  return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel))
+}
+
+/**
+ * Computes a deterministic SHA-256 manifest over the exact loaded trusted runner
+ * module files on disk, resolving symlinks via realpathSync so symlink escapes
+ * outside codeRoot are detected and rejected.
+ */
+export function computeTrustedCodeManifest(scriptsDir = ACTUAL_LOADED_SCRIPTS_DIR, codeRoot = null) {
+  check(typeof scriptsDir === 'string' && scriptsDir.trim().length > 0, 'scriptsDir required', 'UNTRUSTED_CODE_ROOT')
+  check(fs.existsSync(scriptsDir), `Trusted scriptsDir does not exist: ${scriptsDir}`, 'UNTRUSTED_CODE_ROOT')
+  const realScriptsDir = fs.realpathSync(scriptsDir)
+  const realRoot = codeRoot ? fs.realpathSync(codeRoot) : realScriptsDir
+  check(
+    isPathInside(realScriptsDir, realRoot),
+    `Loaded runner directory (${realScriptsDir}) escapes pinned trusted codeRoot (${realRoot})`,
+    'UNTRUSTED_CODE_ROOT'
+  )
+
+  const files = {}
+  for (const name of TRUSTED_RUNNER_FILES) {
+    const full = path.join(realScriptsDir, name)
+    check(fs.existsSync(full), `Required trusted runner file missing: ${name}`, 'CODE_PIN_MISMATCH')
+    const realFile = fs.realpathSync(full)
+    check(
+      isPathInside(realFile, realRoot),
+      `Symlink escape detected for trusted runner file ${name}`,
+      'UNTRUSTED_CODE_ROOT'
+    )
+    const content = fs.readFileSync(realFile)
+    files[name] = createHash('sha256').update(content).digest('hex')
+  }
+
+  const canonical = JSON.stringify(TRUSTED_RUNNER_FILES.map(f => [f, files[f]]))
+  const manifestSha256 = createHash('sha256').update(canonical, 'utf8').digest('hex')
+  return { realRoot, realScriptsDir, files, manifestSha256 }
+}
+
+/**
+ * Enforces strict targetEnv <-> baseBranch <-> step target/action compatibility
+ * so authorizations and execution requests cannot mix Worker-only, Pages-only,
+ * and full-stack operations or smuggle unauthorized targets.
+ */
+export function validateTargetAndPlanBinding({ repo, baseBranch, targetEnv, orderedPlan = [], rollbackPlan = [] }) {
+  check(repo === ALLOWED_RELEASE_REPO, `Disallowed repository: ${String(repo)}`, 'INVALID_REPO')
+  check(['main', 'rblvnt.agents'].includes(baseBranch), `Disallowed baseBranch: ${String(baseBranch)}`, 'INVALID_BASE')
+  check(['rblvnt-agents', 'rblvnt-pages', 'rblvnt-full'].includes(targetEnv), `Disallowed targetEnv: ${String(targetEnv)}`, 'INVALID_TARGET')
+  check(Array.isArray(orderedPlan) && orderedPlan.length > 0, 'orderedPlan must be non-empty', 'INVALID_PLAN')
+  check(Array.isArray(rollbackPlan) && rollbackPlan.length > 0, 'rollbackPlan must be non-empty', 'INVALID_ROLLBACK')
+
+  for (const step of orderedPlan) {
+    if (step.action === 'deploy_worker') {
+      check(step.target === ALLOWED_WORKER_NAME, `deploy_worker target must be ${ALLOWED_WORKER_NAME}`, 'TARGET_PLAN_MISMATCH')
+      check(targetEnv !== 'rblvnt-pages', 'deploy_worker is prohibited for rblvnt-pages targetEnv', 'TARGET_PLAN_MISMATCH')
+    } else if (step.action === 'verify_pages') {
+      check(step.target === 'rblvnt.com', 'verify_pages target must be rblvnt.com', 'TARGET_PLAN_MISMATCH')
+      check(targetEnv !== 'rblvnt-agents', 'verify_pages is prohibited for rblvnt-agents targetEnv', 'TARGET_PLAN_MISMATCH')
+    } else if (step.action === 'merge_pr') {
+      check(step.target === ALLOWED_RELEASE_REPO, `merge_pr target must be ${ALLOWED_RELEASE_REPO}`, 'TARGET_PLAN_MISMATCH')
+      if (targetEnv === 'rblvnt-agents') {
+        check(baseBranch === 'rblvnt.agents', 'rblvnt-agents PR merges must target rblvnt.agents branch', 'TARGET_PLAN_MISMATCH')
+      } else if (targetEnv === 'rblvnt-pages') {
+        check(baseBranch === 'main', 'rblvnt-pages PR merges must target main branch', 'TARGET_PLAN_MISMATCH')
+      }
+    } else if (step.action === 'smoke_check') {
+      const isWorkerSmoke = step.target === 'https://agents.rblvnt.com/healthz' || step.target === ALLOWED_WORKER_NAME
+      const isPagesSmoke = step.target === 'https://rblvnt.com/' || step.target === 'rblvnt.com'
+      check(isWorkerSmoke || isPagesSmoke, `Disallowed smoke_check target: ${String(step.target)}`, 'TARGET_PLAN_MISMATCH')
+      if (targetEnv === 'rblvnt-agents') check(isWorkerSmoke, 'rblvnt-agents smoke_check must target Worker healthz', 'TARGET_PLAN_MISMATCH')
+      if (targetEnv === 'rblvnt-pages') check(isPagesSmoke, 'rblvnt-pages smoke_check must target rblvnt.com', 'TARGET_PLAN_MISMATCH')
+    }
+  }
+
+  for (const rb of rollbackPlan) {
+    if (rb.action === 'rollback_worker') {
+      check(rb.target === ALLOWED_WORKER_NAME, `rollback_worker target must be ${ALLOWED_WORKER_NAME}`, 'TARGET_PLAN_MISMATCH')
+      check(targetEnv !== 'rblvnt-pages', 'rollback_worker is prohibited for rblvnt-pages targetEnv', 'TARGET_PLAN_MISMATCH')
+    } else if (rb.action === 'revert_pr') {
+      check(rb.target === ALLOWED_RELEASE_REPO, `revert_pr target must be ${ALLOWED_RELEASE_REPO}`, 'TARGET_PLAN_MISMATCH')
+      check(SHA40_RE.test(rb.previousVersionOrSha || ''), 'revert_pr requires exact 40-char previousVersionOrSha', 'INVALID_ROLLBACK')
+    }
+  }
+  return true
+}
+
 /**
  * Verifies the protected trusted runner is executing strictly outside any
- * submitted PR workspace, with explicit activation flags and loopback/private
- * binding safeguards.
+ * submitted PR workspace, with explicit activation flags, no NODE_OPTIONS
+ * loader injection, loopback/private binding safeguards, AND cryptographic
+ * SHA-256 verification of the actual loaded runner module files on disk.
  */
 export function assertTrustedRunnerEnvironment({
   env = {},
   codeRoot = '',
+  loadedScriptsDir = ACTUAL_LOADED_SCRIPTS_DIR,
   bindHost = '127.0.0.1',
 } = {}) {
   check(
@@ -36,34 +151,113 @@ export function assertTrustedRunnerEnvironment({
     'UNTRUSTED_ORIGIN'
   )
   check(
-    typeof codeRoot === 'string' && codeRoot.trim().length > 0,
-    'RELEASE_TRUSTED_CODE_ROOT must identify a pinned trusted deployment path outside submitted PR code.',
-    'UNTRUSTED_CODE_ROOT'
+    !UNSAFE_NODE_OPTIONS_RE.test(String(env.NODE_OPTIONS || '')),
+    'Untrusted runtime preload detected in NODE_OPTIONS (--import/--loader/--require prohibited).',
+    'UNTRUSTED_RUNTIME_INJECTION'
   )
-  const resolvedRoot = path.resolve(codeRoot)
-  const untrustedWorkspace = env.GITHUB_WORKSPACE ? path.resolve(env.GITHUB_WORKSPACE) : null
-  if (untrustedWorkspace) {
-    const insideWorkspace =
-      resolvedRoot === untrustedWorkspace ||
-      resolvedRoot.startsWith(untrustedWorkspace + path.sep)
-    check(
-      !insideWorkspace,
-      'Protected trusted runner cannot execute from inside an untrusted PR checkout (GITHUB_WORKSPACE).',
-      'UNTRUSTED_CODE_ROOT'
-    )
-  }
   check(
     env.GITHUB_EVENT_NAME !== 'pull_request' && env.GITHUB_EVENT_NAME !== 'pull_request_target',
     'Protected trusted runner cannot execute inside a pull_request workflow context.',
     'UNTRUSTED_ORIGIN'
   )
+  check(
+    typeof codeRoot === 'string' && codeRoot.trim().length > 0 && fs.existsSync(codeRoot),
+    'RELEASE_TRUSTED_CODE_ROOT must identify an existing pinned trusted deployment path outside submitted PR code.',
+    'UNTRUSTED_CODE_ROOT'
+  )
+  const realRoot = fs.realpathSync(codeRoot)
+  const realLoadedDir = fs.realpathSync(loadedScriptsDir)
+
+  check(
+    isPathInside(realLoadedDir, realRoot),
+    `Actual loaded runner modules (${realLoadedDir}) are outside pinned RELEASE_TRUSTED_CODE_ROOT (${realRoot}).`,
+    'UNTRUSTED_CODE_ROOT'
+  )
+
+  if (env.GITHUB_WORKSPACE) {
+    const resolvedWs = fs.existsSync(env.GITHUB_WORKSPACE)
+      ? fs.realpathSync(env.GITHUB_WORKSPACE)
+      : path.resolve(env.GITHUB_WORKSPACE)
+    check(
+      !isPathInside(realRoot, resolvedWs) && !isPathInside(realLoadedDir, resolvedWs),
+      'Protected trusted runner cannot execute from inside an untrusted PR checkout (GITHUB_WORKSPACE).',
+      'UNTRUSTED_CODE_ROOT'
+    )
+  }
+
+  // Cryptographic code pin: verify pinned commit SHA and live SHA-256 manifest of all loaded runner files
+  const pinnedCommitSha = String(env.RELEASE_TRUSTED_COMMIT_SHA || '').trim()
+  const pinnedManifestSha = String(env.RELEASE_TRUSTED_MANIFEST_SHA256 || '').trim()
+  check(
+    SHA40_RE.test(pinnedCommitSha),
+    'RELEASE_TRUSTED_COMMIT_SHA must pin an exact 40-character reviewed commit SHA.',
+    'CODE_PIN_MISSING'
+  )
+  check(
+    SHA64_RE.test(pinnedManifestSha),
+    'RELEASE_TRUSTED_MANIFEST_SHA256 must pin the exact 64-character SHA-256 manifest of trusted runner files.',
+    'CODE_PIN_MISSING'
+  )
+
+  const liveManifest = computeTrustedCodeManifest(realLoadedDir, realRoot)
+  check(
+    safeEqual(liveManifest.manifestSha256, pinnedManifestSha),
+    `Trusted runner code manifest mismatch (expected ${pinnedManifestSha}, live ${liveManifest.manifestSha256}); refusing execution.`,
+    'CODE_PIN_MISMATCH'
+  )
+
   const isLoopback = bindHost === '127.0.0.1' || bindHost === '::1' || bindHost === 'localhost'
   check(
     isLoopback || env.RELEASE_PRIVATE_TLS_TERMINATED === 'true',
     'Non-loopback bind prohibited without explicit verified private TLS/Access termination.',
     'UNSAFE_BIND_HOST'
   )
-  return { trusted: true, resolvedRoot, bindHost }
+
+  return {
+    trusted: true,
+    realRoot,
+    realLoadedDir,
+    pinnedCommitSha,
+    manifestSha256: liveManifest.manifestSha256,
+    bindHost,
+  }
+}
+
+/**
+ * Creates a provider-boundary lease & fencing guard backed directly by durable
+ * SQLite active lock rows. Every mutating GitHub/Cloudflare HTTP call invokes
+ * this guard immediately prior to sending a mutation request.
+ */
+export function createActiveFenceGuard(stateStore, nowFn = () => new Date().toISOString()) {
+  return function assertActiveFence({ fenceToken, resourceKeys }) {
+    check(
+      Number.isInteger(fenceToken) && fenceToken > 0,
+      'Valid positive monotonic fenceToken required at provider mutation boundary',
+      'LOCK_LEASE_EXPIRED'
+    )
+    check(
+      Array.isArray(resourceKeys) && resourceKeys.length > 0,
+      'At least one lock resourceKey required at provider mutation boundary',
+      'LOCK_LEASE_EXPIRED'
+    )
+    const nowIso = nowFn()
+    const nowMs = Date.parse(nowIso)
+    const activeLocks = stateStore.listActiveLocks(nowIso)
+    for (const key of resourceKeys) {
+      const held = activeLocks.find(
+        row =>
+          row.resource_key === key &&
+          Number(row.fence_token) === fenceToken &&
+          Number(row.expires_at_ms) > nowMs
+      )
+      check(
+        Boolean(held),
+        `Provider boundary rejected mutation: lock lease expired or superseded for ${key} (fenceToken=${fenceToken})`,
+        'LOCK_LEASE_EXPIRED'
+      )
+    }
+    return true
+  }
 }
 
 function readLimitedBody(req, maxBytes = MAX_RUNNER_BODY_BYTES) {
@@ -100,7 +294,10 @@ function statusCodeForError(code) {
     case 'SHARED_CREDENTIAL':
     case 'EXCESSIVE_PRIVILEGE':
     case 'UNTRUSTED_ORIGIN':
-    case 'UNTRUSTED_CODE_ROOT': return 403
+    case 'UNTRUSTED_CODE_ROOT':
+    case 'UNTRUSTED_RUNTIME_INJECTION':
+    case 'CODE_PIN_MISSING':
+    case 'CODE_PIN_MISMATCH': return 403
     case 'AUTH_NOT_FOUND':
     case 'ACTOR_NOT_FOUND':
     case 'PR_NOT_FOUND': return 404
@@ -108,6 +305,7 @@ function statusCodeForError(code) {
     case 'AUTH_REVOKED':
     case 'AUTH_EXPIRED':
     case 'RELEASE_LOCKED':
+    case 'LOCK_LEASE_EXPIRED':
     case 'STALE_SHA':
     case 'BASE_DRIFT':
     case 'INTEGRATION_DRIFT':
@@ -121,15 +319,19 @@ function statusCodeForError(code) {
     case 'BILLING_GUARD_FAILED':
     case 'PR_NOT_READY':
     case 'PR_NOT_MERGEABLE':
-    case 'PR_DRAFT': return 409
+    case 'PR_DRAFT':
+    case 'ROLLBACK_FAILED':
+    case 'ROLLBACK_PENDING_REVIEW_AND_CI': return 409
     case 'PAYLOAD_TOO_LARGE': return 413
     case 'INVALID_JSON':
     case 'INVALID_ENVELOPE':
     case 'INVALID_TARGET':
+    case 'TARGET_PLAN_MISMATCH':
     case 'INVALID_PLAN':
     case 'INVALID_ROLLBACK':
     case 'DISALLOWED_ACTION':
     case 'INVALID_REPO':
+    case 'INVALID_BASE':
     case 'INVALID_SHA': return 400
     default: return 500
   }
@@ -138,12 +340,14 @@ function statusCodeForError(code) {
 /**
  * Creates the protected trusted HTTP+JSON release runner server.
  * Disabled by default (RELEASE_DISPATCHER_ENABLED !== 'true').
- * Enforces separate signed identities, durable SQLite state & locking,
+ * Enforces cryptographic code pinning, separate signed identities,
+ * target/plan binding, durable SQLite state & provider-level lease fencing,
  * isolated real adapters, and zero-secret JSON responses.
  */
 export function createReleaseRunnerServer({
   env = {},
   codeRoot = env.RELEASE_TRUSTED_CODE_ROOT || '',
+  loadedScriptsDir = ACTUAL_LOADED_SCRIPTS_DIR,
   bindHost = '127.0.0.1',
   dbPath,
   stateStore = null,
@@ -155,12 +359,20 @@ export function createReleaseRunnerServer({
   labAudit,
   credentialBroker = null,
   lockLeaseMs = 15 * 60 * 1000,
+  autoRenewLease = true,
   now = () => new Date().toISOString(),
 } = {}) {
   const ownsStateStore = !stateStore
   const ownsIdentityStore = !identityStore
   const sharedStateStore = stateStore || (dbPath ? new SqliteReleaseStateStore(dbPath) : null)
   const sharedIdentityStore = identityStore || (dbPath ? new ReleaseIdentityStore(dbPath) : null)
+
+  // Wire provider-boundary active fence guard directly onto adapters if supported
+  if (sharedStateStore) {
+    const fenceGuard = createActiveFenceGuard(sharedStateStore, now)
+    if (github && typeof github.setLeaseGuard === 'function') github.setLeaseGuard(fenceGuard)
+    if (cloudflare && typeof cloudflare.setLeaseGuard === 'function') cloudflare.setLeaseGuard(fenceGuard)
+  }
 
   const dispatcher = new ReleaseDispatcher({
     env,
@@ -173,6 +385,7 @@ export function createReleaseRunnerServer({
     smokeRunner,
     labAudit,
     lockLeaseMs,
+    autoRenewLease,
     now,
   })
 
@@ -197,11 +410,13 @@ export function createReleaseRunnerServer({
       if (method === 'GET' && pathname === '/healthz') {
         let enabled = false
         let reason = 'disabled_by_default'
+        let codePin = null
         try {
-          assertTrustedRunnerEnvironment({ env, codeRoot, bindHost })
+          const verified = assertTrustedRunnerEnvironment({ env, codeRoot, loadedScriptsDir, bindHost })
           dispatcher.assertEnabled()
           enabled = true
           reason = 'ready'
+          codePin = { commitSha: verified.pinnedCommitSha, manifestSha256: verified.manifestSha256 }
         } catch (err) {
           reason = err.code || 'DISPATCHER_DISABLED'
         }
@@ -209,14 +424,15 @@ export function createReleaseRunnerServer({
           ok: true,
           enabled,
           status: reason,
+          codePin,
           durableState: Boolean(sharedStateStore?.isDurable && sharedIdentityStore?.isDurable),
           timestamp: now(),
         })
         return
       }
 
-      // All mutating routes require explicit activation + trusted runner environment.
-      assertTrustedRunnerEnvironment({ env, codeRoot, bindHost })
+      // Re-verify trusted environment + cryptographic code pin on every mutating request.
+      assertTrustedRunnerEnvironment({ env, codeRoot, loadedScriptsDir, bindHost })
       dispatcher.assertEnabled()
       check(sharedIdentityStore && sharedIdentityStore.isDurable, 'Durable identity store required', 'DURABLE_STATE_REQUIRED')
 
@@ -239,6 +455,7 @@ export function createReleaseRunnerServer({
           expectedRole: 'approver',
           nowIso: now(),
         })
+        validateTargetAndPlanBinding(parsedBody)
         const auth = await dispatcher.issueAuthorization({
           ...parsedBody,
           approverCredential: authActor.credential,
@@ -254,6 +471,7 @@ export function createReleaseRunnerServer({
           baseSha: auth.baseSha,
           integrationSha: auth.integrationSha,
           targetEnv: auth.targetEnv,
+          lockKeys: computeLockResourceKeys(auth),
           issuedAt: auth.issuedAt,
           expiresAt: auth.expiresAt,
         })
@@ -305,6 +523,7 @@ export function createReleaseRunnerServer({
           expectedRole: 'requestor',
           nowIso: now(),
         })
+        validateTargetAndPlanBinding(parsedBody)
         const receipt = await dispatcher.executeRelease({
           ...parsedBody,
           requestorCredential: reqActor.credential,
