@@ -146,12 +146,59 @@ export function verifyWorkerPackagingAndBilling({ wranglerJsonc, modules }) {
   }
 }
 
+function sha256Text(text) {
+  return createHash('sha256').update(String(text), 'utf8').digest('hex')
+}
+
+/**
+ * Proves byte-for-byte SHA-256 digest parity for wrangler.jsonc AND every module
+ * file between a candidate bundle and the exact tested integrationSha bundle.
+ * Rejects any differing byte or module-list mismatch with UNTESTED_ARTIFACT_MISMATCH.
+ */
+export function verifyBundleParityAgainstIntegration({ candidateBundle, integrationBundle, headSha = 'candidate', integrationSha = 'integration' }) {
+  check(candidateBundle && integrationBundle, 'Both candidateBundle and integrationBundle are required for parity verification', 'UNTESTED_ARTIFACT_MISMATCH')
+  const candWranglerHash = sha256Text(candidateBundle.wranglerJsonc)
+  const integWranglerHash = sha256Text(integrationBundle.wranglerJsonc)
+  check(
+    candWranglerHash === integWranglerHash,
+    `Untested artifact mismatch: rblvnt.agents/wrangler.jsonc differs between ${headSha} (${candWranglerHash.slice(0, 12)}) and tested integration ${integrationSha} (${integWranglerHash.slice(0, 12)})`,
+    'UNTESTED_ARTIFACT_MISMATCH'
+  )
+
+  const candKeys = Object.keys(candidateBundle.modules || {}).sort()
+  const integKeys = Object.keys(integrationBundle.modules || {}).sort()
+  check(
+    candKeys.length === integKeys.length && candKeys.every((k, i) => k === integKeys[i]),
+    `Untested artifact mismatch: module set differs between ${headSha} [${candKeys.join(',')}] and tested integration ${integrationSha} [${integKeys.join(',')}]`,
+    'UNTESTED_ARTIFACT_MISMATCH'
+  )
+
+  for (const modName of integKeys) {
+    const candHash = sha256Text(candidateBundle.modules[modName])
+    const integHash = sha256Text(integrationBundle.modules[modName])
+    check(
+      candHash === integHash,
+      `Untested artifact mismatch: rblvnt.agents/${modName} differs between ${headSha} (${candHash.slice(0, 12)}) and tested integration ${integrationSha} (${integHash.slice(0, 12)})`,
+      'UNTESTED_ARTIFACT_MISMATCH'
+    )
+  }
+
+  const candDigest = computeWorkerBundleDigest(candidateBundle)
+  const integDigest = computeWorkerBundleDigest(integrationBundle)
+  check(
+    candDigest === integDigest,
+    `Untested artifact bundle digest mismatch between ${headSha} (${candDigest}) and tested integration ${integrationSha} (${integDigest})`,
+    'UNTESTED_ARTIFACT_MISMATCH'
+  )
+  return { ok: true, digest: integDigest, filesVerified: ['wrangler.jsonc', ...integKeys] }
+}
+
 /**
  * Fetches the exact pinned multi-module Worker bundle from GitHub Contents API
- * at the exact reviewed headSha (never reading unpinned workspace files).
+ * at a specific 40-char commit ref (never reading unpinned workspace files).
  */
 export async function fetchPinnedWorkerBundle(githubAdapter, { repo = ALLOWED_RELEASE_REPO, headSha }) {
-  check(SHA40_RE.test(headSha || ''), 'Valid 40-char headSha required to fetch Worker bundle', 'INVALID_SHA')
+  check(SHA40_RE.test(headSha || ''), 'Valid 40-char commit SHA required to fetch Worker bundle', 'INVALID_SHA')
   const wranglerJsonc = await githubAdapter.getFileText({ repo, path: 'rblvnt.agents/wrangler.jsonc', ref: headSha })
   const workerJs = await githubAdapter.getFileText({ repo, path: 'rblvnt.agents/worker.js', ref: headSha })
   const modules = { 'worker.js': workerJs }
@@ -165,10 +212,29 @@ export async function fetchPinnedWorkerBundle(githubAdapter, { repo = ALLOWED_RE
 }
 
 /**
+ * Fetches the Worker bundle directly from the tested integrationSha AND proves
+ * byte-for-byte identical module/config digests against headSha before upload.
+ * Fails closed with UNTESTED_ARTIFACT_MISMATCH if any byte differs.
+ */
+export async function fetchTestedWorkerBundle(githubAdapter, { repo = ALLOWED_RELEASE_REPO, headSha, integrationSha }) {
+  check(SHA40_RE.test(headSha || ''), 'Valid 40-char headSha required', 'INVALID_SHA')
+  check(SHA40_RE.test(integrationSha || ''), 'Valid 40-char integrationSha required for tested artifact fetch', 'INVALID_INTEGRATION_SHA')
+  const integrationBundle = await fetchPinnedWorkerBundle(githubAdapter, { repo, headSha: integrationSha })
+  const headBundle = await fetchPinnedWorkerBundle(githubAdapter, { repo, headSha })
+  verifyBundleParityAgainstIntegration({
+    candidateBundle: headBundle,
+    integrationBundle,
+    headSha,
+    integrationSha,
+  })
+  return integrationBundle
+}
+
+/**
  * Real GitHub REST API adapter using Node 24 built-in fetch (zero dependencies).
  *
- * - Enforces provider-boundary lease fencing (`leaseGuard`) immediately before
- *   every mutating API call.
+ * - Enforces provider-boundary lease fencing (`leaseGuard`) AFTER the last async
+ *   check immediately before every mutating API call.
  * - Matches real GitHub REST contracts for PRs, check-runs on headSha with
  *   merge-commit parent + timestamp verification, GitHub Pages deployments and
  *   builds, and #129 zero-bypass rulesets.
@@ -582,9 +648,7 @@ export class GitHubReleaseAdapter {
   /**
    * Merges an approved PR using a short-lived, single-repository GitHub App
    * installation token revoked immediately in finally. Enforces active lease
-   * fencing, live PR head/baseBranch/baseSha/integrationSha binding, live
-   * branch head, AND 2-parent integration commit verification right at the
-   * provider mutation boundary.
+   * fencing AFTER the last async check immediately before PUT /merge.
    */
   async mergePullRequest({ repo, prNumber, expectedBaseBranch = null, expectedHeadSha, expectedBaseSha, expectedIntegrationSha, fenceToken, scope }) {
     const [owner, name] = this._assertRepo(repo)
@@ -617,8 +681,7 @@ export class GitHubReleaseAdapter {
 
     const lease = await this.credentialBroker.mintGitHubMergeToken({ repo, scope })
     try {
-      // Re-assert active lock lease AND live integration/base state immediately before mutating PUT /merge
-      this._assertFence({ fenceToken, resourceKeys: lockKeys })
+      // Run last async integration/base check, THEN verify active lease immediately before PUT /merge
       await this.verifyIntegrationCommit({
         repo,
         baseBranch: livePr.baseBranch,
@@ -626,6 +689,7 @@ export class GitHubReleaseAdapter {
         baseSha: expectedBaseSha,
         integrationSha: expectedIntegrationSha,
       })
+      this._assertFence({ fenceToken, resourceKeys: lockKeys })
       const res = await fetchJsonStrict({
         url: `${this.apiBase}/repos/${owner}/${name}/pulls/${prNumber}/merge`,
         method: 'PUT',
@@ -775,12 +839,7 @@ export class GitHubReleaseAdapter {
    * - Never force-pushes, never clobbers intervening commits (fails closed with
    *   ROLLBACK_INTERVENING_CHANGES if baseBranch moved past mergeSha or is not a
    *   direct child of revertToSha), and never attempts an unreviewed/untested bypass merge.
-   * - Reuses an already-open rollback PR for this branch+target SHA if present,
-   *   or opens a clean revert PR using a short-lived token (revoked in finally).
-   * - Verifies live #129 rulesets, live independent exact-head APPROVED review
-   *   (with zero CHANGES_REQUESTED and reviewer !== PR author), live passing
-   *   trusted required CI check (main-tests / worker-tests), AND zero intervening
-   *   changes immediately before merging.
+   * - Checks active lease AFTER the last async check before every mutating call.
    */
   async revertCommit({ repo, baseBranch, revertToSha, mergeSha = null, fenceToken, scope }) {
     const [owner, name] = this._assertRepo(repo)
@@ -819,8 +878,7 @@ export class GitHubReleaseAdapter {
         'User-Agent': 'rblvnt-trusted-release-dispatcher/1.0',
       }
       try {
-        this._assertFence({ fenceToken, resourceKeys: lockKeys })
-        // Re-verify no intervening commit landed right before creating the revert commit
+        // Re-verify no intervening commit landed, THEN check active lease after the last async check
         const currentHead = await this._assertNoInterveningChanges({ repo, baseBranch, revertToSha, mergeSha })
         const targetCommit = await fetchJsonStrict({
           url: `${this.apiBase}/repos/${owner}/${name}/git/commits/${revertToSha}`,
@@ -830,6 +888,7 @@ export class GitHubReleaseAdapter {
           timeoutMs: this.timeoutMs,
         })
         check(targetCommit.ok && targetCommit.json?.tree?.sha, 'Unable to read preauthorized rollback commit tree', 'ROLLBACK_ACTION_FAILED')
+        this._assertFence({ fenceToken, resourceKeys: lockKeys })
 
         const newCommit = await fetchJsonStrict({
           url: `${this.apiBase}/repos/${owner}/${name}/git/commits`,
@@ -944,12 +1003,13 @@ export class GitHubReleaseAdapter {
       throw err
     }
 
-    // Independent approval + trusted required CI verified -> re-verify zero intervening changes before merge
+    // Independent approval + trusted required CI verified -> re-verify zero intervening changes,
+    // THEN check active lease after the last async check immediately before PUT /merge.
     const mergeLease = await this.credentialBroker.mintGitHubMergeToken({ repo, scope })
     try {
-      this._assertFence({ fenceToken, resourceKeys: lockKeys })
       const finalBaseHead = await this._assertNoInterveningChanges({ repo, baseBranch, revertToSha, mergeSha })
       check(finalBaseHead === revertBaseSha, 'Intervening commit landed before rollback PR merge', 'ROLLBACK_INTERVENING_CHANGES')
+      this._assertFence({ fenceToken, resourceKeys: lockKeys })
       const mergeRes = await fetchJsonStrict({
         url: `${this.apiBase}/repos/${owner}/${name}/pulls/${revertPr.number}/merge`,
         method: 'PUT',
@@ -979,13 +1039,14 @@ export class GitHubReleaseAdapter {
 
 /**
  * Real Cloudflare Workers Versions/Deployments API adapter:
- * - Enforces provider-boundary active lock fencing (`leaseGuard`) before BOTH
- *   POST /versions and POST /deployments (and before rollback POST /deployments).
- * - Fetches the Worker bundle pinned to exact headSha (never reading unpinned files)
- *   and verifies SHA-256 digest + #221 fail-closed packaging before uploading.
- * - Matches real Cloudflare Workers API responses (result.id + deployments versions[])
- *   and verifies actual live deployedSha from GET ${workerOrigin}/healthz (status==='ok',
- *   service==='rblvnt.agents', gitSha===headSha) with zero fallback to headSha.
+ * - Enforces provider-boundary active lock fencing (`leaseGuard`) AFTER the last
+ *   async check immediately before POST /versions, POST /deployments, and rollback.
+ * - Fetches the Worker bundle from tested integrationSha AND proves byte-for-byte
+ *   module/config digest parity against headSha before upload (#439).
+ * - Persists upload ID and activation intent durably in SQLite BEFORE traffic
+ *   POST /deployments, reconciles live traffic on lost responses/restarts without
+ *   ever overwriting another deployment, and rolls back only when the failed
+ *   version is still solely active and the lease is valid (#439).
  */
 export class CloudflareReleaseAdapter {
   constructor({
@@ -994,21 +1055,25 @@ export class CloudflareReleaseAdapter {
     credentialBroker,
     githubAdapter = null,
     bundleProvider = null,
+    stateStore = null,
     leaseGuard = null,
     requireLeaseGuard = true,
     allowedOrigins = null,
     fetchImpl = globalThis.fetch,
     timeoutMs = 20000,
+    now = () => new Date().toISOString(),
   } = {}) {
     this.apiBase = apiBase.replace(/\/+$/, '')
     this.workerOrigin = workerOrigin.replace(/\/+$/, '')
     this.credentialBroker = credentialBroker
     this.githubAdapter = githubAdapter
     this.bundleProvider = bundleProvider
+    this.stateStore = stateStore
     this.leaseGuard = leaseGuard
     this.requireLeaseGuard = Boolean(requireLeaseGuard)
     this.fetchImpl = fetchImpl
     this.timeoutMs = timeoutMs
+    this.now = now
     this.allowedOrigins = new Set(
       allowedOrigins || [
         new URL(this.apiBase).origin,
@@ -1019,6 +1084,10 @@ export class CloudflareReleaseAdapter {
 
   setLeaseGuard(fn) {
     this.leaseGuard = fn
+  }
+
+  setStateStore(store) {
+    this.stateStore = store
   }
 
   _assertFence({ fenceToken }) {
@@ -1033,7 +1102,274 @@ export class CloudflareReleaseAdapter {
     }
   }
 
-  async deployWorker({ repo = ALLOWED_RELEASE_REPO, baseBranch = null, workerName, headSha, baseSha, integrationSha, artifactDigest, fenceToken, scope }) {
+  /**
+   * Queries Cloudflare Workers Deployments API (GET /deployments) to inspect
+   * actual live traffic routing. Fails closed if the response is unavailable
+   * or malformed so callers never guess or blindly overwrite live traffic.
+   */
+  async getCurrentWorkerTraffic({ workerName, creds }) {
+    try {
+      const res = await fetchJsonStrict({
+        url: `${this.apiBase}/accounts/${encodeURIComponent(creds.accountId)}/workers/scripts/${encodeURIComponent(workerName)}/deployments`,
+        method: 'GET',
+        headers: {
+          Authorization: `Bearer ${creds.token}`,
+          Accept: 'application/json',
+        },
+        allowedOrigins: this.allowedOrigins,
+        fetchImpl: this.fetchImpl,
+        timeoutMs: this.timeoutMs,
+      })
+      if (!res.ok || res.json?.success !== true) {
+        return { ok: false, activeVersions: [], soleActiveVersionId: null, isSplitTraffic: false, error: `HTTP ${res.status}` }
+      }
+      const rawList = Array.isArray(res.json?.result?.deployments)
+        ? res.json.result.deployments
+        : Array.isArray(res.json?.result)
+          ? res.json.result
+          : null
+      if (!rawList || rawList.length === 0) {
+        return { ok: false, activeVersions: [], soleActiveVersionId: null, isSplitTraffic: false, error: 'empty_deployments_list' }
+      }
+      const latest = rawList[0]
+      const versions = Array.isArray(latest?.versions) ? latest.versions : null
+      if (!versions || versions.length === 0) {
+        return { ok: false, activeVersions: [], soleActiveVersionId: null, isSplitTraffic: false, error: 'missing_versions_in_deployment' }
+      }
+      const activeVersions = versions
+        .filter(v => typeof v?.version_id === 'string' && Number(v.percentage) > 0)
+        .map(v => ({ versionId: v.version_id.trim(), percentage: Number(v.percentage) }))
+      if (activeVersions.length === 0) {
+        return { ok: false, activeVersions: [], soleActiveVersionId: null, isSplitTraffic: false, error: 'no_positive_percentage_version' }
+      }
+      const soleActiveVersionId =
+        activeVersions.length === 1 && activeVersions[0].percentage === 100
+          ? activeVersions[0].versionId
+          : null
+      const isSplitTraffic = !soleActiveVersionId
+      return {
+        ok: true,
+        activeVersions,
+        soleActiveVersionId,
+        isSplitTraffic,
+        deploymentId: latest.id || null,
+      }
+    } catch (err) {
+      return {
+        ok: false,
+        activeVersions: [],
+        soleActiveVersionId: null,
+        isSplitTraffic: false,
+        error: err.message || 'traffic_query_failed',
+      }
+    }
+  }
+
+  _updateIntent(intentId, patch) {
+    if (intentId && this.stateStore && typeof this.stateStore.updateWorkerActivationIntent === 'function') {
+      try {
+        return this.stateStore.updateWorkerActivationIntent(intentId, { ...patch, nowIso: this.now() })
+      } catch {
+        return null
+      }
+    }
+    return null
+  }
+
+  /**
+   * Reconciles actual live Cloudflare traffic for an uncertain or interrupted
+   * activation intent. Never overwrites another deployment and enforces lease
+   * verification AFTER the live traffic query before authorizing rollback.
+   */
+  async reconcileWorkerTraffic({ workerName, intentId = null, uploadedVersionId, previousVersionId = null, fenceToken = null, creds }) {
+    const traffic = await this.getCurrentWorkerTraffic({ workerName, creds })
+    if (!traffic.ok) {
+      this._updateIntent(intentId, {
+        status: 'manual_recovery_required',
+        observedActiveVersionId: null,
+        detail: `traffic_uncertain:${traffic.error || 'unknown'}`,
+      })
+      return {
+        outcome: 'uncertain',
+        traffic,
+        errorCode: 'TRAFFIC_UNCERTAIN',
+        requiresManualIntervention: true,
+        alert: 'MANUAL_RECOVERY_REQUIRED',
+      }
+    }
+
+    if (previousVersionId && traffic.soleActiveVersionId === previousVersionId) {
+      this._updateIntent(intentId, {
+        status: 'reconciled_unchanged',
+        observedActiveVersionId: previousVersionId,
+        detail: 'traffic_remained_on_previous_version',
+      })
+      return {
+        outcome: 'unchanged',
+        traffic,
+        errorCode: 'DEPLOY_TRAFFIC_UNCHANGED',
+        requiresManualIntervention: false,
+      }
+    }
+
+    if (traffic.soleActiveVersionId === uploadedVersionId) {
+      // Check active lease AFTER the last async check (getCurrentWorkerTraffic)
+      let leaseValid = false
+      if (fenceToken != null) {
+        try {
+          this._assertFence({ fenceToken })
+          leaseValid = true
+        } catch {
+          leaseValid = false
+        }
+      }
+      if (!leaseValid) {
+        this._updateIntent(intentId, {
+          status: 'manual_recovery_required',
+          observedActiveVersionId: uploadedVersionId,
+          detail: 'failed_version_active_but_lease_invalid',
+        })
+        return {
+          outcome: 'failed_version_active_lease_expired',
+          traffic,
+          leaseValid: false,
+          errorCode: 'LOCK_LEASE_EXPIRED',
+          requiresManualIntervention: true,
+          alert: 'MANUAL_RECOVERY_REQUIRED',
+        }
+      }
+      this._updateIntent(intentId, {
+        status: 'activated',
+        observedActiveVersionId: uploadedVersionId,
+        detail: 'reconciled_failed_version_active_lease_valid',
+      })
+      return {
+        outcome: 'failed_version_active',
+        traffic,
+        leaseValid: true,
+      }
+    }
+
+    // Another deployment (successor takeover) or split traffic is active -> NEVER overwrite!
+    const observed = traffic.soleActiveVersionId || `split:${traffic.activeVersions.map(v => `${v.versionId}@${v.percentage}%`).join(',')}`
+    this._updateIntent(intentId, {
+      status: 'manual_recovery_required',
+      observedActiveVersionId: observed,
+      detail: 'successor_deployment_or_split_traffic_detected',
+    })
+    return {
+      outcome: 'successor_takeover',
+      traffic,
+      observedActiveVersionId: observed,
+      errorCode: 'TRAFFIC_SUCCESSOR_TAKEOVER',
+      requiresManualIntervention: true,
+      alert: 'MANUAL_RECOVERY_REQUIRED',
+    }
+  }
+
+  /**
+   * Reconciles durable 'activating' intents left in SQLite after a crash or restart.
+   * Never overwrites another deployment; only rolls back if failed version is still
+   * solely active AND an active valid fenceToken is supplied (checked after async GET).
+   */
+  async reconcilePendingIntents({
+    stateStore = this.stateStore,
+    workerName = ALLOWED_WORKER_NAME,
+    fenceToken = null,
+    scope = 'worker_deploy_only',
+    labAudit = null,
+  } = {}) {
+    check(stateStore && typeof stateStore.getPendingWorkerActivationIntents === 'function', 'Durable stateStore required for pending intent reconciliation', 'DURABLE_STATE_REQUIRED')
+    const pending = stateStore.getPendingWorkerActivationIntents(workerName).filter(i => i.status === 'activating')
+    if (pending.length === 0) return []
+
+    const creds = await this.credentialBroker.acquireCloudflareDeployToken({ workerName, scope })
+    const results = []
+    for (const intent of pending) {
+      const rec = await this.reconcileWorkerTraffic({
+        workerName: intent.workerName,
+        intentId: intent.intentId,
+        uploadedVersionId: intent.uploadedVersionId,
+        previousVersionId: intent.previousVersionId,
+        fenceToken,
+        creds,
+      })
+
+      let rollback = null
+      if (rec.outcome === 'failed_version_active' && rec.leaseValid && intent.previousVersionId) {
+        rollback = await this.rollbackWorker({
+          workerName: intent.workerName,
+          versionId: intent.previousVersionId,
+          failedVersionId: intent.uploadedVersionId,
+          intentId: intent.intentId,
+          fenceToken,
+          scope,
+        })
+      }
+
+      const updatedIntent = stateStore.getWorkerActivationIntent(intent.intentId)
+      const entry = {
+        intentId: intent.intentId,
+        uploadedVersionId: intent.uploadedVersionId,
+        previousVersionId: intent.previousVersionId,
+        outcome: rec.outcome,
+        status: updatedIntent?.status || null,
+        observedActiveVersionId: updatedIntent?.observedActiveVersionId || rec.observedActiveVersionId || rec.traffic?.soleActiveVersionId || null,
+        requiresManualIntervention: Boolean(rec.requiresManualIntervention || (rollback && !rollback.ok)),
+        ...(rec.alert ? { alert: rec.alert } : {}),
+        ...(rollback ? { rollback } : {}),
+      }
+      results.push(entry)
+
+      if (labAudit && entry.requiresManualIntervention) {
+        await labAudit.record({
+          actor: 'release-runner-reconciler',
+          approver: 'reconciler',
+          authorizationId: intent.authorizationId,
+          repo: ALLOWED_RELEASE_REPO,
+          prNumber: 0,
+          headSha: intent.headSha,
+          baseBranch: 'rblvnt.agents',
+          baseSha: intent.headSha,
+          integrationSha: intent.integrationSha,
+          deployedSha: null,
+          workerVersionId: intent.uploadedVersionId,
+          mergeSha: null,
+          targetEnv: 'rblvnt-agents',
+          checks: [],
+          partialReceipts: [{
+            action: 'reconcile_worker_intent',
+            versionId: intent.uploadedVersionId,
+            intentId: intent.intentId,
+            observedActiveVersionId: entry.observedActiveVersionId,
+            trafficSwitched: rec.outcome === 'failed_version_active_lease_expired',
+          }],
+          rollback,
+          requiresManualIntervention: true,
+          alert: entry.alert || 'MANUAL_RECOVERY_REQUIRED',
+          status: 'manual_recovery_required',
+          errorCode: rec.errorCode || 'MANUAL_RECOVERY_REQUIRED',
+          error: `Post-restart reconciliation requires manual recovery for intent ${intent.intentId} (${rec.outcome})`,
+          timestamp: this.now(),
+        })
+      }
+    }
+    return results
+  }
+
+  async deployWorker({
+    authorizationId = null,
+    repo = ALLOWED_RELEASE_REPO,
+    baseBranch = null,
+    workerName,
+    previousVersionId = null,
+    headSha,
+    baseSha,
+    integrationSha,
+    artifactDigest,
+    fenceToken,
+    scope,
+  }) {
     check(repo === ALLOWED_RELEASE_REPO, `Disallowed repository for Worker deploy: ${String(repo)}`, 'INVALID_REPO')
     check(workerName === ALLOWED_WORKER_NAME, `Disallowed Worker target: ${String(workerName)}`, 'INVALID_TARGET')
     check(scope === 'worker_deploy_only', `Disallowed Cloudflare deploy scope: ${String(scope)}`, 'EXCESSIVE_PRIVILEGE')
@@ -1047,11 +1383,24 @@ export class CloudflareReleaseAdapter {
       await this.githubAdapter.verifyIntegrationCommit({ repo, baseBranch, headSha, baseSha, integrationSha })
     }
 
-    const bundle = typeof this.bundleProvider === 'function'
-      ? await this.bundleProvider({ workerName, headSha, baseSha, integrationSha })
-      : this.githubAdapter
-        ? await fetchPinnedWorkerBundle(this.githubAdapter, { repo, headSha })
-        : null
+    // Fetch from tested integrationSha AND prove identical module/config SHA-256 digests before upload.
+    let bundle = null
+    if (typeof this.bundleProvider === 'function') {
+      const candidateBundle = await this.bundleProvider({ workerName, headSha, baseSha, integrationSha })
+      check(candidateBundle, 'Pinned Worker bundle provider returned empty bundle', 'MISSING_BUNDLE')
+      if (this.githubAdapter) {
+        const integrationBundle = await fetchPinnedWorkerBundle(this.githubAdapter, { repo, headSha: integrationSha })
+        verifyBundleParityAgainstIntegration({
+          candidateBundle,
+          integrationBundle,
+          headSha,
+          integrationSha,
+        })
+      }
+      bundle = candidateBundle
+    } else if (this.githubAdapter) {
+      bundle = await fetchTestedWorkerBundle(this.githubAdapter, { repo, headSha, integrationSha })
+    }
     check(bundle, 'Pinned Worker bundle provider or githubAdapter required for deployWorker', 'MISSING_BUNDLE')
 
     const actualDigest = computeWorkerBundleDigest(bundle)
@@ -1081,11 +1430,11 @@ export class CloudflareReleaseAdapter {
       form.append(modName, new Blob([bundle.modules[modName]], { type: 'application/javascript+module' }), modName)
     }
 
-    // Re-assert active lock lease AND integration/base state immediately before POST /versions
-    this._assertFence({ fenceToken })
+    // Run last async check (verifyIntegrationCommit), THEN verify active lease immediately before POST /versions
     if (this.githubAdapter && typeof this.githubAdapter.verifyIntegrationCommit === 'function') {
       await this.githubAdapter.verifyIntegrationCommit({ repo, baseBranch, headSha, baseSha, integrationSha })
     }
+    this._assertFence({ fenceToken })
     const uploadUrl = assertAllowedOrigin(
       `${this.apiBase}/accounts/${encodeURIComponent(creds.accountId)}/workers/scripts/${encodeURIComponent(workerName)}/versions`,
       this.allowedOrigins
@@ -1097,7 +1446,9 @@ export class CloudflareReleaseAdapter {
       headers: { Authorization: `Bearer ${creds.token}` },
       body: form,
     })
-    const uploadJson = await uploadRes.json().catch(() => null)
+    const uploadText = await uploadRes.text().catch(() => '')
+    let uploadJson = null
+    try { uploadJson = uploadText ? JSON.parse(uploadText) : null } catch { uploadJson = null }
     check(
       uploadRes.ok && uploadJson?.success === true && typeof uploadJson?.result?.id === 'string' && uploadJson.result.id.length >= 4,
       `Cloudflare version upload failed (HTTP ${uploadRes.status})`,
@@ -1105,39 +1456,149 @@ export class CloudflareReleaseAdapter {
     )
     const versionId = uploadJson.result.id
 
-    // Re-assert active lock lease AND integration/base state immediately before POST /deployments (traffic switch)
-    this._assertFence({ fenceToken })
+    // Run last async check (verifyIntegrationCommit), THEN verify active lease,
+    // THEN durably persist upload ID + activation intent in SQLite BEFORE traffic POST /deployments.
     if (this.githubAdapter && typeof this.githubAdapter.verifyIntegrationCommit === 'function') {
       await this.githubAdapter.verifyIntegrationCommit({ repo, baseBranch, headSha, baseSha, integrationSha })
     }
-    const deployRes = await fetchJsonStrict({
-      url: `${this.apiBase}/accounts/${encodeURIComponent(creds.accountId)}/workers/scripts/${encodeURIComponent(workerName)}/deployments`,
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${creds.token}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        strategy: 'percentage',
-        versions: [{ version_id: versionId, percentage: 100 }],
-      }),
-      allowedOrigins: this.allowedOrigins,
-      fetchImpl: this.fetchImpl,
-      timeoutMs: this.timeoutMs,
-    })
-    const activeVer = deployRes.json?.result?.versions?.[0]
-    check(
-      deployRes.ok &&
-      deployRes.json?.success === true &&
+    this._assertFence({ fenceToken })
+
+    let intentId = null
+    if (this.stateStore && typeof this.stateStore.recordWorkerActivationIntent === 'function') {
+      const intent = this.stateStore.recordWorkerActivationIntent({
+        authorizationId,
+        workerName,
+        uploadedVersionId: versionId,
+        previousVersionId,
+        headSha,
+        integrationSha,
+        fenceToken,
+        nowIso: this.now(),
+      })
+      intentId = intent.intentId
+    }
+
+    let deployRes = null
+    let deployError = null
+    try {
+      deployRes = await fetchJsonStrict({
+        url: `${this.apiBase}/accounts/${encodeURIComponent(creds.accountId)}/workers/scripts/${encodeURIComponent(workerName)}/deployments`,
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${creds.token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          strategy: 'percentage',
+          versions: [{ version_id: versionId, percentage: 100 }],
+        }),
+        allowedOrigins: this.allowedOrigins,
+        fetchImpl: this.fetchImpl,
+        timeoutMs: this.timeoutMs,
+      })
+    } catch (err) {
+      deployError = err
+    }
+
+    const activeVer = deployRes?.json?.result?.versions?.[0]
+    const confirmedActive = Boolean(
+      !deployError &&
+      deployRes?.ok &&
+      deployRes?.json?.success === true &&
       activeVer?.version_id === versionId &&
-      activeVer?.percentage === 100,
-      `Cloudflare deployment activation failed or did not route 100% traffic to ${versionId} (HTTP ${deployRes.status})`,
-      'DEPLOY_FAILED'
+      activeVer?.percentage === 100
     )
+
+    if (!confirmedActive) {
+      // Lost response, timeout, or non-confirmed activation -> reconcile live Cloudflare traffic!
+      const rec = await this.reconcileWorkerTraffic({
+        workerName,
+        intentId,
+        uploadedVersionId: versionId,
+        previousVersionId,
+        fenceToken,
+        creds,
+      })
+
+      if (rec.outcome === 'unchanged') {
+        const err = new Error(
+          `Cloudflare deployment response lost/failed (${deployError?.message || `HTTP ${deployRes?.status}`}), reconciled live traffic unchanged on ${previousVersionId}`
+        )
+        err.code = 'DEPLOY_TRAFFIC_UNCHANGED'
+        err.versionId = versionId
+        err.intentId = intentId
+        err.observedActiveVersionId = previousVersionId
+        err.trafficSwitched = false
+        err.mutated = false
+        err.requiresManualIntervention = false
+        throw err
+      }
+
+      if (rec.outcome === 'failed_version_active' && rec.leaseValid) {
+        const err = new Error(
+          `Cloudflare deployment response lost/failed (${deployError?.message || `HTTP ${deployRes?.status}`}), reconciled uploaded version ${versionId} is active with valid lease; triggering guarded rollback`
+        )
+        err.code = 'DEPLOY_RESPONSE_LOST'
+        err.versionId = versionId
+        err.intentId = intentId
+        err.observedActiveVersionId = versionId
+        err.trafficSwitched = true
+        err.mutated = true
+        throw err
+      }
+
+      if (rec.outcome === 'failed_version_active_lease_expired') {
+        const err = new Error(
+          `MANUAL_RECOVERY_REQUIRED: Cloudflare deployment response lost and uploaded version ${versionId} is active, but lock lease expired; refusing unguarded rollback`
+        )
+        err.code = 'LOCK_LEASE_EXPIRED'
+        err.versionId = versionId
+        err.intentId = intentId
+        err.observedActiveVersionId = versionId
+        err.trafficSwitched = true
+        err.mutated = true
+        err.requiresManualIntervention = true
+        err.alert = 'MANUAL_RECOVERY_REQUIRED'
+        throw err
+      }
+
+      if (rec.outcome === 'successor_takeover') {
+        const err = new Error(
+          `MANUAL_RECOVERY_REQUIRED: Reconciled another active Worker deployment (${rec.observedActiveVersionId}) instead of ${versionId}; refusing to overwrite successor traffic`
+        )
+        err.code = 'TRAFFIC_SUCCESSOR_TAKEOVER'
+        err.versionId = versionId
+        err.intentId = intentId
+        err.observedActiveVersionId = rec.observedActiveVersionId
+        err.trafficSwitched = false
+        err.mutated = false
+        err.requiresManualIntervention = true
+        err.alert = 'MANUAL_RECOVERY_REQUIRED'
+        throw err
+      }
+
+      const err = new Error(
+        `MANUAL_RECOVERY_REQUIRED: Cloudflare deployment response lost and live traffic state could not be verified (${rec.traffic?.error || 'uncertain'}); refusing blind rollback`
+      )
+      err.code = 'TRAFFIC_UNCERTAIN'
+      err.versionId = versionId
+      err.intentId = intentId
+      err.trafficSwitched = false
+      err.mutated = false
+      err.requiresManualIntervention = true
+      err.alert = 'MANUAL_RECOVERY_REQUIRED'
+      throw err
+    }
+
+    this._updateIntent(intentId, {
+      status: 'activated',
+      observedActiveVersionId: versionId,
+      detail: 'deployment_confirmed_100pct',
+    })
 
     // Traffic has now switched 100% to versionId. Probe live /healthz inside try/catch so
     // any HTTP error, network error, or missing/wrong gitSha ALWAYS returns trafficSwitched:true
-    // + versionId, triggering automatic recovery back to the preauthorized rollback anchor.
+    // + versionId, triggering guarded recovery back to the preauthorized rollback anchor.
     let liveGitSha = null
     let healthStatus = null
     let healthOk = false
@@ -1166,6 +1627,7 @@ export class CloudflareReleaseAdapter {
 
     return {
       versionId,
+      intentId,
       deployedSha: liveGitSha,
       trafficSwitched: true,
       healthOk,
@@ -1174,14 +1636,85 @@ export class CloudflareReleaseAdapter {
     }
   }
 
-  async rollbackWorker({ workerName, versionId, fenceToken, scope }) {
+  async rollbackWorker({ workerName, versionId, failedVersionId = null, intentId = null, fenceToken, scope }) {
     check(workerName === ALLOWED_WORKER_NAME, `Disallowed Worker target for rollback: ${String(workerName)}`, 'INVALID_TARGET')
     check(scope === 'worker_deploy_only', `Disallowed Cloudflare rollback scope: ${String(scope)}`, 'EXCESSIVE_PRIVILEGE')
     check(typeof versionId === 'string' && versionId.trim().length >= 4, 'Valid previous versionId required for rollback', 'INVALID_ROLLBACK')
+    const targetPrevVersion = versionId.trim()
 
     this._assertFence({ fenceToken })
     const creds = await this.credentialBroker.acquireCloudflareDeployToken({ workerName, scope })
 
+    // Reconcile actual live traffic BEFORE mutating: roll back ONLY when the failed
+    // version is still solely active; NEVER overwrite a successor deployment!
+    const traffic = await this.getCurrentWorkerTraffic({ workerName, creds })
+    if (!traffic.ok) {
+      this._updateIntent(intentId, {
+        status: 'manual_recovery_required',
+        observedActiveVersionId: null,
+        detail: `rollback_blocked_traffic_uncertain:${traffic.error || 'unknown'}`,
+      })
+      const err = new Error(
+        `MANUAL_RECOVERY_REQUIRED: Unable to verify current Cloudflare Worker traffic before rollback (${traffic.error || 'uncertain'}); refusing to overwrite traffic`
+      )
+      err.code = 'TRAFFIC_UNCERTAIN'
+      err.requiresManualIntervention = true
+      err.alert = 'MANUAL_RECOVERY_REQUIRED'
+      throw err
+    }
+
+    if (failedVersionId && traffic.soleActiveVersionId === targetPrevVersion) {
+      // Traffic is already on the previous version -> verify health without sending an unnecessary deployment
+      let postRollbackHealthOk = false
+      let restoredGitSha = null
+      try {
+        const healthRes = await fetchJsonStrict({
+          url: `${this.workerOrigin}/healthz`,
+          headers: { Accept: 'application/json' },
+          allowedOrigins: this.allowedOrigins,
+          fetchImpl: this.fetchImpl,
+          timeoutMs: this.timeoutMs,
+        })
+        const sha = typeof healthRes.json?.gitSha === 'string' ? healthRes.json.gitSha.trim() : ''
+        if (healthRes.ok && healthRes.json?.status === 'ok' && healthRes.json?.service === 'rblvnt.agents' && SHA40_RE.test(sha)) {
+          postRollbackHealthOk = true
+          restoredGitSha = sha
+        }
+      } catch {
+        postRollbackHealthOk = false
+      }
+      this._updateIntent(intentId, {
+        status: 'reconciled_unchanged',
+        observedActiveVersionId: targetPrevVersion,
+        detail: 'rollback_noop_previous_version_already_active',
+      })
+      return {
+        ok: postRollbackHealthOk,
+        restoredVersionId: targetPrevVersion,
+        alreadyActive: true,
+        postRollbackHealthOk,
+        restoredGitSha,
+      }
+    }
+
+    if (failedVersionId && traffic.soleActiveVersionId !== failedVersionId) {
+      const observed = traffic.soleActiveVersionId || `split:${traffic.activeVersions.map(v => `${v.versionId}@${v.percentage}%`).join(',')}`
+      this._updateIntent(intentId, {
+        status: 'manual_recovery_required',
+        observedActiveVersionId: observed,
+        detail: `rollback_blocked_successor_active:${observed}`,
+      })
+      const err = new Error(
+        `MANUAL_RECOVERY_REQUIRED: Refusing to roll back ${workerName} to ${targetPrevVersion}; live traffic is on ${observed} rather than failed version ${failedVersionId}`
+      )
+      err.code = 'ROLLBACK_TRAFFIC_MISMATCH'
+      err.observedActiveVersionId = observed
+      err.requiresManualIntervention = true
+      err.alert = 'MANUAL_RECOVERY_REQUIRED'
+      throw err
+    }
+
+    // Check active lease AFTER the last async check (getCurrentWorkerTraffic) immediately before rollback POST
     this._assertFence({ fenceToken })
     const res = await fetchJsonStrict({
       url: `${this.apiBase}/accounts/${encodeURIComponent(creds.accountId)}/workers/scripts/${encodeURIComponent(workerName)}/deployments`,
@@ -1192,7 +1725,7 @@ export class CloudflareReleaseAdapter {
       },
       body: JSON.stringify({
         strategy: 'percentage',
-        versions: [{ version_id: versionId.trim(), percentage: 100 }],
+        versions: [{ version_id: targetPrevVersion, percentage: 100 }],
       }),
       allowedOrigins: this.allowedOrigins,
       fetchImpl: this.fetchImpl,
@@ -1205,7 +1738,7 @@ export class CloudflareReleaseAdapter {
     // Verify post-rollback live Worker /healthz recovery before reporting ok:true
     let postRollbackHealthOk = false
     let restoredGitSha = null
-    if (restored === versionId.trim()) {
+    if (restored === targetPrevVersion) {
       try {
         const healthRes = await fetchJsonStrict({
           url: `${this.workerOrigin}/healthz`,
@@ -1224,8 +1757,15 @@ export class CloudflareReleaseAdapter {
       }
     }
 
+    const rollbackOk = Boolean(restored === targetPrevVersion && postRollbackHealthOk)
+    this._updateIntent(intentId, {
+      status: rollbackOk ? 'rolled_back' : 'manual_recovery_required',
+      observedActiveVersionId: restored,
+      detail: rollbackOk ? 'rolled_back_and_healthy' : 'rollback_post_health_failed',
+    })
+
     return {
-      ok: Boolean(restored === versionId.trim() && postRollbackHealthOk),
+      ok: rollbackOk,
       restoredVersionId: restored,
       postRollbackHealthOk,
       restoredGitSha,
@@ -1234,8 +1774,8 @@ export class CloudflareReleaseAdapter {
 }
 
 /**
- * Live #221 fail-closed zero-cost billing guard inspecting pinned Worker config/modules
- * and optional Cloudflare read-only settings before every mutation.
+ * Live #221 fail-closed zero-cost billing guard inspecting tested integration
+ * Worker config/modules and optional Cloudflare read-only settings before mutation.
  */
 export class LiveBillingGuardAdapter {
   constructor({
@@ -1256,12 +1796,14 @@ export class LiveBillingGuardAdapter {
     this.allowedOrigins = new Set(allowedOrigins || [new URL(this.cloudflareApiBase).origin])
   }
 
-  async verify({ repo, headSha, targetEnv }) {
+  async verify({ repo, headSha, integrationSha = null, targetEnv }) {
     if (targetEnv === 'rblvnt-pages') {
       return { passed: true, estimatedMonthlyCostUsd: 0, paidTriggersDisabled: true }
     }
     try {
-      const bundle = await fetchPinnedWorkerBundle(this.githubAdapter, { repo, headSha })
+      const bundle = SHA40_RE.test(integrationSha || '')
+        ? await fetchTestedWorkerBundle(this.githubAdapter, { repo, headSha, integrationSha })
+        : await fetchPinnedWorkerBundle(this.githubAdapter, { repo, headSha })
       const pkg = verifyWorkerPackagingAndBilling(bundle)
       if (!pkg.passed) return pkg
 
@@ -1424,7 +1966,7 @@ export class LabAuditAdapter {
       })
       .join(', ')
     const partialSummary = (clean.partialReceipts || [])
-      .map(p => `${p.action}(v=${p.versionId || 'none'},sha=${p.deployedSha || 'none'},switched=${Boolean(p.trafficSwitched)})`)
+      .map(p => `${p.action}(v=${p.versionId || 'none'},sha=${p.deployedSha || 'none'},switched=${Boolean(p.trafficSwitched)}${p.intentId ? `,intent=${p.intentId}` : ''}${p.observedActiveVersionId ? `,active=${p.observedActiveVersionId}` : ''})`)
       .join(', ')
 
     const summaryLines = [
@@ -1436,6 +1978,7 @@ export class LabAuditAdapter {
       ...(rollbackActionsSummary ? [`RollbackActions: ${rollbackActionsSummary}`] : []),
       ...(partialSummary ? [`PartialReceipts: ${partialSummary}`] : []),
       `RequiresManualIntervention: ${Boolean(clean.requiresManualIntervention)}`,
+      ...(clean.alert ? [`Alert: ${clean.alert}`] : []),
       ...(clean.errorCode ? [`Error: ${clean.errorCode} — ${clean.error || ''}`] : []),
     ]
 
