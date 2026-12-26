@@ -8,18 +8,18 @@
       "database_id": "358a8eb5-f8cb-42df-937a-c68c31be9ad9"
     }
   ],
-  "compatibility_date": "2026-01-01",
+  "compatibility_date": "2026-12-18",
   "workers_dev": true,
   "preview_urls": false,
   "ai": {
     "binding": "AI"
   },
+  // Glitch 6h cron ("30 */6 * * *") remains disabled until Owner approves #51 and completes #221 billing verification.
   "triggers": {
-    "crons": [
-      "30 */6 * * *"
-    ]
+    "crons": []
   },
+  // Fail-closed default: Owner enables AI_BRIEF_ENABLED="true" explicitly only after #221/#51 verification.
   "vars": {
-    "AI_BRIEF_ENABLED": "true"
+    "AI_BRIEF_ENABLED": "false"
   }
 }
