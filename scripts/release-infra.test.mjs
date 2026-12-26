@@ -50,12 +50,29 @@ const BASE_SHA = 'c3'.repeat(20)
 const DRIFT_BASE_SHA = 'd4'.repeat(20)
 const INTEGRATION_SHA = 'e5'.repeat(20)
 const MERGE_SHA = 'f6'.repeat(20)
+const INTERVENING_SHA = '55'.repeat(20)
 const REVERT_COMMIT_SHA = '19'.repeat(20)
 const REVERT_INTEGRATION_SHA = '27'.repeat(20)
 const REVERT_MERGE_SHA = '28'.repeat(20)
+const PREV_WORKER_SHA = '41'.repeat(20)
 const PINNED_RUNNER_COMMIT = '6e3ee9f9f5653e4a56cfd81dde6d6ef331def9d1'
 const PREV_WORKER_VERSION = '9f2c3305-b94d-49c6-890b-cbe514055aaf'
 const NEW_WORKER_VERSION = 'aa11bb22-cc33-44dd-88ee-ff9900112233'
+const PINNED_CF_TOKEN_ID = 'cf-tok-deploy-test-001'
+const PINNED_CF_ACCOUNT_ID = 'acct-test-001'
+const TEST_CF_DEPLOY_TOKEN = 'cf-test-deploy-token-0123456789abcdef'
+const TEST_CF_POLICY_VERIFIER_TOKEN = 'cf-test-ro-policy-verifier-9876543210fedcba'
+
+const DEFAULT_CREDENTIAL_POLICY = Object.freeze({
+  repo: 'rebelventures/rblvnt',
+  workerName: 'rblvnt-agents',
+  githubOwner: 'rebelventures',
+  githubAppId: '987654',
+  githubInstallationId: '12345678',
+  cloudflareAccountId: PINNED_CF_ACCOUNT_ID,
+  cloudflareTokenId: PINNED_CF_TOKEN_ID,
+  allowedCfPermissionGroups: ['Workers Scripts Write', 'Workers Scripts Read'],
+})
 
 const SAMPLE_WRANGLER_SAFE = `{
   "name": "rblvnt-agents",
@@ -135,7 +152,9 @@ function readReqBody(req) {
 
 /**
  * Realistic loopback mock infrastructure matching actual GitHub REST API,
- * Cloudflare Workers API (no fake scopes on /verify, no fake deployed_sha on /versions),
+ * Cloudflare Workers & Token Policy APIs (separate deploy vs read-only policy
+ * verifier token, real /verify without scopes, real /versions & /deployments
+ * without synthetic deployed_sha), stateful activeWorkerVersion traffic routing,
  * real rblvnt.agents /healthz shape, and Lab Notes API.
  */
 async function startMockExternalServices(overrides = {}) {
@@ -151,7 +170,15 @@ async function startMockExternalServices(overrides = {}) {
       head: { sha: HEAD_SHA },
       base: { ref: 'main', sha: BASE_SHA },
     },
-    revertPr: null, // Populated on POST /pulls or pre-staged by test
+    ghInstallation: {
+      id: 12345678,
+      app_id: 987654,
+      account: { login: 'rebelventures' },
+      suspended_at: null,
+      repository_selection: 'selected',
+      permissions: { contents: 'write', pull_requests: 'write', checks: 'read', metadata: 'read' },
+    },
+    revertPr: null,
     revertPrReviews: [],
     revertPrChecks: [],
     branchHeadSha: BASE_SHA,
@@ -185,26 +212,32 @@ async function startMockExternalServices(overrides = {}) {
         repository: { full_name: 'rebelventures/rblvnt' },
         path: '.github/workflows/test.yml',
         event: 'pull_request',
+        status: 'completed',
+        conclusion: 'success',
         head_sha: HEAD_SHA,
         created_at: '2026-12-26T15:55:00Z',
         run_started_at: '2026-12-26T15:55:02Z',
-        pull_requests: [], // Fork PRs often omit pull_requests -> verified via merge commit parents + base timestamp
+        pull_requests: [],
       },
       '51990002': {
         id: 51990002,
         repository: { full_name: 'rebelventures/rblvnt' },
         path: '.github/workflows/test.yml',
         event: 'pull_request',
+        status: 'completed',
+        conclusion: 'success',
         head_sha: HEAD_SHA,
         created_at: '2026-12-26T15:55:00Z',
         run_started_at: '2026-12-26T15:55:02Z',
-        pull_requests: [{ head: { sha: HEAD_SHA }, base: { sha: BASE_SHA } }],
+        pull_requests: [{ number: 48, head: { sha: HEAD_SHA }, base: { ref: 'rblvnt.agents', sha: BASE_SHA } }],
       },
       '51990099': {
         id: 51990099,
         repository: { full_name: 'rebelventures/rblvnt' },
         path: '.github/workflows/test.yml',
         event: 'pull_request',
+        status: 'completed',
+        conclusion: 'success',
         head_sha: REVERT_COMMIT_SHA,
         created_at: '2026-12-26T16:05:00Z',
         run_started_at: '2026-12-26T16:05:02Z',
@@ -216,6 +249,7 @@ async function startMockExternalServices(overrides = {}) {
         sha: INTEGRATION_SHA,
         tree: { sha: '77'.repeat(20) },
         parents: [{ sha: BASE_SHA }, { sha: HEAD_SHA }],
+        committer: { date: '2026-12-26T15:52:00Z' },
       },
       [BASE_SHA]: {
         sha: BASE_SHA,
@@ -229,10 +263,17 @@ async function startMockExternalServices(overrides = {}) {
         parents: [{ sha: BASE_SHA }, { sha: HEAD_SHA }],
         committer: { date: '2026-12-26T16:00:00Z' },
       },
+      [INTERVENING_SHA]: {
+        sha: INTERVENING_SHA,
+        tree: { sha: '66'.repeat(20) },
+        parents: [{ sha: MERGE_SHA }],
+        committer: { date: '2026-12-26T16:01:00Z' },
+      },
       [REVERT_INTEGRATION_SHA]: {
         sha: REVERT_INTEGRATION_SHA,
         tree: { sha: '88'.repeat(20) },
         parents: [{ sha: MERGE_SHA }, { sha: REVERT_COMMIT_SHA }],
+        committer: { date: '2026-12-26T16:04:00Z' },
       },
     },
     repoFiles: {
@@ -249,10 +290,32 @@ async function startMockExternalServices(overrides = {}) {
     cfTokenVerify: {
       success: true,
       result: {
-        id: 'cf-tok-deploy-test',
+        id: PINNED_CF_TOKEN_ID,
         status: 'active',
         not_before: '2026-12-01T00:00:00Z',
         expires_on: '2027-02-15T00:00:00Z',
+      },
+    },
+    // Real Cloudflare independent token policy record (read ONLY via separate policy verifier token)
+    cfTokenPolicyDetail: {
+      success: true,
+      result: {
+        id: PINNED_CF_TOKEN_ID,
+        status: 'active',
+        expires_on: '2027-02-15T00:00:00Z',
+        policies: [
+          {
+            effect: 'allow',
+            resources: {
+              [`com.cloudflare.api.account.${PINNED_CF_ACCOUNT_ID}`]: {
+                [`com.cloudflare.edge.account.${PINNED_CF_ACCOUNT_ID}.worker.rblvnt-agents`]: '*',
+              },
+            },
+            permission_groups: [
+              { id: 'e086da7e2179491d91ee5f35b3ca210a', name: 'Workers Scripts Write' },
+            ],
+          },
+        ],
       },
     },
     // Real negative-capability probe statuses (all MUST be 403 for least-privilege deploy token)
@@ -261,6 +324,9 @@ async function startMockExternalServices(overrides = {}) {
       dns_zones: 403,
       d1_admin: 403,
       account_tokens: 403,
+      r2_buckets: 403,
+      kv_namespaces: 403,
+      queues: 403,
     },
     cfSettings: {
       success: true,
@@ -273,18 +339,31 @@ async function startMockExternalServices(overrides = {}) {
         ],
       },
     },
-    workerHealthzStatus: 200,
-    workerHealthzSha: HEAD_SHA,
+    // Stateful live Cloudflare traffic simulation: starts at PREV_WORKER_VERSION (v41)
+    activeWorkerVersion: PREV_WORKER_VERSION,
+    prevWorkerHealthzStatus: 200,
+    prevWorkerHealthzSha: PREV_WORKER_SHA,
+    newWorkerHealthzStatus: 200,
+    newWorkerHealthzSha: HEAD_SHA,
+    failRollbackDeployment: false,
     smokeMcpOk: true,
     smokePagesOk: true,
     onAfterWorkerDeploy: null,
+    onAfterMerge: null,
+    onBeforeVersionsUpload: null,
+    onBeforeDeploymentActivate: null,
     onBeforeMerge: null,
     mintedTokens: [],
     revokedTokens: [],
+    ghInstallationChecks: 0,
+    cfPolicyChecks: 0,
     cfProbeCalls: [],
+    contentRefsFetched: [],
     workerUploads: [],
     workerDeployments: [],
     mergeCalls: [],
+    revertCommitCalls: [],
+    revertRefCalls: [],
     revertPrCalls: [],
     revertMergeCalls: [],
     labAuditPosts: [],
@@ -302,6 +381,10 @@ async function startMockExternalServices(overrides = {}) {
     }
 
     // --- GitHub Mock Routes ---
+    if (m === 'GET' && p.match(/^\/gh\/app\/installations\/[^/]+$/)) {
+      state.ghInstallationChecks += 1
+      return send(200, state.ghInstallation)
+    }
     if (m === 'POST' && p.startsWith('/gh/app/installations/') && p.endsWith('/access_tokens')) {
       const tok = `inst_tok_${randomUUID().replace(/-/g, '')}`
       state.mintedTokens.push({ token: tok, body: JSON.parse(raw || '{}'), authHeader: req.headers.authorization })
@@ -361,6 +444,9 @@ async function startMockExternalServices(overrides = {}) {
       return c ? send(200, c) : send(404, { message: 'Not Found' })
     }
     if (m === 'GET' && p.startsWith('/gh/repos/rebelventures/rblvnt/contents/')) {
+      const ref = u.searchParams.get('ref')
+      state.contentRefsFetched.push(ref)
+      if (!ref || ref !== HEAD_SHA) return send(404, { message: `Unexpected unpinned ref ${ref}` })
       const relPath = decodeURIComponent(p.slice('/gh/repos/rebelventures/rblvnt/contents/'.length))
       const content = state.repoFiles[relPath]
       if (typeof content !== 'string') return send(404, { message: 'Not Found' })
@@ -372,6 +458,7 @@ async function startMockExternalServices(overrides = {}) {
       state.mergeCalls.push(body)
       state.pr = { ...state.pr, state: 'closed', merged: true, merge_commit_sha: MERGE_SHA }
       state.branchHeadSha = MERGE_SHA
+      if (typeof state.onAfterMerge === 'function') state.onAfterMerge(state)
       return send(200, { merged: true, sha: MERGE_SHA })
     }
     if (m === 'GET' && p === '/gh/repos/rebelventures/rblvnt/deployments') {
@@ -385,9 +472,11 @@ async function startMockExternalServices(overrides = {}) {
       return send(200, state.pagesBuild)
     }
     if (m === 'POST' && p === '/gh/repos/rebelventures/rblvnt/git/commits') {
+      state.revertCommitCalls.push(JSON.parse(raw || '{}'))
       return send(201, { sha: REVERT_COMMIT_SHA })
     }
     if (m === 'POST' && p === '/gh/repos/rebelventures/rblvnt/git/refs') {
+      state.revertRefCalls.push(JSON.parse(raw || '{}'))
       return send(201, { ref: JSON.parse(raw || '{}').ref })
     }
     if (m === 'POST' && p === '/gh/repos/rebelventures/rblvnt/pulls') {
@@ -415,7 +504,15 @@ async function startMockExternalServices(overrides = {}) {
     if (m === 'GET' && p === '/cf/user/tokens/verify') {
       return send(200, state.cfTokenVerify)
     }
-    if (m === 'GET' && p === '/cf/accounts/acct-test-001/billing/profile') {
+    if (m === 'GET' && p === `/cf/accounts/${PINNED_CF_ACCOUNT_ID}/tokens/${PINNED_CF_TOKEN_ID}`) {
+      // Strictly enforce separate policy verifier token (deploy token must get 403 here!)
+      if (req.headers.authorization !== `Bearer ${TEST_CF_POLICY_VERIFIER_TOKEN}`) {
+        return send(403, { success: false, errors: [{ message: 'Deploy token cannot inspect account tokens' }] })
+      }
+      state.cfPolicyChecks += 1
+      return send(200, state.cfTokenPolicyDetail)
+    }
+    if (m === 'GET' && p === `/cf/accounts/${PINNED_CF_ACCOUNT_ID}/billing/profile`) {
       state.cfProbeCalls.push('billing')
       return send(state.cfProbeStatus.billing, { success: state.cfProbeStatus.billing === 200 })
     }
@@ -423,33 +520,51 @@ async function startMockExternalServices(overrides = {}) {
       state.cfProbeCalls.push('dns_zones')
       return send(state.cfProbeStatus.dns_zones, { success: state.cfProbeStatus.dns_zones === 200 })
     }
-    if (m === 'GET' && p === '/cf/accounts/acct-test-001/d1/database') {
+    if (m === 'GET' && p === `/cf/accounts/${PINNED_CF_ACCOUNT_ID}/d1/database`) {
       state.cfProbeCalls.push('d1_admin')
       return send(state.cfProbeStatus.d1_admin, { success: state.cfProbeStatus.d1_admin === 200 })
     }
-    if (m === 'GET' && p === '/cf/accounts/acct-test-001/tokens') {
+    if (m === 'GET' && p === `/cf/accounts/${PINNED_CF_ACCOUNT_ID}/tokens`) {
       state.cfProbeCalls.push('account_tokens')
       return send(state.cfProbeStatus.account_tokens, { success: state.cfProbeStatus.account_tokens === 200 })
     }
-    if (m === 'GET' && p === '/cf/accounts/acct-test-001/workers/scripts/rblvnt-agents/settings') {
+    if (m === 'GET' && p === `/cf/accounts/${PINNED_CF_ACCOUNT_ID}/r2/buckets`) {
+      state.cfProbeCalls.push('r2_buckets')
+      return send(state.cfProbeStatus.r2_buckets, { success: state.cfProbeStatus.r2_buckets === 200 })
+    }
+    if (m === 'GET' && p === `/cf/accounts/${PINNED_CF_ACCOUNT_ID}/storage/kv/namespaces`) {
+      state.cfProbeCalls.push('kv_namespaces')
+      return send(state.cfProbeStatus.kv_namespaces, { success: state.cfProbeStatus.kv_namespaces === 200 })
+    }
+    if (m === 'GET' && p === `/cf/accounts/${PINNED_CF_ACCOUNT_ID}/queues`) {
+      state.cfProbeCalls.push('queues')
+      return send(state.cfProbeStatus.queues, { success: state.cfProbeStatus.queues === 200 })
+    }
+    if (m === 'GET' && p === `/cf/accounts/${PINNED_CF_ACCOUNT_ID}/workers/scripts/rblvnt-agents/settings`) {
       return send(200, state.cfSettings)
     }
-    if (m === 'POST' && p === '/cf/accounts/acct-test-001/workers/scripts/rblvnt-agents/versions') {
+    if (m === 'POST' && p === `/cf/accounts/${PINNED_CF_ACCOUNT_ID}/workers/scripts/rblvnt-agents/versions`) {
+      if (typeof state.onBeforeVersionsUpload === 'function') state.onBeforeVersionsUpload(state)
       state.workerUploads.push({ contentType: req.headers['content-type'], bodyLen: raw.length, raw })
-      // Real Cloudflare /versions response: id + number + metadata, NO deployed_sha field!
       return send(200, {
         success: true,
         result: { id: NEW_WORKER_VERSION, number: 42, metadata: { has_preview: false } },
       })
     }
-    if (m === 'POST' && p === '/cf/accounts/acct-test-001/workers/scripts/rblvnt-agents/deployments') {
+    if (m === 'POST' && p === `/cf/accounts/${PINNED_CF_ACCOUNT_ID}/workers/scripts/rblvnt-agents/deployments`) {
+      if (typeof state.onBeforeDeploymentActivate === 'function') state.onBeforeDeploymentActivate(state)
       const body = JSON.parse(raw || '{}')
-      state.workerDeployments.push(body)
       const vid = body.versions?.[0]?.version_id
+      if (vid === PREV_WORKER_VERSION && state.failRollbackDeployment) {
+        return send(500, { success: false, errors: [{ message: 'Cloudflare deployment outage' }] })
+      }
+      state.workerDeployments.push(body)
+      if (body.versions?.[0]?.percentage === 100 && typeof vid === 'string') {
+        state.activeWorkerVersion = vid
+      }
       if (vid === NEW_WORKER_VERSION && typeof state.onAfterWorkerDeploy === 'function') {
         state.onAfterWorkerDeploy(state)
       }
-      // Real Cloudflare /deployments response: strategy + versions[], NO deployed_sha field!
       return send(200, {
         success: true,
         result: {
@@ -460,15 +575,17 @@ async function startMockExternalServices(overrides = {}) {
       })
     }
 
-    // --- Real rblvnt.agents /healthz, /mcp, /lab + Pages Mock Routes ---
+    // --- Real rblvnt.agents /healthz (dynamically reflects activeWorkerVersion!), /mcp, /lab + Pages ---
     if (m === 'GET' && p === '/worker/healthz') {
-      if (state.workerHealthzStatus !== 200) return send(state.workerHealthzStatus, { error: 'unhealthy' })
-      // Exact rblvnt.agents/worker.js handle() response contract
+      const isNew = state.activeWorkerVersion === NEW_WORKER_VERSION
+      const st = isNew ? state.newWorkerHealthzStatus : state.prevWorkerHealthzStatus
+      const sha = isNew ? state.newWorkerHealthzSha : state.prevWorkerHealthzSha
+      if (st !== 200) return send(st, { error: 'unhealthy', activeVersion: state.activeWorkerVersion })
       return send(200, {
         service: 'rblvnt.agents',
-        version: '1.3.4',
+        version: isNew ? '1.4.0' : '1.3.4',
         status: 'ok',
-        ...(state.workerHealthzSha ? { gitSha: state.workerHealthzSha } : {}),
+        ...(sha ? { gitSha: sha } : {}),
       })
     }
     if (m === 'POST' && p === '/worker/mcp') {
@@ -536,9 +653,13 @@ async function buildIsolatedStack(dir, mockOverrides = {}, runnerEnvOverrides = 
     githubInstallationId: '12345678',
     githubPrivateKeyPem: TEST_APP_PRIVATE_KEY_PEM,
     githubApiBase: `${mock.baseUrl}/gh`,
-    cloudflareApiToken: 'cf-test-deploy-token-0123456789abcdef',
-    cloudflareAccountId: 'acct-test-001',
+    cloudflareApiToken: TEST_CF_DEPLOY_TOKEN,
+    cloudflarePolicyVerifierToken: opts.cloudflarePolicyVerifierToken !== undefined
+      ? opts.cloudflarePolicyVerifierToken
+      : TEST_CF_POLICY_VERIFIER_TOKEN,
+    cloudflareAccountId: PINNED_CF_ACCOUNT_ID,
     cloudflareApiBase: `${mock.baseUrl}/cf`,
+    credentialPolicy: opts.credentialPolicy !== undefined ? opts.credentialPolicy : DEFAULT_CREDENTIAL_POLICY,
     allowedOrigins: [mock.baseUrl],
     now: () => fixedNow,
   })
@@ -551,7 +672,6 @@ async function buildIsolatedStack(dir, mockOverrides = {}, runnerEnvOverrides = 
     allowedOrigins: [mock.baseUrl],
   })
 
-  // Uses real GitHub Contents API bundle fetching pinned to exact headSha (no static local bundle!)
   const cloudflare = new CloudflareReleaseAdapter({
     apiBase: `${mock.baseUrl}/cf`,
     workerOrigin: `${mock.baseUrl}/worker`,
@@ -564,7 +684,7 @@ async function buildIsolatedStack(dir, mockOverrides = {}, runnerEnvOverrides = 
     githubAdapter: github,
     cloudflareApiBase: `${mock.baseUrl}/cf`,
     cloudflareReadOnlyToken: 'cf-ro-test-token-0123456789',
-    cloudflareAccountId: 'acct-test-001',
+    cloudflareAccountId: PINNED_CF_ACCOUNT_ID,
     allowedOrigins: [mock.baseUrl],
   })
 
@@ -658,13 +778,705 @@ async function buildIsolatedStack(dir, mockOverrides = {}, runnerEnvOverrides = 
   }
 }
 
+test('PRIORITY: recovery after traffic switch and health failure restores previous Worker traffic and records complete Lab audit (#311)', async () => {
+  // Case 1A: POST /deployments switches 100% traffic to NEW_WORKER_VERSION, then /healthz returns HTTP 500
+  await withTempDir(async dir => {
+    const stack = await buildIsolatedStack(dir, { newWorkerHealthzStatus: 500 })
+    try {
+      const auth = await signedPost(stack.runnerBaseUrl, '/v1/authorizations', stack.sirena.credential, stack.baseSpec)
+      assert.equal(auth.status, 201)
+
+      const exec = await signedPost(stack.runnerBaseUrl, '/v1/releases', stack.steve.credential, {
+        ...stack.baseSpec,
+        authorizationId: auth.json.authorizationId,
+      })
+      assert.equal(exec.status, 502)
+      assert.equal(exec.json.errorCode, 'MISSING_RECEIPT')
+      assert.equal(exec.json.requiresManualIntervention, undefined)
+      assert.equal(exec.json.rollback.triggered, true)
+      assert.equal(exec.json.rollback.ok, true)
+      assert.equal(exec.json.rollback.actions.length, 1)
+      assert.equal(exec.json.rollback.actions[0].action, 'rollback_worker')
+      assert.equal(exec.json.rollback.actions[0].restoredVersionId, PREV_WORKER_VERSION)
+      assert.equal(exec.json.partialReceipts.length, 1)
+      assert.equal(exec.json.partialReceipts[0].versionId, NEW_WORKER_VERSION)
+      assert.equal(exec.json.partialReceipts[0].trafficSwitched, true)
+      assert.equal(exec.json.partialReceipts[0].healthStatus, 500)
+
+      // Actual final traffic assertions: switched to NEW, then restored 100% to PREV (v41)!
+      assert.equal(stack.mock.state.workerDeployments.length, 2)
+      assert.deepEqual(stack.mock.state.workerDeployments[0].versions, [{ version_id: NEW_WORKER_VERSION, percentage: 100 }])
+      assert.deepEqual(stack.mock.state.workerDeployments[1].versions, [{ version_id: PREV_WORKER_VERSION, percentage: 100 }])
+      assert.equal(stack.mock.state.activeWorkerVersion, PREV_WORKER_VERSION)
+      assert.equal(stack.mock.state.mergeCalls.length, 0)
+
+      // Live post-recovery /healthz confirms actual restored traffic is healthy on PREV_WORKER_SHA
+      const finalHealth = await fetch(`${stack.mock.baseUrl}/worker/healthz`)
+      assert.equal(finalHealth.status, 200)
+      const finalHealthJson = await finalHealth.json()
+      assert.equal(finalHealthJson.status, 'ok')
+      assert.equal(finalHealthJson.gitSha, PREV_WORKER_SHA)
+
+      // Actual Lab audit receipt assertions
+      assert.equal(stack.mock.state.labAuditPosts.length, 1)
+      const note = stack.mock.state.labAuditPosts[0].args.note
+      assert.match(note, /\[rejected_rolled_back\]/)
+      assert.match(note, new RegExp(`workerVersionId=${NEW_WORKER_VERSION}`))
+      assert.match(note, new RegExp(`RollbackActions: rollback_worker:ok:${PREV_WORKER_VERSION}`))
+      assert.match(note, new RegExp(`PartialReceipts: deploy_worker\\(v=${NEW_WORKER_VERSION},sha=none,switched=true\\)`))
+      assert.match(note, /RequiresManualIntervention: false/)
+      assert.ok(!note.includes(TEST_CF_DEPLOY_TOKEN))
+      assert.ok(!note.includes(TEST_CF_POLICY_VERIFIER_TOKEN))
+    } finally {
+      await stack.teardown()
+    }
+  })
+
+  // Case 1B: Traffic switches to NEW_WORKER_VERSION, /healthz returns 200 with missing gitSha -> ALSO recovers!
+  await withTempDir(async dir => {
+    const stack = await buildIsolatedStack(dir, { newWorkerHealthzSha: '' })
+    try {
+      const auth = await signedPost(stack.runnerBaseUrl, '/v1/authorizations', stack.sirena.credential, stack.baseSpec)
+      const exec = await signedPost(stack.runnerBaseUrl, '/v1/releases', stack.steve.credential, {
+        ...stack.baseSpec,
+        authorizationId: auth.json.authorizationId,
+      })
+      assert.equal(exec.status, 502)
+      assert.equal(exec.json.errorCode, 'MISSING_RECEIPT')
+      assert.equal(exec.json.rollback.ok, true)
+      assert.equal(exec.json.rollback.actions[0].restoredVersionId, PREV_WORKER_VERSION)
+      assert.equal(stack.mock.state.activeWorkerVersion, PREV_WORKER_VERSION)
+      assert.equal(stack.mock.state.mergeCalls.length, 0)
+      assert.equal(stack.mock.state.labAuditPosts.length, 1)
+      assert.match(stack.mock.state.labAuditPosts[0].args.note, /\[rejected_rolled_back\]/)
+    } finally {
+      await stack.teardown()
+    }
+  })
+
+  // Case 1C: Traffic switches to NEW_WORKER_VERSION, /healthz returns wrong gitSha -> RECEIPT_MISMATCH + recovers!
+  await withTempDir(async dir => {
+    const stack = await buildIsolatedStack(dir, { newWorkerHealthzSha: DRIFT_HEAD_SHA })
+    try {
+      const auth = await signedPost(stack.runnerBaseUrl, '/v1/authorizations', stack.sirena.credential, stack.baseSpec)
+      const exec = await signedPost(stack.runnerBaseUrl, '/v1/releases', stack.steve.credential, {
+        ...stack.baseSpec,
+        authorizationId: auth.json.authorizationId,
+      })
+      assert.equal(exec.status, 502)
+      assert.equal(exec.json.errorCode, 'RECEIPT_MISMATCH')
+      assert.equal(exec.json.rollback.ok, true)
+      assert.equal(stack.mock.state.activeWorkerVersion, PREV_WORKER_VERSION)
+      assert.equal(stack.mock.state.mergeCalls.length, 0)
+    } finally {
+      await stack.teardown()
+    }
+  })
+
+  // Case 1D: Recovery fails (Cloudflare rollback deployment 500) -> surfaces requiresManualIntervention & audit
+  await withTempDir(async dir => {
+    const stack = await buildIsolatedStack(dir, {
+      newWorkerHealthzStatus: 500,
+      failRollbackDeployment: true,
+    })
+    try {
+      const auth = await signedPost(stack.runnerBaseUrl, '/v1/authorizations', stack.sirena.credential, stack.baseSpec)
+      const exec = await signedPost(stack.runnerBaseUrl, '/v1/releases', stack.steve.credential, {
+        ...stack.baseSpec,
+        authorizationId: auth.json.authorizationId,
+      })
+      assert.equal(exec.status, 502)
+      assert.equal(exec.json.requiresManualIntervention, true)
+      assert.equal(exec.json.rollback.ok, false)
+      assert.equal(stack.mock.state.activeWorkerVersion, NEW_WORKER_VERSION)
+      assert.equal(stack.mock.state.labAuditPosts.length, 1)
+      assert.match(stack.mock.state.labAuditPosts[0].args.note, /\[rejected_rollback_failed\]/)
+      assert.match(stack.mock.state.labAuditPosts[0].args.note, /RequiresManualIntervention: true/)
+    } finally {
+      await stack.teardown()
+    }
+  })
+})
+
+test('safe rollback with intervening changes: refuses blind tree clobbering while still safely recovering Worker traffic (#311)', async () => {
+  // Case 2A: Intervening commit lands on main after merge_pr and before smoke_check fails.
+  // Worker MUST roll back to PREV_WORKER_VERSION, while revert_pr MUST refuse to create a
+  // snapshot-clobbering commit/PR (ROLLBACK_INTERVENING_CHANGES, zero git mutations).
+  await withTempDir(async dir => {
+    const stack = await buildIsolatedStack(dir, {
+      smokeMcpOk: false,
+      onAfterMerge: s => {
+        s.branchHeadSha = INTERVENING_SHA
+      },
+    })
+    try {
+      const auth = await signedPost(stack.runnerBaseUrl, '/v1/authorizations', stack.sirena.credential, stack.baseSpec)
+      assert.equal(auth.status, 201)
+      const exec = await signedPost(stack.runnerBaseUrl, '/v1/releases', stack.steve.credential, {
+        ...stack.baseSpec,
+        authorizationId: auth.json.authorizationId,
+      })
+      assert.equal(exec.status, 409)
+      assert.equal(exec.json.errorCode, 'ROLLBACK_FAILED')
+      assert.equal(exec.json.requiresManualIntervention, true)
+      assert.equal(exec.json.rollback.abortedReason, 'ROLLBACK_INTERVENING_CHANGES')
+
+      // Worker traffic WAS safely restored to v41
+      assert.equal(exec.json.rollback.actions[0].ok, true)
+      assert.equal(exec.json.rollback.actions[0].restoredVersionId, PREV_WORKER_VERSION)
+      assert.equal(stack.mock.state.activeWorkerVersion, PREV_WORKER_VERSION)
+
+      // Git rollback refused blind snapshot clobber with ZERO git commit/ref/PR/merge writes!
+      assert.equal(exec.json.rollback.actions[1].ok, false)
+      assert.equal(exec.json.rollback.actions[1].errorCode, 'ROLLBACK_INTERVENING_CHANGES')
+      assert.equal(stack.mock.state.revertCommitCalls.length, 0)
+      assert.equal(stack.mock.state.revertRefCalls.length, 0)
+      assert.equal(stack.mock.state.revertPrCalls.length, 0)
+      assert.equal(stack.mock.state.revertMergeCalls.length, 0)
+      assert.equal(stack.mock.state.branchHeadSha, INTERVENING_SHA)
+
+      // Audit receipt records both Worker restoration and ROLLBACK_INTERVENING_CHANGES
+      assert.equal(stack.mock.state.labAuditPosts.length, 1)
+      const note = stack.mock.state.labAuditPosts[0].args.note
+      assert.match(note, /ROLLBACK_INTERVENING_CHANGES/)
+      assert.match(note, new RegExp(`rollback_worker:ok:${PREV_WORKER_VERSION}`))
+      assert.match(note, /RequiresManualIntervention: true/)
+    } finally {
+      await stack.teardown()
+    }
+  })
+
+  // Case 2B: Even if a revert PR #99 already exists and is approved+CI-green, an intervening commit
+  // landing on main blocks merge with ROLLBACK_INTERVENING_CHANGES and zero merge calls.
+  await withTempDir(async dir => {
+    const stack = await buildIsolatedStack(dir, {
+      branchHeadSha: INTERVENING_SHA,
+      revertPr: {
+        number: 99,
+        state: 'open',
+        merged: false,
+        draft: false,
+        mergeable: true,
+        merge_commit_sha: REVERT_INTEGRATION_SHA,
+        user: { login: 'rblvnt-release-app[bot]' },
+        head: { ref: `rollback/main-${BASE_SHA.slice(0, 8)}`, sha: REVERT_COMMIT_SHA },
+        base: { ref: 'main', sha: MERGE_SHA },
+      },
+      revertPrReviews: [{ user: { login: 'astra-6-3' }, state: 'APPROVED', commit_id: REVERT_COMMIT_SHA }],
+      revertPrChecks: [{
+        id: 7099, name: 'main-tests', status: 'completed', conclusion: 'success',
+        head_sha: REVERT_COMMIT_SHA, app: { slug: 'github-actions' },
+        details_url: 'https://github.com/rebelventures/rblvnt/actions/runs/51990099/job/7099',
+      }],
+    })
+    try {
+      const lock = stack.runner.stateStore.acquireLocks({
+        resourceKeys: ['repo:rebelventures/rblvnt:branch:main'],
+        authorizationId: 'rel_intervening_check',
+        ownerActor: 'gemini-steve_4',
+        nowIso: stack.fixedNow,
+      })
+      try {
+        await assert.rejects(
+          stack.github.revertCommit({
+            repo: 'rebelventures/rblvnt',
+            baseBranch: 'main',
+            revertToSha: BASE_SHA,
+            mergeSha: MERGE_SHA,
+            fenceToken: lock.fenceToken,
+            scope: 'repo_pr_merge_only',
+          }),
+          err => err.code === 'ROLLBACK_INTERVENING_CHANGES' && err.requiresManualIntervention === true
+        )
+        assert.equal(stack.mock.state.revertMergeCalls.length, 0)
+      } finally {
+        stack.runner.stateStore.releaseLocks(lock.lockToken)
+      }
+    } finally {
+      await stack.teardown()
+    }
+  })
+})
+
+test('independently verified credential policy binding: enforces separate policy verifier, pinned IDs, CF policy resources/groups, and GH installation ceiling (#311)', async () => {
+  const jwt = createGitHubAppJwt({ appId: '987654', privateKeyPem: TEST_APP_PRIVATE_KEY_PEM })
+  assert.equal(jwt.split('.').length, 3)
+
+  // 1. Missing or shared cloudflarePolicyVerifierToken fails closed
+  await withTempDir(async dir => {
+    const stackMissing = await buildIsolatedStack(dir, {}, {}, { cloudflarePolicyVerifierToken: null })
+    try {
+      await assert.rejects(
+        stackMissing.broker.acquireCloudflareDeployToken({ workerName: 'rblvnt-agents', scope: 'worker_deploy_only' }),
+        err => err.code === 'UNVERIFIED_CREDENTIAL_POLICY'
+      )
+    } finally {
+      await stackMissing.teardown()
+    }
+
+    const stackShared = await buildIsolatedStack(dir, {}, {}, { cloudflarePolicyVerifierToken: TEST_CF_DEPLOY_TOKEN })
+    try {
+      await assert.rejects(
+        stackShared.broker.acquireCloudflareDeployToken({ workerName: 'rblvnt-agents', scope: 'worker_deploy_only' }),
+        err => err.code === 'SHARED_CREDENTIAL'
+      )
+    } finally {
+      await stackShared.teardown()
+    }
+  })
+
+  // 2. Pinned Cloudflare token ID mismatch fails closed
+  await withTempDir(async dir => {
+    const stack = await buildIsolatedStack(dir, {
+      cfTokenVerify: {
+        success: true,
+        result: { id: 'wrong-token-id-999', status: 'active', expires_on: '2027-02-15T00:00:00Z' },
+      },
+    })
+    try {
+      await assert.rejects(
+        stack.broker.acquireCloudflareDeployToken({ workerName: 'rblvnt-agents', scope: 'worker_deploy_only' }),
+        err => err.code === 'CREDENTIAL_POLICY_MISMATCH'
+      )
+    } finally {
+      await stack.teardown()
+    }
+  })
+
+  // 3. Independent Cloudflare policy inspection rejects wildcard account, zone resource, or unallowlisted permission group
+  const badPolicies = [
+    {
+      label: 'wildcard account resource',
+      policy: {
+        effect: 'allow',
+        resources: { 'com.cloudflare.api.account.*': '*' },
+        permission_groups: [{ id: '1', name: 'Workers Scripts Write' }],
+      },
+    },
+    {
+      label: 'zone resource grant',
+      policy: {
+        effect: 'allow',
+        resources: { 'com.cloudflare.api.zone.*': '*' },
+        permission_groups: [{ id: '1', name: 'Workers Scripts Write' }],
+      },
+    },
+    {
+      label: 'other worker script grant',
+      policy: {
+        effect: 'allow',
+        resources: {
+          [`com.cloudflare.api.account.${PINNED_CF_ACCOUNT_ID}`]: {
+            [`com.cloudflare.edge.account.${PINNED_CF_ACCOUNT_ID}.worker.other-worker`]: '*',
+          },
+        },
+        permission_groups: [{ id: '1', name: 'Workers Scripts Write' }],
+      },
+    },
+    {
+      label: 'unallowlisted DNS Write permission group',
+      policy: {
+        effect: 'allow',
+        resources: { [`com.cloudflare.api.account.${PINNED_CF_ACCOUNT_ID}`]: '*' },
+        permission_groups: [
+          { id: '1', name: 'Workers Scripts Write' },
+          { id: '2', name: 'DNS Write' },
+        ],
+      },
+    },
+  ]
+  for (const { label, policy } of badPolicies) {
+    await withTempDir(async dir => {
+      const stack = await buildIsolatedStack(dir, {
+        cfTokenPolicyDetail: {
+          success: true,
+          result: {
+            id: PINNED_CF_TOKEN_ID,
+            status: 'active',
+            expires_on: '2027-02-15T00:00:00Z',
+            policies: [policy],
+          },
+        },
+      })
+      try {
+        await assert.rejects(
+          stack.broker.acquireCloudflareDeployToken({ workerName: 'rblvnt-agents', scope: 'worker_deploy_only' }),
+          err => err.code === 'EXCESSIVE_PRIVILEGE',
+          `Expected EXCESSIVE_PRIVILEGE for ${label}`
+        )
+      } finally {
+        await stack.teardown()
+      }
+    })
+  }
+
+  // 4. All 7 negative-capability probes + >90d TTL fail closed
+  for (const forbiddenCap of ['billing', 'dns_zones', 'd1_admin', 'account_tokens', 'r2_buckets', 'kv_namespaces', 'queues']) {
+    await withTempDir(async dir => {
+      const stack = await buildIsolatedStack(dir, {
+        cfProbeStatus: {
+          billing: 403, dns_zones: 403, d1_admin: 403, account_tokens: 403,
+          r2_buckets: 403, kv_namespaces: 403, queues: 403,
+          [forbiddenCap]: 200,
+        },
+      })
+      try {
+        await assert.rejects(
+          stack.broker.acquireCloudflareDeployToken({ workerName: 'rblvnt-agents', scope: 'worker_deploy_only' }),
+          err => err.code === 'EXCESSIVE_PRIVILEGE' && err.message.includes(forbiddenCap)
+        )
+      } finally {
+        await stack.teardown()
+      }
+    })
+  }
+
+  await withTempDir(async dir => {
+    const stack = await buildIsolatedStack(dir, {
+      cfTokenVerify: {
+        success: true,
+        result: { id: PINNED_CF_TOKEN_ID, status: 'active', expires_on: '2028-12-26T00:00:00Z' },
+      },
+    })
+    try {
+      await assert.rejects(
+        stack.broker.acquireCloudflareDeployToken({ workerName: 'rblvnt-agents', scope: 'worker_deploy_only' }),
+        err => err.code === 'CREDENTIAL_TTL_EXCEEDED'
+      )
+    } finally {
+      await stack.teardown()
+    }
+  })
+
+  // 5. GitHub App independent installation policy checks reject repository_selection=all,
+  //    wrong owner, or overbroad installation permissions (workflows: write) BEFORE minting any token!
+  await withTempDir(async dir => {
+    const stack = await buildIsolatedStack(dir, {
+      ghInstallation: {
+        id: 12345678,
+        app_id: 987654,
+        account: { login: 'rebelventures' },
+        suspended_at: null,
+        repository_selection: 'selected',
+        permissions: { contents: 'write', pull_requests: 'write', checks: 'read', metadata: 'read', workflows: 'write' },
+      },
+    })
+    try {
+      await assert.rejects(
+        stack.broker.mintGitHubMergeToken({ repo: 'rebelventures/rblvnt', scope: 'repo_pr_merge_only' }),
+        err => err.code === 'EXCESSIVE_PRIVILEGE' && /workflows/.test(err.message)
+      )
+      assert.equal(stack.mock.state.mintedTokens.length, 0, 'Must fail closed BEFORE minting token')
+
+      stack.mock.state.ghInstallation = {
+        id: 12345678, app_id: 987654, account: { login: 'rebelventures' },
+        suspended_at: null, repository_selection: 'all',
+        permissions: { contents: 'write', pull_requests: 'write', checks: 'read', metadata: 'read' },
+      }
+      await assert.rejects(
+        stack.broker.mintGitHubMergeToken({ repo: 'rebelventures/rblvnt', scope: 'repo_pr_merge_only' }),
+        err => err.code === 'EXCESSIVE_PRIVILEGE'
+      )
+      assert.equal(stack.mock.state.mintedTokens.length, 0)
+
+      // Valid installation, but minted token returns extra permission or TTL > 65m
+      stack.mock.state.ghInstallation.repository_selection = 'selected'
+      stack.mock.state.mintedTokenResponse = {
+        expires_at: '2026-12-26T17:00:00Z',
+        repository_selection: 'selected',
+        repositories: [{ full_name: 'rebelventures/rblvnt' }],
+        permissions: { contents: 'write', pull_requests: 'write', checks: 'read', metadata: 'read', packages: 'read' },
+      }
+      await assert.rejects(
+        stack.broker.mintGitHubMergeToken({ repo: 'rebelventures/rblvnt', scope: 'repo_pr_merge_only' }),
+        err => err.code === 'EXCESSIVE_PRIVILEGE' && /packages/.test(err.message)
+      )
+
+      stack.mock.state.mintedTokenResponse = {
+        expires_at: '2026-12-26T22:00:00Z',
+        repository_selection: 'selected',
+        repositories: [{ full_name: 'rebelventures/rblvnt' }],
+        permissions: { contents: 'write', pull_requests: 'write', checks: 'read', metadata: 'read' },
+      }
+      await assert.rejects(
+        stack.broker.mintGitHubMergeToken({ repo: 'rebelventures/rblvnt', scope: 'repo_pr_merge_only' }),
+        err => err.code === 'CREDENTIAL_TTL_EXCEEDED'
+      )
+    } finally {
+      await stack.teardown()
+    }
+  })
+
+  const redacted = redactSecrets({
+    authorization: 'Bearer secret-token-value-123456789',
+    note: 'leaked rblvnt_req_0123456789abcdef0123456789abcdef in logs',
+  })
+  assert.equal(redacted.authorization, '[REDACTED]')
+  assert.match(redacted.note, /\[REDACTED_IDENTITY_TOKEN\]/)
+})
+
+test('integration and target checks through mutation: enforces target/branch/rollback bindings, strict PR CI, and live integration verification at deploy & merge boundaries (#311)', async () => {
+  // 1. Target/branch/rollback binding enforcement (even without merge_pr!)
+  assert.throws(
+    () => validateTargetAndPlanBinding({
+      repo: 'rebelventures/rblvnt',
+      baseBranch: 'main', // Wrong branch for rblvnt-agents!
+      baseSha: BASE_SHA,
+      targetEnv: 'rblvnt-agents',
+      orderedPlan: [{ action: 'deploy_worker', target: 'rblvnt-agents' }],
+      rollbackPlan: [{ action: 'rollback_worker', target: 'rblvnt-agents', previousVersionOrSha: PREV_WORKER_VERSION }],
+    }),
+    err => err.code === 'TARGET_PLAN_MISMATCH'
+  )
+  assert.throws(
+    () => validateTargetAndPlanBinding({
+      repo: 'rebelventures/rblvnt',
+      baseBranch: 'rblvnt.agents', // Wrong branch for rblvnt-pages!
+      baseSha: BASE_SHA,
+      targetEnv: 'rblvnt-pages',
+      orderedPlan: [{ action: 'verify_pages', target: 'rblvnt.com' }],
+      rollbackPlan: [{ action: 'revert_pr', target: 'rebelventures/rblvnt', previousVersionOrSha: BASE_SHA }],
+    }),
+    err => err.code === 'TARGET_PLAN_MISMATCH'
+  )
+  assert.throws(
+    () => validateTargetAndPlanBinding({
+      repo: 'rebelventures/rblvnt',
+      baseBranch: 'main',
+      baseSha: BASE_SHA,
+      targetEnv: 'rblvnt-full',
+      orderedPlan: [{ action: 'deploy_worker', target: 'rblvnt-agents' }],
+      rollbackPlan: [{ action: 'revert_pr', target: 'rebelventures/rblvnt', previousVersionOrSha: BASE_SHA }], // Missing rollback_worker!
+    }),
+    err => err.code === 'INVALID_ROLLBACK'
+  )
+  assert.throws(
+    () => validateTargetAndPlanBinding({
+      repo: 'rebelventures/rblvnt',
+      baseBranch: 'main',
+      baseSha: BASE_SHA,
+      targetEnv: 'rblvnt-pages',
+      orderedPlan: [{ action: 'merge_pr', target: 'rebelventures/rblvnt' }],
+      rollbackPlan: [{ action: 'revert_pr', target: 'rebelventures/rblvnt', previousVersionOrSha: DRIFT_BASE_SHA }], // != baseSha!
+    }),
+    err => err.code === 'INVALID_ROLLBACK'
+  )
+
+  // 2. Non-pull_request workflow event ('push') rejected because it did not test PR merge integration
+  await withTempDir(async dir => {
+    const stack = await buildIsolatedStack(dir, {
+      workflowRuns: {
+        '51990001': {
+          id: 51990001,
+          repository: { full_name: 'rebelventures/rblvnt' },
+          path: '.github/workflows/test.yml',
+          event: 'push',
+          status: 'completed',
+          conclusion: 'success',
+          head_sha: HEAD_SHA,
+          created_at: '2026-12-26T15:55:00Z',
+          run_started_at: '2026-12-26T15:55:02Z',
+          pull_requests: [],
+        },
+      },
+    })
+    try {
+      const auth = await signedPost(stack.runnerBaseUrl, '/v1/authorizations', stack.sirena.credential, stack.baseSpec)
+      const exec = await signedPost(stack.runnerBaseUrl, '/v1/releases', stack.steve.credential, {
+        ...stack.baseSpec,
+        authorizationId: auth.json.authorizationId,
+      })
+      assert.equal(exec.status, 409)
+      assert.equal(exec.json.errorCode, 'CI_FAILED')
+      assert.equal(stack.mock.state.workerUploads.length, 0)
+    } finally {
+      await stack.teardown()
+    }
+  })
+
+  // 3. Stale CI run predating base OR integration commit timestamp (or missing base commit date) fails closed
+  await withTempDir(async dir => {
+    const stack = await buildIsolatedStack(dir, {
+      workflowRuns: {
+        '51990001': {
+          id: 51990001,
+          repository: { full_name: 'rebelventures/rblvnt' },
+          path: '.github/workflows/test.yml',
+          event: 'pull_request',
+          status: 'completed',
+          conclusion: 'success',
+          head_sha: HEAD_SHA,
+          created_at: '2026-12-26T15:51:00Z', // Newer than BASE (15:50) but OLDER than INTEGRATION (15:52)!
+          run_started_at: '2026-12-26T15:51:02Z',
+          pull_requests: [],
+        },
+      },
+    })
+    try {
+      const auth = await signedPost(stack.runnerBaseUrl, '/v1/authorizations', stack.sirena.credential, stack.baseSpec)
+      const exec = await signedPost(stack.runnerBaseUrl, '/v1/releases', stack.steve.credential, {
+        ...stack.baseSpec,
+        authorizationId: auth.json.authorizationId,
+      })
+      assert.equal(exec.status, 409)
+      assert.equal(exec.json.errorCode, 'CI_INTEGRATION_MISMATCH')
+      assert.equal(stack.mock.state.workerUploads.length, 0)
+    } finally {
+      await stack.teardown()
+    }
+  })
+
+  // 4. Direct provider-boundary integration & base drift check right at deployWorker & mergePullRequest mutations
+  await withTempDir(async dir => {
+    const stack = await buildIsolatedStack(dir)
+    try {
+      const lock = stack.runner.stateStore.acquireLocks({
+        resourceKeys: [
+          'repo:rebelventures/rblvnt:branch:main',
+          'repo:rebelventures/rblvnt:surface:worker:rblvnt-agents',
+        ],
+        authorizationId: 'rel_mutation_boundary',
+        ownerActor: 'gemini-steve_4',
+        nowIso: stack.fixedNow,
+      })
+      try {
+        // Drift live branch head while PR object still caches old BASE_SHA -> both deployWorker & mergePullRequest fail closed with ZERO mutations!
+        stack.mock.state.branchHeadSha = DRIFT_BASE_SHA
+        await assert.rejects(
+          stack.cloudflare.deployWorker({
+            repo: 'rebelventures/rblvnt',
+            baseBranch: 'main',
+            workerName: 'rblvnt-agents',
+            headSha: HEAD_SHA,
+            baseSha: BASE_SHA,
+            integrationSha: INTEGRATION_SHA,
+            artifactDigest: SAMPLE_ARTIFACT_DIGEST,
+            fenceToken: lock.fenceToken,
+            scope: 'worker_deploy_only',
+          }),
+          err => err.code === 'BASE_DRIFT'
+        )
+        assert.equal(stack.mock.state.workerUploads.length, 0)
+        assert.equal(stack.mock.state.workerDeployments.length, 0)
+
+        await assert.rejects(
+          stack.github.mergePullRequest({
+            repo: 'rebelventures/rblvnt',
+            prNumber: 48,
+            expectedBaseBranch: 'main',
+            expectedHeadSha: HEAD_SHA,
+            expectedBaseSha: BASE_SHA,
+            expectedIntegrationSha: INTEGRATION_SHA,
+            fenceToken: lock.fenceToken,
+            scope: 'repo_pr_merge_only',
+          }),
+          err => err.code === 'BASE_DRIFT'
+        )
+        assert.equal(stack.mock.state.mintedTokens.length, 0)
+        assert.equal(stack.mock.state.mergeCalls.length, 0)
+
+        // Restore branchHeadSha, but drift live integrationSha parents right before POST /deployments -> blocks traffic activation!
+        stack.mock.state.branchHeadSha = BASE_SHA
+        stack.mock.state.onBeforeVersionsUpload = s => {
+          s.commits[INTEGRATION_SHA] = {
+            sha: INTEGRATION_SHA,
+            tree: { sha: '77'.repeat(20) },
+            parents: [{ sha: DRIFT_BASE_SHA }, { sha: HEAD_SHA }],
+          }
+        }
+        await assert.rejects(
+          stack.cloudflare.deployWorker({
+            repo: 'rebelventures/rblvnt',
+            baseBranch: 'main',
+            workerName: 'rblvnt-agents',
+            headSha: HEAD_SHA,
+            baseSha: BASE_SHA,
+            integrationSha: INTEGRATION_SHA,
+            artifactDigest: SAMPLE_ARTIFACT_DIGEST,
+            fenceToken: lock.fenceToken,
+            scope: 'worker_deploy_only',
+          }),
+          err => err.code === 'INTEGRATION_DRIFT'
+        )
+        assert.equal(stack.mock.state.workerDeployments.length, 0)
+        assert.equal(stack.mock.state.activeWorkerVersion, PREV_WORKER_VERSION)
+      } finally {
+        stack.runner.stateStore.releaseLocks(lock.lockToken)
+      }
+    } finally {
+      await stack.teardown()
+    }
+  })
+
+  // 5. Provider-boundary expired fenceToken blocks both Cloudflare and GitHub mutations with 0 HTTP mutations
+  await withTempDir(async dir => {
+    const stack = await buildIsolatedStack(dir)
+    try {
+      await assert.rejects(
+        stack.cloudflare.deployWorker({
+          repo: 'rebelventures/rblvnt',
+          baseBranch: 'main',
+          workerName: 'rblvnt-agents',
+          headSha: HEAD_SHA,
+          baseSha: BASE_SHA,
+          integrationSha: INTEGRATION_SHA,
+          artifactDigest: SAMPLE_ARTIFACT_DIGEST,
+          fenceToken: 999,
+          scope: 'worker_deploy_only',
+        }),
+        err => err.code === 'LOCK_LEASE_EXPIRED'
+      )
+      assert.equal(stack.mock.state.workerUploads.length, 0)
+      assert.equal(stack.mock.state.workerDeployments.length, 0)
+
+      await assert.rejects(
+        stack.github.mergePullRequest({
+          repo: 'rebelventures/rblvnt',
+          prNumber: 48,
+          expectedBaseBranch: 'main',
+          expectedHeadSha: HEAD_SHA,
+          expectedBaseSha: BASE_SHA,
+          expectedIntegrationSha: INTEGRATION_SHA,
+          fenceToken: 999,
+          scope: 'repo_pr_merge_only',
+        }),
+        err => err.code === 'LOCK_LEASE_EXPIRED'
+      )
+      assert.equal(stack.mock.state.mintedTokens.length, 0)
+      assert.equal(stack.mock.state.mergeCalls.length, 0)
+    } finally {
+      await stack.teardown()
+    }
+  })
+
+  // 6. Worker smoke check on rblvnt-full (when mergeSha IS set) STILL catches mismatched /healthz gitSha!
+  await withTempDir(async dir => {
+    const stack = await buildIsolatedStack(dir)
+    try {
+      stack.mock.state.activeWorkerVersion = NEW_WORKER_VERSION
+      stack.mock.state.newWorkerHealthzSha = DRIFT_HEAD_SHA
+      const smokeRes = await stack.runner.dispatcher.smokeRunner.run({
+        target: 'https://agents.rblvnt.com/healthz',
+        deployedSha: MERGE_SHA,
+        workerDeployedSha: HEAD_SHA,
+        headSha: HEAD_SHA,
+        workerVersionId: NEW_WORKER_VERSION,
+        mergeSha: MERGE_SHA,
+      })
+      assert.equal(smokeRes.ok, false)
+      assert.match(smokeRes.detail, /gitSha mismatch/)
+    } finally {
+      await stack.teardown()
+    }
+  })
+})
+
 test('cryptographic trusted code pin & runtime isolation: enforces real loaded directory, SHA-256 manifest, and NODE_OPTIONS guard (#311)', async () => {
   assert.equal(RELEASE_RUNNER_DEFAULT_ENABLED, false)
 
   await withTempDir(async dir => {
     const { trustedRoot, trustedScripts, manifest } = stagePinnedTrustedRoot(dir)
 
-    // 1. Disabled by default
     const stackDisabled = await buildIsolatedStack(dir, {}, { RELEASE_DISPATCHER_ENABLED: 'false' })
     try {
       const health = await fetch(`${stackDisabled.runnerBaseUrl}/healthz`).then(r => r.json())
@@ -678,7 +1490,6 @@ test('cryptographic trusted code pin & runtime isolation: enforces real loaded d
       await stackDisabled.teardown()
     }
 
-    // 2. Missing cryptographic manifest pin fails closed
     assert.throws(
       () => assertTrustedRunnerEnvironment({
         env: { RELEASE_DISPATCHER_ENABLED: 'true', RELEASE_TRUSTED_RUNNER: 'true' },
@@ -688,7 +1499,6 @@ test('cryptographic trusted code pin & runtime isolation: enforces real loaded d
       err => err.code === 'CODE_PIN_MISSING'
     )
 
-    // 3. NODE_OPTIONS preload injection fails closed
     assert.throws(
       () => assertTrustedRunnerEnvironment({
         env: {
@@ -704,7 +1514,6 @@ test('cryptographic trusted code pin & runtime isolation: enforces real loaded d
       err => err.code === 'UNTRUSTED_RUNTIME_INJECTION'
     )
 
-    // 4. Actual loaded module directory outside codeRoot fails closed (cannot spoof codeRoot string!)
     const fakeEmptyRoot = path.join(dir, 'fake-empty-root')
     fs.mkdirSync(fakeEmptyRoot, { recursive: true })
     assert.throws(
@@ -721,7 +1530,6 @@ test('cryptographic trusted code pin & runtime isolation: enforces real loaded d
       err => err.code === 'UNTRUSTED_CODE_ROOT'
     )
 
-    // 5. Running from inside GITHUB_WORKSPACE or pull_request fails closed
     assert.throws(
       () => assertTrustedRunnerEnvironment({
         env: {
@@ -737,7 +1545,6 @@ test('cryptographic trusted code pin & runtime isolation: enforces real loaded d
       err => err.code === 'UNTRUSTED_CODE_ROOT'
     )
 
-    // 6. 1-byte tamper in pinned trusted runner file immediately triggers CODE_PIN_MISMATCH
     fs.appendFileSync(path.join(trustedScripts, 'release-runner.mjs'), '\n// tampered\n')
     assert.throws(
       () => assertTrustedRunnerEnvironment({
@@ -755,7 +1562,7 @@ test('cryptographic trusted code pin & runtime isolation: enforces real loaded d
   })
 })
 
-test('isolated end-to-end SUCCESS with realistic GitHub/Cloudflare/Worker contracts & post-restart replay guard (#311)', async () => {
+test('isolated end-to-end SUCCESS with realistic GitHub/Cloudflare/Worker contracts, independent policy verification, & post-restart replay guard (#311)', async () => {
   await withTempDir(async dir => {
     const stack = await buildIsolatedStack(dir)
     try {
@@ -777,12 +1584,16 @@ test('isolated end-to-end SUCCESS with realistic GitHub/Cloudflare/Worker contra
       assert.equal(execRes.json.workerVersionId, NEW_WORKER_VERSION)
       assert.equal(execRes.json.mergeSha, MERGE_SHA)
       assert.equal(execRes.json.deployedSha, MERGE_SHA)
+      assert.equal(stack.mock.state.activeWorkerVersion, NEW_WORKER_VERSION)
 
-      // Real Cloudflare negative-capability probes executed (Billing, DNS, D1, Account Tokens)
+      // Independent GitHub installation policy + Cloudflare policy verifier + all 7 negative probes executed
+      assert.ok(stack.mock.state.ghInstallationChecks >= 1)
+      assert.ok(stack.mock.state.cfPolicyChecks >= 1)
       assert.deepEqual(
         [...new Set(stack.mock.state.cfProbeCalls)].sort(),
-        ['account_tokens', 'billing', 'd1_admin', 'dns_zones']
+        ['account_tokens', 'billing', 'd1_admin', 'dns_zones', 'kv_namespaces', 'queues', 'r2_buckets']
       )
+      assert.ok(stack.mock.state.contentRefsFetched.every(ref => ref === HEAD_SHA))
 
       // Worker uploaded all 3 modules fetched from pinned headSha with keep_bindings & AI_BRIEF_ENABLED=false
       assert.equal(stack.mock.state.workerUploads.length, 1)
@@ -802,8 +1613,9 @@ test('isolated end-to-end SUCCESS with realistic GitHub/Cloudflare/Worker contra
       const auditText = JSON.stringify(stack.mock.state.labAuditPosts[0])
       assert.ok(!auditText.includes(stack.sirena.credential))
       assert.ok(!auditText.includes(stack.steve.credential))
-      assert.ok(!auditText.includes('cf-test-deploy-token'))
-      assert.ok(!auditText.includes('acct-test-001'))
+      assert.ok(!auditText.includes(TEST_CF_DEPLOY_TOKEN))
+      assert.ok(!auditText.includes(TEST_CF_POLICY_VERIFIER_TOKEN))
+      assert.ok(!auditText.includes(PINNED_CF_ACCOUNT_ID))
 
       // Restart runner against same SQLite DB -> replay still rejected (AUTH_REPLAY)
       await stack.runner.closeAll()
@@ -845,195 +1657,6 @@ test('isolated end-to-end SUCCESS with realistic GitHub/Cloudflare/Worker contra
   })
 })
 
-test('verified effective token scope & TTL: rejects over-privileged Cloudflare capabilities, long TTLs, and extra GitHub permissions (#311)', async () => {
-  const jwt = createGitHubAppJwt({ appId: '987654', privateKeyPem: TEST_APP_PRIVATE_KEY_PEM })
-  assert.equal(jwt.split('.').length, 3)
-
-  // 1. Cloudflare effective-scope negative probes: ANY forbidden surface returning HTTP 200 fails closed
-  for (const forbiddenCap of ['billing', 'dns_zones', 'd1_admin', 'account_tokens']) {
-    await withTempDir(async dir => {
-      const stack = await buildIsolatedStack(dir, {
-        cfProbeStatus: { billing: 403, dns_zones: 403, d1_admin: 403, account_tokens: 403, [forbiddenCap]: 200 },
-      })
-      try {
-        await assert.rejects(
-          stack.broker.acquireCloudflareDeployToken({ workerName: 'rblvnt-agents', scope: 'worker_deploy_only' }),
-          err => err.code === 'EXCESSIVE_PRIVILEGE' && err.message.includes(forbiddenCap)
-        )
-      } finally {
-        await stack.teardown()
-      }
-    })
-  }
-
-  // 2. Cloudflare token exceeding 90-day max TTL fails closed (CREDENTIAL_TTL_EXCEEDED)
-  await withTempDir(async dir => {
-    const stack = await buildIsolatedStack(dir, {
-      cfTokenVerify: {
-        success: true,
-        result: { id: 'long-lived', status: 'active', expires_on: '2028-12-26T00:00:00Z' },
-      },
-    })
-    try {
-      await assert.rejects(
-        stack.broker.acquireCloudflareDeployToken({ workerName: 'rblvnt-agents', scope: 'worker_deploy_only' }),
-        err => err.code === 'CREDENTIAL_TTL_EXCEEDED'
-      )
-    } finally {
-      await stack.teardown()
-    }
-  })
-
-  // 3. GitHub token with extra unallowlisted permission key OR TTL > 65m fails closed
-  await withTempDir(async dir => {
-    const stack = await buildIsolatedStack(dir, {
-      mintedTokenResponse: {
-        expires_at: '2026-12-26T17:00:00Z',
-        repository_selection: 'selected',
-        repositories: [{ full_name: 'rebelventures/rblvnt' }],
-        permissions: { contents: 'write', pull_requests: 'write', checks: 'read', metadata: 'read', packages: 'read' },
-      },
-    })
-    try {
-      await assert.rejects(
-        stack.broker.mintGitHubMergeToken({ repo: 'rebelventures/rblvnt', scope: 'repo_pr_merge_only' }),
-        err => err.code === 'EXCESSIVE_PRIVILEGE' && /packages/.test(err.message)
-      )
-
-      stack.mock.state.mintedTokenResponse = {
-        expires_at: '2026-12-26T22:00:00Z', // 6 hours > 65m limit
-        repository_selection: 'selected',
-        repositories: [{ full_name: 'rebelventures/rblvnt' }],
-        permissions: { contents: 'write', pull_requests: 'write', checks: 'read', metadata: 'read' },
-      }
-      await assert.rejects(
-        stack.broker.mintGitHubMergeToken({ repo: 'rebelventures/rblvnt', scope: 'repo_pr_merge_only' }),
-        err => err.code === 'CREDENTIAL_TTL_EXCEEDED'
-      )
-    } finally {
-      await stack.teardown()
-    }
-  })
-
-  const redacted = redactSecrets({
-    authorization: 'Bearer secret-token-value-123456789',
-    note: 'leaked rblvnt_req_0123456789abcdef0123456789abcdef in logs',
-  })
-  assert.equal(redacted.authorization, '[REDACTED]')
-  assert.match(redacted.note, /\[REDACTED_IDENTITY_TOKEN\]/)
-})
-
-test('provider-contract & target/lease enforcement: blocks stale-base CI, missing /healthz SHA, target/plan mismatch, and expired fence at provider calls (#311)', async () => {
-  // 1. Target/plan cross-contamination rejected before authorization
-  assert.throws(
-    () => validateTargetAndPlanBinding({
-      repo: 'rebelventures/rblvnt',
-      baseBranch: 'main',
-      targetEnv: 'rblvnt-pages',
-      orderedPlan: [{ action: 'deploy_worker', target: 'rblvnt-agents' }],
-      rollbackPlan: [{ action: 'revert_pr', target: 'rebelventures/rblvnt', previousVersionOrSha: BASE_SHA }],
-    }),
-    err => err.code === 'TARGET_PLAN_MISMATCH'
-  )
-  assert.throws(
-    () => validateTargetAndPlanBinding({
-      repo: 'rebelventures/rblvnt',
-      baseBranch: 'main',
-      targetEnv: 'rblvnt-agents',
-      orderedPlan: [{ action: 'verify_pages', target: 'rblvnt.com' }],
-      rollbackPlan: [{ action: 'rollback_worker', target: 'rblvnt-agents', previousVersionOrSha: PREV_WORKER_VERSION }],
-    }),
-    err => err.code === 'TARGET_PLAN_MISMATCH'
-  )
-
-  // 2. Stale CI run whose created_at predates base commit timestamp -> CI_INTEGRATION_MISMATCH
-  await withTempDir(async dir => {
-    const stack = await buildIsolatedStack(dir, {
-      workflowRuns: {
-        '51990001': {
-          id: 51990001,
-          repository: { full_name: 'rebelventures/rblvnt' },
-          path: '.github/workflows/test.yml',
-          event: 'pull_request',
-          head_sha: HEAD_SHA,
-          created_at: '2026-12-26T15:00:00Z', // Predates BASE_SHA committer.date 15:50:00Z!
-          run_started_at: '2026-12-26T15:00:02Z',
-          pull_requests: [],
-        },
-      },
-    })
-    try {
-      const auth = await signedPost(stack.runnerBaseUrl, '/v1/authorizations', stack.sirena.credential, stack.baseSpec)
-      assert.equal(auth.status, 201)
-      const exec = await signedPost(stack.runnerBaseUrl, '/v1/releases', stack.steve.credential, {
-        ...stack.baseSpec,
-        authorizationId: auth.json.authorizationId,
-      })
-      assert.equal(exec.status, 409)
-      assert.equal(exec.json.errorCode, 'CI_INTEGRATION_MISMATCH')
-      assert.equal(stack.mock.state.workerUploads.length, 0)
-    } finally {
-      await stack.teardown()
-    }
-  })
-
-  // 3. Real Worker /healthz missing gitSha fails closed with MISSING_RECEIPT (no fallback to headSha!)
-  await withTempDir(async dir => {
-    const stack = await buildIsolatedStack(dir, { workerHealthzSha: '' })
-    try {
-      const auth = await signedPost(stack.runnerBaseUrl, '/v1/authorizations', stack.sirena.credential, stack.baseSpec)
-      assert.equal(auth.status, 201)
-      const exec = await signedPost(stack.runnerBaseUrl, '/v1/releases', stack.steve.credential, {
-        ...stack.baseSpec,
-        authorizationId: auth.json.authorizationId,
-      })
-      assert.equal(exec.status, 500)
-      assert.equal(exec.json.errorCode, 'MISSING_RECEIPT')
-      assert.equal(stack.mock.state.mergeCalls.length, 0)
-    } finally {
-      await stack.teardown()
-    }
-  })
-
-  // 4. Provider-boundary lease/fence enforcement: calling deployWorker or mergePullRequest with expired/unheld fenceToken sends ZERO HTTP mutations
-  await withTempDir(async dir => {
-    const stack = await buildIsolatedStack(dir)
-    try {
-      await assert.rejects(
-        stack.cloudflare.deployWorker({
-          workerName: 'rblvnt-agents',
-          headSha: HEAD_SHA,
-          baseSha: BASE_SHA,
-          integrationSha: INTEGRATION_SHA,
-          artifactDigest: SAMPLE_ARTIFACT_DIGEST,
-          fenceToken: 999, // Not held in SQLite!
-          scope: 'worker_deploy_only',
-        }),
-        err => err.code === 'LOCK_LEASE_EXPIRED'
-      )
-      assert.equal(stack.mock.state.workerUploads.length, 0)
-      assert.equal(stack.mock.state.workerDeployments.length, 0)
-
-      await assert.rejects(
-        stack.github.mergePullRequest({
-          repo: 'rebelventures/rblvnt',
-          prNumber: 48,
-          expectedHeadSha: HEAD_SHA,
-          expectedBaseSha: BASE_SHA,
-          expectedIntegrationSha: INTEGRATION_SHA,
-          fenceToken: 999, // Not held in SQLite!
-          scope: 'repo_pr_merge_only',
-        }),
-        err => err.code === 'LOCK_LEASE_EXPIRED'
-      )
-      assert.equal(stack.mock.state.mintedTokens.length, 0)
-      assert.equal(stack.mock.state.mergeCalls.length, 0)
-    } finally {
-      await stack.teardown()
-    }
-  })
-})
-
 test('#129 review/CI-compliant rollback: opens revert PR without bypass when unreviewed, and merges cleanly once independently reviewed + CI-green (#311)', async () => {
   // Path A: Immediate post-smoke failure under zero-bypass #129 -> Worker rolls back to v41,
   // clean revert PR #99 is opened, ZERO bypass merge is attempted, and Lab records ROLLBACK_PENDING_REVIEW_AND_CI.
@@ -1050,19 +1673,20 @@ test('#129 review/CI-compliant rollback: opens revert PR without bypass when unr
       assert.equal(exec.json.errorCode, 'ROLLBACK_FAILED')
       assert.equal(exec.json.requiresManualIntervention, true)
       assert.equal(exec.json.rollback.abortedReason, 'ROLLBACK_PENDING_REVIEW_AND_CI')
-      // Step 1 rollback (Cloudflare Worker v41) completed cleanly
       assert.equal(exec.json.rollback.actions[0].ok, true)
       assert.equal(exec.json.rollback.actions[0].restoredVersionId, PREV_WORKER_VERSION)
-      // Step 2 rollback (GitHub revert PR #99) opened WITHOUT attempting an illegal bypass merge!
+      assert.equal(stack.mock.state.activeWorkerVersion, PREV_WORKER_VERSION)
       assert.equal(exec.json.rollback.actions[1].ok, false)
       assert.equal(exec.json.rollback.actions[1].errorCode, 'ROLLBACK_PENDING_REVIEW_AND_CI')
-      assert.match(exec.json.rollback.actions[1].error, /PR #99/)
+      assert.equal(exec.json.rollback.actions[1].revertPrNumber, 99)
+      assert.equal(exec.json.rollback.actions[1].revertHeadSha, REVERT_COMMIT_SHA)
       assert.equal(stack.mock.state.revertPrCalls.length, 1)
       assert.equal(stack.mock.state.revertMergeCalls.length, 0, 'Must NEVER attempt bypass merge on unreviewed/untested revert PR')
       assert.equal(stack.mock.state.mintedTokens.length, 2)
       assert.equal(stack.mock.state.revokedTokens.length, 2)
       assert.equal(stack.mock.state.labAuditPosts.length, 1)
       assert.match(stack.mock.state.labAuditPosts[0].args.note, /ROLLBACK_PENDING_REVIEW_AND_CI/)
+      assert.match(stack.mock.state.labAuditPosts[0].args.note, /PR#99/)
     } finally {
       await stack.teardown()
     }
@@ -1097,6 +1721,7 @@ test('#129 review/CI-compliant rollback: opens revert PR without bypass when unr
       assert.equal(exec.json.rollback.ok, true)
       assert.equal(exec.json.rollback.actions[0].restoredVersionId, PREV_WORKER_VERSION)
       assert.equal(exec.json.rollback.actions[1].revertCommitSha, REVERT_MERGE_SHA)
+      assert.equal(stack.mock.state.activeWorkerVersion, PREV_WORKER_VERSION)
       assert.equal(stack.mock.state.revertMergeCalls.length, 1)
       assert.equal(stack.mock.state.mintedTokens.length, 3)
       assert.equal(stack.mock.state.revokedTokens.length, 3)
@@ -1125,6 +1750,7 @@ test('#129 review/CI-compliant rollback: opens revert PR without bypass when unr
       assert.equal(exec.json.errorCode, 'CHANGES_REQUESTED')
       assert.equal(exec.json.rollback.ok, true)
       assert.equal(exec.json.rollback.actions[0].restoredVersionId, PREV_WORKER_VERSION)
+      assert.equal(stack.mock.state.activeWorkerVersion, PREV_WORKER_VERSION)
       assert.equal(stack.mock.state.mergeCalls.length, 0)
     } finally {
       await stack.teardown()
@@ -1133,7 +1759,6 @@ test('#129 review/CI-compliant rollback: opens revert PR without bypass when unr
 })
 
 test('separate identities, negative rejections (self-approval, bypass, stale SHA, untrusted CI, wrong target, #221 billing) (#311)', async () => {
-  // Separate identities, cross-role, HMAC tamper, nonce replay, revocation
   await withTempDir(async dir => {
     const stack = await buildIsolatedStack(dir)
     try {
@@ -1178,19 +1803,12 @@ test('separate identities, negative rejections (self-approval, bypass, stale SHA
     }
   })
 
-  // Self-approval rejected
   await withTempDir(async dir => {
     const stack = await buildIsolatedStack(dir, {
       pr: {
-        number: 48,
-        state: 'open',
-        merged: false,
-        merge_commit_sha: INTEGRATION_SHA,
-        draft: false,
-        mergeable: true,
-        user: { login: 'astra-6-3' },
-        head: { sha: HEAD_SHA },
-        base: { ref: 'main', sha: BASE_SHA },
+        number: 48, state: 'open', merged: false, merge_commit_sha: INTEGRATION_SHA,
+        draft: false, mergeable: true, user: { login: 'astra-6-3' },
+        head: { sha: HEAD_SHA }, base: { ref: 'main', sha: BASE_SHA },
       },
     })
     try {
@@ -1202,7 +1820,6 @@ test('separate identities, negative rejections (self-approval, bypass, stale SHA
     }
   })
 
-  // #129 bypass actor rejected
   await withTempDir(async dir => {
     const stack = await buildIsolatedStack(dir, {
       rulesets: [{ ...RULESET_MAIN_SPEC, bypass_actors: [{ actor_id: 1, actor_type: 'RepositoryRole' }] }],
@@ -1221,7 +1838,6 @@ test('separate identities, negative rejections (self-approval, bypass, stale SHA
     }
   })
 
-  // Stale head SHA & base drift rejected
   await withTempDir(async dir => {
     const stack = await buildIsolatedStack(dir)
     try {
@@ -1247,7 +1863,6 @@ test('separate identities, negative rejections (self-approval, bypass, stale SHA
     }
   })
 
-  // Untrusted third-party CI check rejected
   await withTempDir(async dir => {
     const stack = await buildIsolatedStack(dir, {
       checkRunsBySha: {
@@ -1267,7 +1882,6 @@ test('separate identities, negative rejections (self-approval, bypass, stale SHA
     }
   })
 
-  // #221 Billing risk (active cron) rejected
   await withTempDir(async dir => {
     const unsafeWrangler = SAMPLE_WRANGLER_SAFE.replace('"crons": []', '"crons": ["30 */6 * * *"]')
     const stack = await buildIsolatedStack(dir, {
