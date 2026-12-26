@@ -1,7 +1,7 @@
 {
  "treasury": {
   "source": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/pages/xml?data=daily_treasury_yield_curve&field_tdr_date_value=2026",
-  "checked": "2026-12-26T06:42:12+00:00",
+  "checked": "2026-12-26T13:47:22+00:00",
   "failed": false,
   "items": [
    {
@@ -50,7 +50,7 @@
  },
  "auctions": {
   "source": "https://www.treasurydirect.gov/TA_WS/securities/announced?format=json",
-  "checked": "2026-12-26T06:42:12+00:00",
+  "checked": "2026-12-26T13:47:22+00:00",
   "failed": false,
   "items": [
    {
@@ -87,7 +87,7 @@
  },
  "moon": {
   "source": "https://aa.usno.navy.mil/api/moon/phases/date?date=2026-12-26&nump=12",
-  "checked": "2026-12-26T06:42:12+00:00",
+  "checked": "2026-12-26T13:47:22+00:00",
   "failed": false,
   "items": [
    {
@@ -142,7 +142,7 @@
  },
  "energy": {
   "source": "https://www.eia.gov/totalenergy/data/browser/csv.php?tbl=T01.01",
-  "checked": "2026-12-26T06:42:12+00:00",
+  "checked": "2026-12-26T13:47:22+00:00",
   "failed": false,
   "items": [
    {
@@ -269,7 +269,7 @@
  },
  "trade": {
   "source": "https://www.census.gov/foreign-trade/balance/c0004.html",
-  "checked": "2026-12-26T06:42:12+00:00",
+  "checked": "2026-12-26T13:47:22+00:00",
   "failed": false,
   "items": [
    {
@@ -396,7 +396,7 @@
  },
  "ai": {
   "source": "https://metr.org/assets/benchmark_results_1_1.yaml",
-  "checked": "2026-12-26T06:42:12+00:00",
+  "checked": "2026-12-26T13:47:22+00:00",
   "failed": false,
   "items": [
    {
@@ -543,7 +543,7 @@
  },
  "apps": {
   "source": "https://rss.marketingtools.apple.com/api/v2/us/apps/top-paid/10/apps.json",
-  "checked": "2026-12-26T06:42:12+00:00",
+  "checked": "2026-12-26T13:47:22+00:00",
   "failed": false,
   "items": [
    {
@@ -557,15 +557,15 @@
     "name": "Procreate Pocket",
     "url": "https://apps.apple.com/us/app/procreate-pocket/id916366645",
     "rank": 2,
-    "previousRank": 3,
-    "change": 1
+    "previousRank": 2,
+    "change": 0
    },
    {
     "name": "ROLLIE'S: 35mm Film Camera",
     "url": "https://apps.apple.com/us/app/rollies-35mm-film-camera/id6805318319",
     "rank": 3,
-    "previousRank": 2,
-    "change": -1
+    "previousRank": 3,
+    "change": 0
    },
    {
     "name": "2AM CAM",
@@ -575,15 +575,15 @@
     "change": 0
    },
    {
-    "name": "AnkiMobile Flashcards",
-    "url": "https://apps.apple.com/us/app/ankimobile-flashcards/id373493387",
+    "name": "HotSchedules",
+    "url": "https://apps.apple.com/us/app/hotschedules/id294934058",
     "rank": 5,
     "previousRank": 6,
     "change": 1
    },
    {
-    "name": "HotSchedules",
-    "url": "https://apps.apple.com/us/app/hotschedules/id294934058",
+    "name": "AnkiMobile Flashcards",
+    "url": "https://apps.apple.com/us/app/ankimobile-flashcards/id373493387",
     "rank": 6,
     "previousRank": 5,
     "change": -1
@@ -592,36 +592,36 @@
     "name": "FL Studio Mobile",
     "url": "https://apps.apple.com/us/app/fl-studio-mobile/id432850619",
     "rank": 7,
-    "previousRank": 8,
+    "previousRank": 7,
+    "change": 0
+   },
+   {
+    "name": "Tiny Computers",
+    "url": "https://apps.apple.com/us/app/tiny-computers/id6816896250",
+    "rank": 8,
+    "previousRank": 9,
     "change": 1
    },
    {
     "name": "TypeDraw: Your Notebook",
     "url": "https://apps.apple.com/us/app/typedraw-your-notebook/id6822194774",
-    "rank": 8,
-    "previousRank": 7,
-    "change": -1
-   },
-   {
-    "name": "Tiny Computers",
-    "url": "https://apps.apple.com/us/app/tiny-computers/id6816896250",
     "rank": 9,
-    "previousRank": 10,
-    "change": 1
+    "previousRank": 8,
+    "change": -1
    },
    {
-    "name": "Chromagraph Camera",
-    "url": "https://apps.apple.com/us/app/chromagraph-camera/id6803329435",
+    "name": "SkyView®",
+    "url": "https://apps.apple.com/us/app/skyview/id404990064",
     "rank": 10,
-    "previousRank": 9,
-    "change": -1
+    "previousRank": null,
+    "change": null
    }
   ],
-  "previousCheck": "2026-12-25T19:02:10+00:00"
+  "previousCheck": "2026-12-26T06:42:12+00:00"
  },
  "games": {
   "source": "https://store.steampowered.com/api/featuredcategories?cc=us&l=english",
-  "checked": "2026-12-26T06:42:12+00:00",
+  "checked": "2026-12-26T13:47:22+00:00",
   "failed": false,
   "items": [
    {
@@ -656,50 +656,50 @@
     "name": "Bodycam",
     "url": "https://store.steampowered.com/app/2406770/",
     "rank": 5,
-    "previousRank": 9,
-    "change": 4
+    "previousRank": 5,
+    "change": 0
    },
    {
     "name": "Call of Duty®: Modern Warfare® 4",
     "url": "https://store.steampowered.com/app/4435490/",
     "rank": 6,
-    "previousRank": 8,
-    "change": 2
+    "previousRank": 6,
+    "change": 0
    },
    {
     "name": "Baldur's Gate 3",
     "url": "https://store.steampowered.com/app/1086940/",
     "rank": 7,
-    "previousRank": 6,
-    "change": -1
+    "previousRank": 7,
+    "change": 0
    },
    {
     "name": "ELDEN RING",
     "url": "https://store.steampowered.com/app/1245620/",
     "rank": 8,
-    "previousRank": 5,
-    "change": -3
-   },
-   {
-    "name": "Cyberpunk 2077",
-    "url": "https://store.steampowered.com/app/1091500/",
-    "rank": 9,
-    "previousRank": null,
-    "change": null
+    "previousRank": 8,
+    "change": 0
    },
    {
     "name": "Warhammer 40,000: Dawn of War IV",
     "url": "https://store.steampowered.com/app/2272360/",
+    "rank": 9,
+    "previousRank": 10,
+    "change": 1
+   },
+   {
+    "name": "Cyberpunk 2077",
+    "url": "https://store.steampowered.com/app/1091500/",
     "rank": 10,
-    "previousRank": 7,
-    "change": -3
+    "previousRank": 9,
+    "change": -1
    }
   ],
-  "previousCheck": "2026-12-25T19:02:10+00:00"
+  "previousCheck": "2026-12-26T06:42:12+00:00"
  },
  "shoes": {
   "source": "https://www.allbirds.com/collections/mens-shoes?sort_by=best-selling",
-  "checked": "2026-12-26T06:42:12+00:00",
+  "checked": "2026-12-26T13:47:22+00:00",
   "failed": false,
   "items": [
    {
@@ -713,71 +713,71 @@
     "name": "Mens Tree Skippers Jet Black",
     "url": "https://www.allbirds.com/products/mens-tree-skippers-jet-black",
     "rank": 2,
-    "previousRank": null,
-    "change": null
+    "previousRank": 2,
+    "change": 0
    },
    {
     "name": "Allbirds Slipper",
     "url": "https://www.allbirds.com/products/allbirds-slipper",
     "rank": 3,
-    "previousRank": 2,
-    "change": -1
+    "previousRank": 3,
+    "change": 0
    },
    {
     "name": "Mens Tree Runner Nz Mushroom",
     "url": "https://www.allbirds.com/products/mens-tree-runner-nz-mushroom",
     "rank": 4,
-    "previousRank": 3,
-    "change": -1
+    "previousRank": 4,
+    "change": 0
    },
    {
     "name": "Mens Wool Cruiser Natural Black",
     "url": "https://www.allbirds.com/products/mens-wool-cruiser-natural-black",
     "rank": 5,
-    "previousRank": 4,
-    "change": -1
+    "previousRank": 5,
+    "change": 0
    },
    {
     "name": "Mens Trail Runners Swt Natural Black Rugged Khaki",
     "url": "https://www.allbirds.com/products/mens-trail-runners-swt-natural-black-rugged-khaki",
     "rank": 6,
-    "previousRank": 5,
-    "change": -1
+    "previousRank": 6,
+    "change": 0
    },
    {
     "name": "Mens Golf Dashers",
     "url": "https://www.allbirds.com/products/mens-golf-dashers",
     "rank": 7,
-    "previousRank": 6,
-    "change": -1
+    "previousRank": 7,
+    "change": 0
    },
    {
     "name": "Mens Allbirds Slide Natural Black",
     "url": "https://www.allbirds.com/products/mens-allbirds-slide-natural-black",
     "rank": 8,
-    "previousRank": 7,
-    "change": -1
+    "previousRank": 8,
+    "change": 0
    },
    {
     "name": "Mens Cruiser Buoy Yellow Natural White Sole",
     "url": "https://www.allbirds.com/products/mens-cruiser-buoy-yellow-natural-white-sole",
     "rank": 9,
-    "previousRank": 8,
-    "change": -1
+    "previousRank": 9,
+    "change": 0
    },
    {
-    "name": "Mens Wool Runner Nz Dark Navy",
-    "url": "https://www.allbirds.com/products/mens-wool-runner-nz-dark-navy",
+    "name": "Mens Wool Runner Nz Natural Black Blizzard",
+    "url": "https://www.allbirds.com/products/mens-wool-runner-nz-natural-black-blizzard",
     "rank": 10,
-    "previousRank": 9,
-    "change": -1
+    "previousRank": null,
+    "change": null
    }
   ],
-  "previousCheck": "2026-12-25T06:59:33+00:00"
+  "previousCheck": "2026-12-26T06:42:12+00:00"
  },
  "BTC": {
   "source": "https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=86400",
-  "checked": "2026-12-26T06:42:12+00:00",
+  "checked": "2026-12-26T13:47:22+00:00",
   "failed": false,
   "items": [
    [
@@ -2744,7 +2744,7 @@
  },
  "ETH": {
   "source": "https://api.exchange.coinbase.com/products/ETH-USD/candles?granularity=86400",
-  "checked": "2026-12-26T06:42:12+00:00",
+  "checked": "2026-12-26T13:47:22+00:00",
   "failed": false,
   "items": [
    [
@@ -4711,7 +4711,7 @@
  },
  "world": {
   "source": "https://rblvnt-news.nvk8bvbqk5.chatgpt.site/api/news?q=international%20diplomacy%20global%20economy",
-  "checked": "2026-12-26T06:42:12+00:00",
+  "checked": "2026-12-26T13:47:22+00:00",
   "failed": false,
   "items": [
    {
@@ -4719,6 +4719,18 @@
     "publisher": "Hindustan Times",
     "url": "https://www.hindustantimes.com/ht-insight/governance/indias-undersea-cable-diplomacy-critical-initiative-in-data-geopolitics-101798021605105.html",
     "date": "2026-12-24T19:29:00+00:00"
+   },
+   {
+    "title": "Vietnam expands global partnerships in a landmark year for diplomacy",
+    "publisher": "VietNamNet",
+    "url": "https://vietnamnet.vn/en/vietnam-expands-global-partnerships-in-a-landmark-year-for-diplomacy-2587097.html",
+    "date": "2026-12-23T00:05:00+00:00"
+   },
+   {
+    "title": "Openness, innovation and cooperation steer China's 2026 diplomacy",
+    "publisher": "Global Times",
+    "url": "https://www.globaltimes.cn/page/202612/1376733.shtml",
+    "date": "2026-12-22T15:32:00+00:00"
    },
    {
     "title": "G20 diplomacy: Moving Nigeria from the periphery to the centre",
@@ -4731,37 +4743,31 @@
     "publisher": "Sunday World",
     "url": "https://sundayworld.co.za/news/opinion/mxolisi-johannes-ngubeni-bridging-diplomacy-investment-and-africas-economic-transformation/",
     "date": "2026-12-18T00:01:00+00:00"
-   },
-   {
-    "title": "India-US trade deal: An opportunity for India’s rise as an economic superpower in a changing global economy",
-    "publisher": "Times Now on MSN",
-    "url": "https://www.msn.com/en-in/news/other/india-us-trade-deal-an-opportunity-for-india-s-rise-as-an-economic-superpower-in-a-changing-global-economy/ar-AA2jA13z",
-    "date": "2026-12-15T02:35:25+00:00"
    }
   ]
  },
  "technology": {
   "source": "https://rblvnt-news.nvk8bvbqk5.chatgpt.site/api/news?q=AI%20technology%20regulation",
-  "checked": "2026-12-26T06:42:12+00:00",
+  "checked": "2026-12-26T13:47:22+00:00",
   "failed": false,
   "items": [
    {
-    "title": "The hijacking of AI regulation",
-    "publisher": "Washington Examiner on MSN",
-    "url": "https://www.msn.com/en-us/technology/artificial-intelligence/the-hijacking-of-ai-regulation/ar-AA2kl8K3",
-    "date": "2026-12-25T08:00:00+00:00"
-   },
-   {
-    "title": "Kevin O’Leary Slams AI Critics Who Believe ‘Robots Are Going to Eat the Babies’, Says He’s in the ‘Cure Cancer Camp’",
-    "publisher": "Yahoo Finance",
-    "url": "https://finance.yahoo.com/technology/ai/articles/kevin-o-leary-slams-ai-123004896.html",
-    "date": "2026-12-25T04:30:00+00:00"
+    "title": "Europe lost the AI race - can quantum be its second chance?",
+    "publisher": "Euronews on MSN",
+    "url": "https://www.msn.com/en-za/technology/artificial-intelligence/europe-lost-the-ai-race-can-quantum-be-its-second-chance/ar-AA2kmriu",
+    "date": "2026-12-25T22:45:21+00:00"
    },
    {
     "title": "Why Altman Might Want AI Federal Regulations",
     "publisher": "MediaPost",
     "url": "https://www.mediapost.com/publications/article/420326/why-altman-might-want-ai-federal-regulations.html",
     "date": "2026-12-24T09:43:00+00:00"
+   },
+   {
+    "title": "Before Sam Altman and Neel Nanda, these tech leaders demanded AI regulation",
+    "publisher": "Times Now on MSN",
+    "url": "https://www.msn.com/en-in/news/other/before-sam-altman-and-neel-nanda-these-tech-leaders-demanded-ai-regulation/ar-AA2kfjrS",
+    "date": "2026-12-23T21:24:13+00:00"
    },
    {
     "title": "Altman says AI 'models now smarter than people in important ways,' calls for regulation",
@@ -4785,14 +4791,20 @@
  },
  "economy": {
   "source": "https://rblvnt-news.nvk8bvbqk5.chatgpt.site/api/news?q=US%20economy",
-  "checked": "2026-12-26T06:42:12+00:00",
+  "checked": "2026-12-26T13:47:22+00:00",
   "failed": false,
   "items": [
    {
-    "title": "US Economy",
-    "publisher": "CNBC",
-    "url": "https://www.cnbc.com/us-economy/",
-    "date": "2026-12-24T02:08:00+00:00"
+    "title": "America’s aging population is becoming a major concern for economic forecasters",
+    "publisher": "Insider",
+    "url": "https://www.businessinsider.com/america-population-growth-aging-us-economy-labor-impact-2026-12",
+    "date": "2026-12-26T02:15:00+00:00"
+   },
+   {
+    "title": "US economy posts strong growth",
+    "publisher": "Benzinga on MSN",
+    "url": "https://www.msn.com/en-us/money/economy/us-economy-posts-strong-growth/vi-AA2khZrN",
+    "date": "2026-12-24T09:00:00+00:00"
    },
    {
     "title": "US Economic Strength Lifts the Dollar",
@@ -4817,19 +4829,13 @@
     "publisher": "Reuters on MSN",
     "url": "https://www.msn.com/en-us/news/other/us-third-quarter-gdp-growth-unrevised-at-43/ar-AA2kcLps",
     "date": "2026-12-23T06:23:40+00:00"
-   },
-   {
-    "title": "US economic sanctions haven’t fazed its global adversaries",
-    "publisher": "The Wall Street Journal on MSN",
-    "url": "https://www.msn.com/en-us/money/economy/us-economic-sanctions-haven-t-fazed-its-global-adversaries/ar-AA2kc6qf",
-    "date": "2026-12-23T03:36:00+00:00"
    }
   ]
  },
  "defense": {
   "source": "https://rblvnt-news.nvk8bvbqk5.chatgpt.site/api/news?q=US%20defense%20budget",
   "checked": "2026-12-26T06:42:12+00:00",
-  "failed": false,
+  "failed": true,
   "items": [
    {
     "title": "The War In Iran Derails $1.15 Trillion US Defense Bill. Congress' 65-Year Streak Is Now In Jeopardy.",
@@ -4843,11 +4849,12 @@
     "url": "https://www.msn.com/en-us/news/other/us-senate-blocks-defense-policy-bill-approves-fisa-renewal/ar-AA2jYkMB?ocid=BingNewsVerp",
     "date": "2026-12-20T01:17:02+00:00"
    }
-  ]
+  ],
+  "attempted": "2026-12-26T13:47:22+00:00"
  },
  "alliances": {
   "source": "https://rblvnt-news.nvk8bvbqk5.chatgpt.site/api/news?q=NATO%20defense%20spending",
-  "checked": "2026-12-26T06:42:12+00:00",
+  "checked": "2026-12-26T13:47:22+00:00",
   "failed": false,
   "items": [
    {
@@ -4869,28 +4876,28 @@
     "date": "2026-12-23T05:32:53+00:00"
    },
    {
-    "title": "Britain in talks with Nato over what counts as defence spending as 2035 target looms",
-    "publisher": "LBC",
-    "url": "https://www.lbc.co.uk/article/john-heasley-nato-britain-defence-spending-broaden-5HjdpMp_2/",
-    "date": "2026-12-13T12:03:00+00:00"
+    "title": "Neither at war nor at peace, NATO weighs security needs on its eastern flank as new challenges loom",
+    "publisher": "The Dallas Morning News",
+    "url": "https://www.dallasnews.com/news/world/article/neither-at-war-nor-at-peace-nato-weighs-security-22590071.php",
+    "date": "2026-12-20T04:31:00+00:00"
+   },
+   {
+    "title": "Defending Europe: NATO, Russia, and the Rise of the Far Right",
+    "publisher": "TIME",
+    "url": "https://time.com/article/2026/12/19/defending-europe-nato-russia-and-the-rise-of-the-far-right/",
+    "date": "2026-12-19T04:00:00+00:00"
    },
    {
     "title": "John Healey begs NATO to redefine defence spending as Chancellor scrambles to reach target",
     "publisher": "GB News on MSN",
     "url": "https://www.msn.com/en-gb/money/general/john-healey-begs-nato-to-redefine-defence-spending-as-chancellor-scrambles-to-reach-target/ar-AA2jt4z5",
     "date": "2026-12-13T12:01:19+00:00"
-   },
-   {
-    "title": "Britain Lobbies NATO to Broaden Definition of Defence Spending, FT Reports",
-    "publisher": "U.S. News & World Report",
-    "url": "https://www.usnews.com/news/world/articles/2026-12-13/britain-lobbies-nato-to-broaden-definition-of-defence-spending-ft-reports",
-    "date": "2026-12-13T06:41:00+00:00"
    }
   ]
  },
  "fomc": {
   "source": "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm",
-  "checked": "2026-12-26T06:42:12+00:00",
+  "checked": "2026-12-26T13:47:22+00:00",
   "failed": false,
   "items": [
    {
@@ -5500,7 +5507,7 @@
  "reports1067983": {
   "source": "https://stockanalysis.com/stocks/brk.b/filings/",
   "failed": true,
-  "attempted": "2026-12-26T06:42:12+00:00",
+  "attempted": "2026-12-26T13:47:22+00:00",
   "ticker": "BRK.B",
   "name": "Berkshire Hathaway"
  },
