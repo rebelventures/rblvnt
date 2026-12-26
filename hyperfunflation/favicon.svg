@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+<defs>
+  <radialGradient id="bg" cx="50%" cy="45%" r="68%">
+    <stop offset="0%" stop-color="#1e1530"/>
+    <stop offset="100%" stop-color="#090910"/>
+  </radialGradient>
+  <linearGradient id="rim" x1="0%" y1="0%" x2="100%" y2="100%">
+    <stop offset="0%" stop-color="#22e0ff"/>
+    <stop offset="55%" stop-color="#ff3ca8"/>
+    <stop offset="100%" stop-color="#ffc424"/>
+  </linearGradient>
+  <filter id="fa" x="-35%" y="-35%" width="170%" height="170%"><feGaussianBlur stdDeviation="3.4"/></filter>
+  <filter id="ft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="1.5"/></filter>
+  <path id="fc" d="M49.1 10.7L41.4 28.3L30.1 31.7 M32.8 12.2C32.6 12.3 31.9 12.5 31.7 13C30 16.4 24.2 29.3 22.7 32.6C20.7 33.1 13 35 10.9 35.6C10.4 35.8 10.1 36.2 10 36.3 M19.7 39.2L20.8 41C20.5 41.2 19.7 41.8 19.2 42.6C18.8 43.5 18.3 45.2 17.8 46.2C17.3 47.1 16.4 47.9 16.1 48.3 M37.4 39.2L35 45.8"/>
+  <path id="fy" d="M54 13.7C53.7 14.2 52.8 15.1 52.3 16.2C51.3 18.4 49 24.5 48.4 26.4C48.2 26.8 48.6 27.4 48.7 27.6L52.3 28.4L52.5 30.5C52.4 30.7 52.1 31.4 51.5 31.5C50.7 31.7 48.7 31.6 47.7 31.8C46.8 32 46.1 32 45.7 32.8C44.2 35.9 39.8 47.5 38.4 50.6C38.1 51.2 37.9 51.5 37.4 51.7C36.8 52 35.6 52 35.2 52 M35.6 14.6C35.6 15 35.8 16.1 35.5 16.9C34.7 19 31.9 25.5 31.2 27.2 M39 34.1C37.6 34.3 32.6 35 30.7 35.6C29.2 35.9 28.1 35.9 27.3 37.2C25.7 39.9 22.2 49.3 20.8 51.9C20.4 52.7 19.4 53.1 19.1 53.3L16.9 52.9 M11.1 40.3C11.5 40.3 12.4 40.7 13.3 40.5C14.5 40.3 17.1 39 18.2 38.8C19.1 38.7 20 39.5 20.3 39.7"/>
+  <path id="fk" d="M49.1 10.7L41.4 28.3L30.1 31.7 M32.8 12.2C32.6 12.3 31.9 12.5 31.7 13C30 16.4 24.2 29.3 22.7 32.6C20.7 33.1 13 35 10.9 35.6C10.4 35.8 10.1 36.2 10 36.3 M54 13.7C53.7 14.2 52.8 15.1 52.3 16.2C51.3 18.4 49 24.5 48.4 26.4C48.2 26.8 48.6 27.4 48.7 27.6L52.3 28.4L52.5 30.5C52.4 30.7 52.1 31.4 51.5 31.5C50.7 31.7 48.7 31.6 47.7 31.8C46.8 32 46.1 32 45.7 32.8C44.2 35.9 39.8 47.5 38.4 50.6C38.1 51.2 37.9 51.5 37.4 51.7C36.8 52 35.6 52 35.2 52 M35.6 14.6C35.6 15 35.8 16.1 35.5 16.9C34.7 19 31.9 25.5 31.2 27.2 M39 34.1C37.6 34.3 32.6 35 30.7 35.6C29.2 35.9 28.1 35.9 27.3 37.2C25.7 39.9 22.2 49.3 20.8 51.9C20.4 52.7 19.4 53.1 19.1 53.3L16.9 52.9 M11.1 40.3C11.5 40.3 12.4 40.7 13.3 40.5C14.5 40.3 17.4 39.1 18.2 38.8L20.7 40.3C20.2 41.4 18.2 45.5 17.4 46.8C17 47.5 16.3 48.1 16.1 48.3 M37.4 39.2L35 45.8"/>
+</defs>
+<rect x="2.2" y="2.2" width="59.6" height="59.6" rx="14" fill="url(#bg)" stroke="url(#rim)" stroke-opacity="0.78" stroke-width="2.2"/>
+<g fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <g filter="url(#fa)" opacity="0.52">
+    <use href="#fc" stroke="#08deff" stroke-width="7.2"/>
+    <use href="#fy" stroke="#ffbe18" stroke-width="7.2"/>
+  </g>
+  <g filter="url(#ft)" opacity="0.78">
+    <use href="#fc" stroke="#0ce0ff" stroke-width="5.6"/>
+    <use href="#fy" stroke="#ffc420" stroke-width="5.6"/>
+  </g>
+  <use href="#fc" stroke="#0ce0ff" stroke-width="4.3"/>
+  <use href="#fy" stroke="#ffc420" stroke-width="4.3"/>
+  <use href="#fc" stroke="#92f4ff" stroke-width="2.4" opacity="0.94"/>
+  <use href="#fy" stroke="#ffeb8e" stroke-width="2.4" opacity="0.94"/>
+  <use href="#fk" stroke="#ffffff" stroke-width="1.35" opacity="0.99"/>
+</g>
+</svg>
