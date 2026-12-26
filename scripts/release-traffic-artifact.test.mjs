@@ -360,12 +360,12 @@ async function startTrafficMock(overrides = {}) {
 
     // --- Worker /healthz, /mcp, /lab ---
     if (m === 'GET' && p === '/worker/healthz') {
-      if (state.activeWorkerVersion === NEW_WORKER_VERSION && typeof state.onHealthzAfterDeploy === 'function') {
-        state.onHealthzAfterDeploy(state)
-      }
       const isNew = state.activeWorkerVersion === NEW_WORKER_VERSION
       const st = isNew ? state.newWorkerHealthzStatus : state.prevWorkerHealthzStatus
       const sha = isNew ? state.newWorkerHealthzSha : state.prevWorkerHealthzSha
+      if (isNew && typeof state.onHealthzAfterDeploy === 'function') {
+        state.onHealthzAfterDeploy(state)
+      }
       if (st !== 200) return send(st, { error: 'unhealthy' })
       return send(200, { service: 'rblvnt.agents', version: isNew ? '1.4.0' : '1.3.4', status: 'ok', gitSha: sha })
     }

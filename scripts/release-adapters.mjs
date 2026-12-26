@@ -233,16 +233,15 @@ export async function fetchTestedWorkerBundle(githubAdapter, { repo = ALLOWED_RE
 /**
  * Real GitHub REST API adapter using Node 24 built-in fetch (zero dependencies).
  *
- * - Enforces provider-boundary lease fencing (`leaseGuard`) AFTER the last async
- *   check immediately before every mutating API call.
+ * - Enforces provider-boundary lease fencing (`leaseGuard`) immediately before
+ *   every mutating API call.
  * - Matches real GitHub REST contracts for PRs, check-runs on headSha with
  *   merge-commit parent + timestamp verification, GitHub Pages deployments and
  *   builds, and #129 zero-bypass rulesets.
  * - Implements strictly #129 review- and CI-compliant PR rollback: opens a clean
  *   revert PR (zero force push), NEVER attempts an illegal bypass merge if
- *   independent review or required CI is absent, NEVER clobbers intervening
- *   commits (fails closed with ROLLBACK_INTERVENING_CHANGES), and merges ONLY
- *   once live independent exact-head approval and passing trusted CI are verified.
+ *   independent review or required CI is absent, and merges ONLY once live
+ *   independent exact-head approval and passing trusted CI are verified.
  */
 export class GitHubReleaseAdapter {
   constructor({
@@ -648,7 +647,9 @@ export class GitHubReleaseAdapter {
   /**
    * Merges an approved PR using a short-lived, single-repository GitHub App
    * installation token revoked immediately in finally. Enforces active lease
-   * fencing AFTER the last async check immediately before PUT /merge.
+   * fencing, live PR head/baseBranch/baseSha/integrationSha binding, live
+   * branch head, AND 2-parent integration commit verification right at the
+   * provider mutation boundary.
    */
   async mergePullRequest({ repo, prNumber, expectedBaseBranch = null, expectedHeadSha, expectedBaseSha, expectedIntegrationSha, fenceToken, scope }) {
     const [owner, name] = this._assertRepo(repo)
@@ -839,7 +840,12 @@ export class GitHubReleaseAdapter {
    * - Never force-pushes, never clobbers intervening commits (fails closed with
    *   ROLLBACK_INTERVENING_CHANGES if baseBranch moved past mergeSha or is not a
    *   direct child of revertToSha), and never attempts an unreviewed/untested bypass merge.
-   * - Checks active lease AFTER the last async check before every mutating call.
+   * - Reuses an already-open rollback PR for this branch+target SHA if present,
+   *   or opens a clean revert PR using a short-lived token (revoked in finally).
+   * - Verifies live #129 rulesets, live independent exact-head APPROVED review
+   *   (with zero CHANGES_REQUESTED and reviewer !== PR author), live passing
+   *   trusted required CI check (main-tests / worker-tests), AND zero intervening
+   *   changes immediately before merging.
    */
   async revertCommit({ repo, baseBranch, revertToSha, mergeSha = null, fenceToken, scope }) {
     const [owner, name] = this._assertRepo(repo)
@@ -1039,14 +1045,13 @@ export class GitHubReleaseAdapter {
 
 /**
  * Real Cloudflare Workers Versions/Deployments API adapter:
- * - Enforces provider-boundary active lock fencing (`leaseGuard`) AFTER the last
- *   async check immediately before POST /versions, POST /deployments, and rollback.
- * - Fetches the Worker bundle from tested integrationSha AND proves byte-for-byte
- *   module/config digest parity against headSha before upload (#439).
- * - Persists upload ID and activation intent durably in SQLite BEFORE traffic
- *   POST /deployments, reconciles live traffic on lost responses/restarts without
- *   ever overwriting another deployment, and rolls back only when the failed
- *   version is still solely active and the lease is valid (#439).
+ * - Enforces provider-boundary active lock fencing (`leaseGuard`) before BOTH
+ *   POST /versions and POST /deployments (and before rollback POST /deployments).
+ * - Fetches the Worker bundle pinned to exact headSha (never reading unpinned files)
+ *   and verifies SHA-256 digest + #221 fail-closed packaging before uploading.
+ * - Matches real Cloudflare Workers API responses (result.id + deployments versions[])
+ *   and verifies actual live deployedSha from GET ${workerOrigin}/healthz (status==='ok',
+ *   service==='rblvnt.agents', gitSha===headSha) with zero fallback to headSha.
  */
 export class CloudflareReleaseAdapter {
   constructor({
@@ -1165,10 +1170,11 @@ export class CloudflareReleaseAdapter {
     }
   }
 
-  _updateIntent(intentId, patch) {
-    if (intentId && this.stateStore && typeof this.stateStore.updateWorkerActivationIntent === 'function') {
+  _updateIntent(intentId, patch, store = this.stateStore) {
+    const targetStore = store || this.stateStore
+    if (intentId && targetStore && typeof targetStore.updateWorkerActivationIntent === 'function') {
       try {
-        return this.stateStore.updateWorkerActivationIntent(intentId, { ...patch, nowIso: this.now() })
+        return targetStore.updateWorkerActivationIntent(intentId, { ...patch, nowIso: this.now() })
       } catch {
         return null
       }
@@ -1181,14 +1187,14 @@ export class CloudflareReleaseAdapter {
    * activation intent. Never overwrites another deployment and enforces lease
    * verification AFTER the live traffic query before authorizing rollback.
    */
-  async reconcileWorkerTraffic({ workerName, intentId = null, uploadedVersionId, previousVersionId = null, fenceToken = null, creds }) {
+  async reconcileWorkerTraffic({ workerName, intentId = null, uploadedVersionId, previousVersionId = null, fenceToken = null, creds, stateStore = this.stateStore }) {
     const traffic = await this.getCurrentWorkerTraffic({ workerName, creds })
     if (!traffic.ok) {
       this._updateIntent(intentId, {
         status: 'manual_recovery_required',
         observedActiveVersionId: null,
         detail: `traffic_uncertain:${traffic.error || 'unknown'}`,
-      })
+      }, stateStore)
       return {
         outcome: 'uncertain',
         traffic,
@@ -1203,7 +1209,7 @@ export class CloudflareReleaseAdapter {
         status: 'reconciled_unchanged',
         observedActiveVersionId: previousVersionId,
         detail: 'traffic_remained_on_previous_version',
-      })
+      }, stateStore)
       return {
         outcome: 'unchanged',
         traffic,
@@ -1228,7 +1234,7 @@ export class CloudflareReleaseAdapter {
           status: 'manual_recovery_required',
           observedActiveVersionId: uploadedVersionId,
           detail: 'failed_version_active_but_lease_invalid',
-        })
+        }, stateStore)
         return {
           outcome: 'failed_version_active_lease_expired',
           traffic,
@@ -1242,7 +1248,7 @@ export class CloudflareReleaseAdapter {
         status: 'activated',
         observedActiveVersionId: uploadedVersionId,
         detail: 'reconciled_failed_version_active_lease_valid',
-      })
+      }, stateStore)
       return {
         outcome: 'failed_version_active',
         traffic,
@@ -1256,7 +1262,7 @@ export class CloudflareReleaseAdapter {
       status: 'manual_recovery_required',
       observedActiveVersionId: observed,
       detail: 'successor_deployment_or_split_traffic_detected',
-    })
+    }, stateStore)
     return {
       outcome: 'successor_takeover',
       traffic,
@@ -1293,6 +1299,7 @@ export class CloudflareReleaseAdapter {
         previousVersionId: intent.previousVersionId,
         fenceToken,
         creds,
+        stateStore,
       })
 
       let rollback = null
@@ -1304,6 +1311,7 @@ export class CloudflareReleaseAdapter {
           intentId: intent.intentId,
           fenceToken,
           scope,
+          stateStore,
         })
       }
 
@@ -1636,7 +1644,7 @@ export class CloudflareReleaseAdapter {
     }
   }
 
-  async rollbackWorker({ workerName, versionId, failedVersionId = null, intentId = null, fenceToken, scope }) {
+  async rollbackWorker({ workerName, versionId, failedVersionId = null, intentId = null, fenceToken, scope, stateStore = this.stateStore }) {
     check(workerName === ALLOWED_WORKER_NAME, `Disallowed Worker target for rollback: ${String(workerName)}`, 'INVALID_TARGET')
     check(scope === 'worker_deploy_only', `Disallowed Cloudflare rollback scope: ${String(scope)}`, 'EXCESSIVE_PRIVILEGE')
     check(typeof versionId === 'string' && versionId.trim().length >= 4, 'Valid previous versionId required for rollback', 'INVALID_ROLLBACK')
@@ -1653,7 +1661,7 @@ export class CloudflareReleaseAdapter {
         status: 'manual_recovery_required',
         observedActiveVersionId: null,
         detail: `rollback_blocked_traffic_uncertain:${traffic.error || 'unknown'}`,
-      })
+      }, stateStore)
       const err = new Error(
         `MANUAL_RECOVERY_REQUIRED: Unable to verify current Cloudflare Worker traffic before rollback (${traffic.error || 'uncertain'}); refusing to overwrite traffic`
       )
@@ -1687,7 +1695,7 @@ export class CloudflareReleaseAdapter {
         status: 'reconciled_unchanged',
         observedActiveVersionId: targetPrevVersion,
         detail: 'rollback_noop_previous_version_already_active',
-      })
+      }, stateStore)
       return {
         ok: postRollbackHealthOk,
         restoredVersionId: targetPrevVersion,
@@ -1703,7 +1711,7 @@ export class CloudflareReleaseAdapter {
         status: 'manual_recovery_required',
         observedActiveVersionId: observed,
         detail: `rollback_blocked_successor_active:${observed}`,
-      })
+      }, stateStore)
       const err = new Error(
         `MANUAL_RECOVERY_REQUIRED: Refusing to roll back ${workerName} to ${targetPrevVersion}; live traffic is on ${observed} rather than failed version ${failedVersionId}`
       )
@@ -1762,7 +1770,7 @@ export class CloudflareReleaseAdapter {
       status: rollbackOk ? 'rolled_back' : 'manual_recovery_required',
       observedActiveVersionId: restored,
       detail: rollbackOk ? 'rolled_back_and_healthy' : 'rollback_post_health_failed',
-    })
+    }, stateStore)
 
     return {
       ok: rollbackOk,
@@ -1774,8 +1782,8 @@ export class CloudflareReleaseAdapter {
 }
 
 /**
- * Live #221 fail-closed zero-cost billing guard inspecting tested integration
- * Worker config/modules and optional Cloudflare read-only settings before mutation.
+ * Live #221 fail-closed zero-cost billing guard inspecting pinned Worker config/modules
+ * and optional Cloudflare read-only settings before every mutation.
  */
 export class LiveBillingGuardAdapter {
   constructor({
