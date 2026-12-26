@@ -138,7 +138,10 @@ function listenOnLoopback(server) {
 }
 
 function closeServer(server) {
-  return new Promise(resolve => server.close(() => resolve()))
+  return new Promise(resolve => {
+    server.close(() => resolve())
+    if (typeof server.closeAllConnections === 'function') server.closeAllConnections()
+  })
 }
 
 function readReqBody(req) {

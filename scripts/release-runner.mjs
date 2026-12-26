@@ -612,6 +612,7 @@ export function createReleaseRunnerServer({
         if (ownsIdentityStore && sharedIdentityStore) sharedIdentityStore.close()
         resolve()
       })
+      if (typeof server.closeIdleConnections === 'function') server.closeIdleConnections()
     })
 
   return {
