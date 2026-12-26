@@ -143,6 +143,23 @@ async function indexReading(){
 
 
 // Cached, scheduler-only AI. Public traffic cannot enter the inference path.
+// Immutable zero-cost ceilings: Glitch cannot override or relax these bounds at runtime.
+export const BILLING_LIMITS=Object.freeze({
+  maxFreeCalls:30,
+  maxGrantWindowDays:31,
+  maxAiNeuronsPerDay:2000,
+  maxExternalCallsPerSlot:5,
+  aiRunTimeoutMs:15000,
+  externalTimeoutMs:12000,
+  maxExternalResponseBytes:262144,
+  maxLiveJsonBytes:4194304,
+  breaker429Threshold:2,
+  breakerErrorThreshold:3,
+  breakerCooldownMs:24*3600000,
+  breakerMaxCooldownMs:48*3600000,
+  telemetryDailyWriteCap:40000
+})
+const BREAKER_STATES=Object.freeze(['closed','open','half_open','tripped_billing'])
 const briefModel='@cf/meta/llama-3.3-70b-instruct-fp8-fast'
 const briefPeriod=6*3600000
 const briefCaveat='Experimental AI synthesis of selected headlines, not independent fact-checking. Headlines may be incomplete, inaccurate or about the same event. This does not change the Apocalypse Index or predict outcomes.'
@@ -152,11 +169,72 @@ const briefSchema=[
   'CREATE TABLE IF NOT EXISTS glitch_usage(provider TEXT PRIMARY KEY,used INTEGER NOT NULL,last_day INTEGER NOT NULL)',
   'CREATE TABLE IF NOT EXISTS glitch_memory(slot INTEGER PRIMARY KEY,body TEXT NOT NULL)',
   'CREATE TABLE IF NOT EXISTS ai_brief_attempt (slot INTEGER PRIMARY KEY)',
-  'CREATE TABLE IF NOT EXISTS ai_brief_cache (id INTEGER PRIMARY KEY CHECK(id=1), generated INTEGER NOT NULL, body TEXT NOT NULL)'
+  'CREATE TABLE IF NOT EXISTS ai_brief_cache (id INTEGER PRIMARY KEY CHECK(id=1), generated INTEGER NOT NULL, body TEXT NOT NULL)',
+  'CREATE TABLE IF NOT EXISTS glitch_breaker(provider TEXT PRIMARY KEY,state TEXT NOT NULL,failures INTEGER NOT NULL,opened_at INTEGER NOT NULL,cooldown_until INTEGER NOT NULL,reason TEXT NOT NULL)',
+  'CREATE TABLE IF NOT EXISTS glitch_ai_daily(day INTEGER PRIMARY KEY,neurons INTEGER NOT NULL)',
+  'CREATE TABLE IF NOT EXISTS glitch_slot_calls(slot INTEGER PRIMARY KEY,calls INTEGER NOT NULL)'
 ]
+const briefReady=new WeakMap()
 async function ensureBrief(db){
   if(!db)throw Error('Brief storage unavailable')
-  await db.batch(briefSchema.map(sql=>db.prepare(sql).bind()))
+  if(!briefReady.has(db))briefReady.set(db,db.batch(briefSchema.map(sql=>db.prepare(sql).bind())).catch(e=>{briefReady.delete(db);throw e}))
+  await briefReady.get(db)
+}
+async function readJsonBounded(response,maxBytes){
+  const len=Number(response.headers?.get?.('content-length'))
+  if(Number.isFinite(len)&&len>maxBytes){
+    try{await response.body?.cancel?.()}catch{}
+    throw Error('Response too large')
+  }
+  if(!response.body?.getReader){
+    const text=await response.text()
+    if(new TextEncoder().encode(text).length>maxBytes)throw Error('Response too large')
+    return JSON.parse(text)
+  }
+  const reader=response.body.getReader()
+  const decoder=new TextDecoder('utf-8',{fatal:false})
+  let bytes=0,raw=''
+  try{
+    for(;;){
+      const {value,done}=await reader.read()
+      if(done)break
+      bytes+=value.byteLength
+      if(bytes>maxBytes){
+        try{await reader.cancel()}catch{}
+        throw Error('Response too large')
+      }
+      raw+=decoder.decode(value,{stream:true})
+    }
+    raw+=decoder.decode()
+  }finally{
+    try{reader.releaseLock()}catch{}
+  }
+  return JSON.parse(raw)
+}
+function estimateBriefNeurons(request){
+  const inputChars=JSON.stringify(request?.messages||[]).length
+  const inputTokens=Math.ceil(inputChars/3)
+  const outputTokens=Number.isInteger(request?.max_tokens)&&request.max_tokens>0?request.max_tokens:650
+  return Math.ceil((inputTokens*0.027+outputTokens*0.205)*1.1)
+}
+async function reserveAiNeurons(db,neurons,now,limit=BILLING_LIMITS.maxAiNeuronsPerDay){
+  if(!db||!Number.isFinite(neurons)||neurons<=0||!Number.isFinite(limit)||limit<=0||neurons>limit)return false
+  const today=Math.floor(now/day)
+  try{
+    const r=await db.prepare(`INSERT INTO glitch_ai_daily(day,neurons) VALUES(?,?)
+      ON CONFLICT(day) DO UPDATE SET neurons=neurons+excluded.neurons
+      WHERE neurons>=0 AND neurons+excluded.neurons<=?`).bind(today,neurons,limit).run()
+    if(r?.meta?.changes!==1)return false
+    await db.prepare('DELETE FROM glitch_ai_daily WHERE day<?').bind(today-7).run().catch(()=>{})
+    return true
+  }catch{return false}
+}
+function runWithTimeout(promise,ms){
+  let timer
+  return Promise.race([
+    promise,
+    new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('AI timeout')),ms)})
+  ]).finally(()=>clearTimeout(timer))
 }
 function briefText(s,max){
   return typeof s==='string'?s.replace(/[\x00-\x1f\x7f-\x9f]/g,' ').trim().slice(0,max):''
@@ -213,35 +291,163 @@ async function readBrief(db,now=Date.now()){
 }
 // Scheduled jobs only. External credentials alone never authorize spending.
 // Each grant is a finite count of attempts, with no automatic refill.
-const services={
+const services=Object.freeze({
   groq:'https://api.groq.com/openai/v1/chat/completions',
   openrouter:'https://openrouter.ai/api/v1/chat/completions',
   exa:'https://api.exa.ai/search',
   tavily:'https://api.tavily.com/search',
   firecrawl:'https://api.firecrawl.dev/v2/scrape'
-}
+})
 function allowance(env,name,now){
+  if(!env||!Object.hasOwn(services,name)||!Number.isFinite(now))return 0
   const prefix=name.toUpperCase()
   const grant=env[prefix+'_FREE_CALLS']
   const until=Date.parse(env[prefix+'_FREE_UNTIL'])
   if(env.AI_BRIEF_ENABLED!=='true'||env[prefix+'_FREE_ONLY']!=='true'||
     !env[prefix+'_API_KEY']?.trim()||!/^([1-9]|[12][0-9]|30)$/.test(grant)||
-    !(until>now&&until-now<=31*day))return 0
-  return Number(grant)
+    !(until>now&&until-now<=BILLING_LIMITS.maxGrantWindowDays*day))return 0
+  return Math.min(Number(grant),BILLING_LIMITS.maxFreeCalls)
 }
-async function external(env,name,payload,now){
+function slotExternalCap(env){
+  const raw=env?.GLITCH_MAX_EXTERNAL_PER_SLOT
+  if(raw===undefined||raw==='')return BILLING_LIMITS.maxExternalCallsPerSlot
+  if(!/^[1-5]$/.test(String(raw)))return 0
+  return Math.min(Number(raw),BILLING_LIMITS.maxExternalCallsPerSlot)
+}
+function isZeroPriceOpenRouterPayload(payload){
+  const model=payload?.model
+  const freeModel=typeof model==='string'&&(model==='openrouter/free'||model.endsWith(':free'))
+  const mp=payload?.provider?.max_price
+  const zeroPrice=mp&&mp.prompt===0&&mp.completion===0&&mp.request===0
+  const noPlugins=!payload?.plugins?.length
+  return !!(freeModel&&zeroPrice&&noPlugins)
+}
+async function acquireBreaker(db,name,now){
+  try{
+    const row=await db.prepare('SELECT state,failures,opened_at,cooldown_until,reason FROM glitch_breaker WHERE provider=?').bind(name).first()
+    if(!row)return {allowed:true,probe:false,prevCooldown:0}
+    if(!BREAKER_STATES.includes(row.state))return {allowed:false,probe:false,prevCooldown:0}
+    if(row.state==='closed')return {allowed:true,probe:false,prevCooldown:0}
+    if(row.state==='tripped_billing'||row.state==='half_open')return {allowed:false,probe:false,prevCooldown:0}
+    if(!Number.isFinite(row.cooldown_until)||now<row.cooldown_until)return {allowed:false,probe:false,prevCooldown:0}
+    const claim=await db.prepare(`UPDATE glitch_breaker SET state='half_open',cooldown_until=?
+      WHERE provider=? AND state='open' AND cooldown_until<=?`).bind(now+BILLING_LIMITS.externalTimeoutMs*2,name,now).run()
+    return {allowed:claim?.meta?.changes===1,probe:claim?.meta?.changes===1,prevCooldown:row.cooldown_until}
+  }catch{return {allowed:false,probe:false,prevCooldown:0}}
+}
+async function recordBreakerSuccess(db,name){
+  try{
+    await db.prepare(`INSERT INTO glitch_breaker(provider,state,failures,opened_at,cooldown_until,reason)
+      VALUES(?,'closed',0,0,0,'ok')
+      ON CONFLICT(provider) DO UPDATE SET state='closed',failures=0,opened_at=0,cooldown_until=0,reason='ok'
+      WHERE glitch_breaker.state!='tripped_billing'`).bind(name).run()
+  }catch{}
+}
+async function recordBreakerFailure(db,name,kind,now,wasProbe){
+  try{
+    const billing=kind==='billing'
+    const cur=await db.prepare('SELECT state,failures,opened_at,cooldown_until FROM glitch_breaker WHERE provider=?').bind(name).first()
+    if(cur?.state==='tripped_billing')return
+    const failures=(Number.isInteger(cur?.failures)&&cur.failures>=0?cur.failures:0)+1
+    let nextState='closed',openedAt=cur?.opened_at||0,cooldownUntil=cur?.cooldown_until||0
+    if(billing){
+      nextState='tripped_billing';openedAt=now;cooldownUntil=Number.MAX_SAFE_INTEGER
+    }else if(wasProbe){
+      nextState='open';openedAt=now;cooldownUntil=now+BILLING_LIMITS.breakerMaxCooldownMs
+    }else{
+      const threshold=kind==='rate_limit'?BILLING_LIMITS.breaker429Threshold:BILLING_LIMITS.breakerErrorThreshold
+      if(failures>=threshold){
+        nextState='open';openedAt=now;cooldownUntil=now+BILLING_LIMITS.breakerCooldownMs
+      }
+    }
+    await db.prepare(`INSERT INTO glitch_breaker(provider,state,failures,opened_at,cooldown_until,reason)
+      VALUES(?,?,?,?,?,?)
+      ON CONFLICT(provider) DO UPDATE SET
+        state=CASE WHEN glitch_breaker.state='tripped_billing' THEN 'tripped_billing' ELSE excluded.state END,
+        failures=excluded.failures,
+        opened_at=CASE WHEN glitch_breaker.state='tripped_billing' THEN glitch_breaker.opened_at ELSE excluded.opened_at END,
+        cooldown_until=CASE WHEN glitch_breaker.state='tripped_billing' THEN glitch_breaker.cooldown_until ELSE excluded.cooldown_until END,
+        reason=CASE WHEN glitch_breaker.state='tripped_billing' THEN glitch_breaker.reason ELSE excluded.reason END`)
+      .bind(name,nextState,failures,openedAt,cooldownUntil,kind).run()
+  }catch{}
+}
+export async function external(env,name,payload,now=Date.now(),timeoutMs=BILLING_LIMITS.externalTimeoutMs){
+  if(!env?.OBS||!Object.hasOwn(services,name))return null
   const limit=allowance(env,name,now)
   if(!limit)return null
-  const permit=await env.OBS.prepare(`INSERT INTO glitch_usage(provider,used,last_day) VALUES(?,1,?)
-    ON CONFLICT(provider) DO UPDATE SET used=used+1,last_day=excluded.last_day
-    WHERE used<? AND last_day<excluded.last_day`).bind(name,Math.floor(now/day),limit).run()
-  if(permit.meta?.changes!==1)return null
+  const slotCap=slotExternalCap(env)
+  if(!slotCap)return null
+  if(!Number.isFinite(timeoutMs)||timeoutMs<=0||timeoutMs>BILLING_LIMITS.externalTimeoutMs)return null
+  if(name==='openrouter'&&!isZeroPriceOpenRouterPayload(payload))return null
+  const db=env.OBS
+  try{await ensureBrief(db)}catch{return null}
+  const b=await acquireBreaker(db,name,now)
+  if(!b.allowed)return null
+  const revertProbe=async()=>{
+    if(!b.probe)return
+    try{await db.prepare("UPDATE glitch_breaker SET state='open',cooldown_until=? WHERE provider=? AND state='half_open'").bind(b.prevCooldown,name).run()}catch{}
+  }
+  const today=Math.floor(now/day)
+  const slot=Math.floor(now/briefPeriod)
+  try{
+    const curSlot=await db.prepare('SELECT calls FROM glitch_slot_calls WHERE slot=?').bind(slot).first()
+    if(curSlot&&(!Number.isInteger(curSlot.calls)||curSlot.calls<0||curSlot.calls>=slotCap)){
+      await revertProbe()
+      return null
+    }
+  }catch{
+    await revertProbe()
+    return null
+  }
+  let permit
+  try{
+    permit=await db.prepare(`INSERT INTO glitch_usage(provider,used,last_day) VALUES(?,1,?)
+      ON CONFLICT(provider) DO UPDATE SET used=used+1,last_day=excluded.last_day
+      WHERE used>=0 AND used<? AND last_day<excluded.last_day`).bind(name,today,limit).run()
+  }catch{
+    await revertProbe()
+    return null
+  }
+  if(permit?.meta?.changes!==1){
+    await revertProbe()
+    return null
+  }
+  let slotPermit
+  try{
+    slotPermit=await db.prepare(`INSERT INTO glitch_slot_calls(slot,calls) VALUES(?,1)
+      ON CONFLICT(slot) DO UPDATE SET calls=calls+1 WHERE calls>=0 AND calls<?`).bind(slot,slotCap).run()
+    await db.prepare('DELETE FROM glitch_slot_calls WHERE slot<?').bind(slot-28).run().catch(()=>{})
+  }catch{
+    await revertProbe()
+    return null
+  }
+  if(slotPermit?.meta?.changes!==1){
+    await revertProbe()
+    return null
+  }
   const key=env[name.toUpperCase()+'_API_KEY']
   const auth=name==='exa'?{'x-api-key':key}:{Authorization:'Bearer '+key}
-  const response=await fetch(services[name],{method:'POST',redirect:'error',signal:AbortSignal.timeout(12000),
-    headers:{...auth,'Content-Type':'application/json'},body:JSON.stringify(payload)})
-  if(!response.ok)throw Error('Provider unavailable')
-  return response.json()
+  let response
+  try{
+    response=await fetch(services[name],{method:'POST',redirect:'error',signal:AbortSignal.timeout(timeoutMs),
+      headers:{...auth,'Content-Type':'application/json'},body:JSON.stringify(payload)})
+  }catch{
+    await recordBreakerFailure(db,name,'transport',now,b.probe)
+    throw Error('Provider unavailable')
+  }
+  if(!response.ok){
+    const kind=[401,402,403].includes(response.status)?'billing':response.status===429?'rate_limit':'http_'+response.status
+    await recordBreakerFailure(db,name,kind,now,b.probe)
+    throw Error(kind==='billing'?'Provider billing or auth blocked':'Provider unavailable')
+  }
+  try{
+    const data=await readJsonBounded(response,BILLING_LIMITS.maxExternalResponseBytes)
+    await recordBreakerSuccess(db,name)
+    return data
+  }catch{
+    await recordBreakerFailure(db,name,'invalid_response',now,b.probe)
+    throw Error('Provider response invalid')
+  }
 }
 async function fallback(env,request,sources,now){
   const messages=request.messages.map((m,i)=>i?m:{...m,content:m.content+' Schema: '+JSON.stringify(briefOutputSchema)})
@@ -275,24 +481,41 @@ async function research(env,now){
     }catch{console.warn('Glitch discovery unavailable: '+name)}
   }
 }
-async function glitchStatus(env,now=Date.now()){
-  const db=env.OBS
+export async function glitchStatus(env,now=Date.now()){
+  const db=env?.OBS
+  if(!db)throw Error('Brief storage unavailable')
   const today=Math.floor(now/day)
   const current=await db.prepare('SELECT COUNT(*) AS n FROM ai_brief_attempt WHERE slot>=? AND slot<?').bind(today*4,today*4+4).first()
+  let breakers=new Map()
+  try{
+    breakers=new Map((await db.prepare('SELECT provider,state,failures,cooldown_until FROM glitch_breaker LIMIT 10').all()).results.map(r=>[r.provider,r]))
+  }catch{}
+  let usedNeurons=0
+  try{
+    const nRow=await db.prepare('SELECT neurons FROM glitch_ai_daily WHERE day=?').bind(today).first()
+    if(Number.isFinite(nRow?.neurons)&&nRow.neurons>=0)usedNeurons=nRow.neurons
+  }catch{}
   const providers={}
   for(const name of Object.keys(services)){
     const row=await db.prepare('SELECT used,last_day FROM glitch_usage WHERE provider=?').bind(name).first()
-    const remaining=Math.max(0,allowance(env,name,now)-(row?.used||0))
-    providers[name]={remaining,availableToday:remaining>0&&!(row?.last_day>=today)}
+    const validUsed=!row||(Number.isInteger(row.used)&&row.used>=0)
+    const remaining=validUsed?Math.max(0,allowance(env,name,now)-(row?.used||0)):0
+    const b=breakers.get(name)
+    const validBreaker=!b||BREAKER_STATES.includes(b.state)
+    const bState=!b?'closed':validBreaker?b.state:'unknown'
+    const bBlocked=!validBreaker||bState==='tripped_billing'||bState==='half_open'||(bState==='open'&&(!Number.isFinite(b.cooldown_until)||now<b.cooldown_until))
+    const cooldownUntil=bState==='open'&&Number.isFinite(b.cooldown_until)&&b.cooldown_until<Number.MAX_SAFE_INTEGER?new Date(b.cooldown_until).toISOString():null
+    providers[name]={remaining,availableToday:validUsed&&remaining>0&&!(row?.last_day>=today)&&!bBlocked,breaker:{state:bState,failures:b?.failures||0,cooldownUntil}}
   }
   const memory=await db.prepare('SELECT body FROM glitch_memory WHERE slot>? ORDER BY slot DESC LIMIT 28').bind(Math.floor(now/briefPeriod)-28).all()
-  return {scope:'Local attempt limits only',enabled:env.AI_BRIEF_ENABLED==='true',slotsLeftToday:4-current.n,providers,
-    history:memory.results.map(r=>JSON.parse(r.body))}
+  return {scope:'Local attempt limits only',enabled:env.AI_BRIEF_ENABLED==='true',slotsLeftToday:Math.max(0,4-current.n),
+    neurons:{usedToday:usedNeurons,limitPerDay:BILLING_LIMITS.maxAiNeuronsPerDay,remainingToday:Math.max(0,BILLING_LIMITS.maxAiNeuronsPerDay-usedNeurons)},
+    providers,history:memory.results.map(r=>JSON.parse(r.body))}
 }
 
 // Actual current UTC bucket means duplicate or delayed cron events cannot exceed
 // four scheduled jobs per UTC day, including failures. Never retry a slot.
-export async function refreshBrief(env,now=Date.now(),getArchive=()=>load(archive,300)){
+export async function refreshBrief(env,now=Date.now(),getArchive=()=>load(archive,300),opts={}){
   if(!env?.AI||env.AI_BRIEF_ENABLED!=='true'||!env.OBS)return 'disabled'
   const db=env.OBS
   await ensureBrief(db)
@@ -310,9 +533,15 @@ export async function refreshBrief(env,now=Date.now(),getArchive=()=>load(archiv
     ],
     temperature:0.1,max_tokens:650,response_format:{type:'json_schema',json_schema:briefOutputSchema}
   }
+  const aiTimeout=Number.isFinite(opts?.aiTimeoutMs)&&opts.aiTimeoutMs>0?Math.min(opts.aiTimeoutMs,BILLING_LIMITS.aiRunTimeoutMs):BILLING_LIMITS.aiRunTimeoutMs
+  const neuronLimit=Number.isFinite(opts?.aiNeuronLimit)&&opts.aiNeuronLimit>0?Math.min(opts.aiNeuronLimit,BILLING_LIMITS.maxAiNeuronsPerDay):BILLING_LIMITS.maxAiNeuronsPerDay
   let result, failure='Inference unavailable'
   try{
-    const response=await env.AI.run(briefModel,request)
+    if(!await reserveAiNeurons(db,estimateBriefNeurons(request),now,neuronLimit)){
+      failure='AI daily neuron budget exhausted'
+      throw Error(failure)
+    }
+    const response=await runWithTimeout(env.AI.run(briefModel,request),aiTimeout)
     failure='Invalid inference response'
     result={provider:'cloudflare',model:briefModel,brief:validateBrief(response?.response,sources)}
   }catch{
@@ -415,7 +644,7 @@ const agentHeaders={'User-Agent':'RBLVNT data service (https://github.com/rebelv
 async function liveJson(url,ttl){
   const r=await fetch(url,{headers:url.startsWith('https://api.weather.gov/')?{...agentHeaders,Accept:'application/geo+json'}:agentHeaders,redirect:'manual',signal:AbortSignal.timeout(10000),cf:{cacheEverything:true,cacheTtl:ttl}})
   if(!r.ok)throw Error('Unavailable')
-  return r.json()
+  return readJsonBounded(r,BILLING_LIMITS.maxLiveJsonBytes)
 }
 async function filings({cik,form='all'}){
   const id=cik.padStart(10,'0')
@@ -628,7 +857,7 @@ const object=x=>x!==null && typeof x==='object' && !Array.isArray(x)
 async function load(url,ttl) {
   const response=await fetch(url,{signal:AbortSignal.timeout(12000),cf:{cacheEverything:true,cacheTtl:ttl}})
   if(!response.ok) throw Error()
-  return response.json()
+  return readJsonBounded(response,BILLING_LIMITS.maxLiveJsonBytes)
 }
 
 const tipInfo=Object.freeze({
@@ -999,7 +1228,7 @@ const schema=`CREATE TABLE IF NOT EXISTS signals(
  category TEXT NOT NULL, asn INTEGER, visitor TEXT NOT NULL)`
 const ready=new WeakMap()
 async function ensure(db){
-  if(!ready.has(db)) ready.set(db,db.batch([schema,'CREATE TABLE IF NOT EXISTS network_key (period INTEGER PRIMARY KEY, salt TEXT NOT NULL)','CREATE INDEX IF NOT EXISTS signals_time ON signals(ts)']
+  if(!ready.has(db)) ready.set(db,db.batch([schema,'CREATE TABLE IF NOT EXISTS network_key (period INTEGER PRIMARY KEY, salt TEXT NOT NULL)','CREATE INDEX IF NOT EXISTS signals_time ON signals(ts)','CREATE TABLE IF NOT EXISTS telemetry_daily (day INTEGER PRIMARY KEY, writes INTEGER NOT NULL)']
     .map(sql=>db.prepare(sql).bind())).catch(e=>{ready.delete(db);throw e}))
   await ready.get(db)
 }
@@ -1046,7 +1275,21 @@ async function signals(db,since){
   const [traffic,networks,visits]=(await db.batch(queries.map(q=>db.prepare(q).bind(since)))).map(r=>r.results)
   return {traffic,networks,...visits[0]}
 }
-async function record(db,req,sid,kind,client,ok,secret,now){
+async function reserveTelemetryWrite(db,now,cap=BILLING_LIMITS.telemetryDailyWriteCap){
+  const limit=Number.isInteger(cap)&&cap>0?Math.min(cap,BILLING_LIMITS.telemetryDailyWriteCap):0
+  if(!db||!limit||!Number.isFinite(now))return false
+  try{
+    await ensure(db)
+    const today=Math.floor(now/day)
+    const [permit]=await db.batch([
+      db.prepare('INSERT INTO telemetry_daily(day,writes) VALUES(?,1) ON CONFLICT(day) DO UPDATE SET writes=writes+1 WHERE writes>=0 AND writes<? RETURNING writes').bind(today,limit),
+      db.prepare('DELETE FROM telemetry_daily WHERE day<?').bind(today-7)
+    ])
+    return Array.isArray(permit?.results)&&permit.results.length===1
+  }catch{return false}
+}
+export async function record(db,req,sid,kind,client,ok,secret,now,writeCap=BILLING_LIMITS.telemetryDailyWriteCap){
+  if(!await reserveTelemetryWrite(db,now,writeCap))return
   const token=/^[0-9a-f-]{36}$/.test(sid)?sid:''
   const hash=token?Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token))).slice(0,12)).join('.'):''
   const cc=req.cf?.country||''
@@ -1099,14 +1342,26 @@ async fetch(req,env,ctx){
 }
 }
 
+async function cachedPublicJson(req,ctx,cachePath,ttl,build,errorBody,shouldCache=()=>true){
+  const cache=Reflect.get(globalThis,'caches')?.default
+  const key=new Request(new URL(cachePath,req.url))
+  try{
+    const hit=await cache?.match(key)
+    if(hit)return hit
+    const data=await build()
+    const cacheable=shouldCache(data)
+    const response=Response.json(data,{headers:{...publicHeaders,'Cache-Control':cacheable?'public,max-age='+ttl:'no-store'}})
+    if(cache&&cacheable)ctx?.waitUntil?.(cache.put(key,response.clone()))
+    return response
+  }catch{return Response.json(errorBody,{headers:{...publicHeaders,'Cache-Control':'no-store'},status:503})}
+}
 async function routeRequest(req,env,ctx){
   const path=new URL(req.url).pathname
   if([labMetadata,'/.well-known/oauth-protected-resource','/.well-known/oauth-authorization-server','/lab/authorize','/lab/register','/lab/token'].includes(path))return labOAuth(req,env,path)
   if(path==='/lab'||path==='/lab/mcp')return labRoute(req,env,path)
-  if(path==='/glitch.json' && req.method==='GET'){
-    try{return Response.json(await glitchStatus(env),{headers:publicHeaders})}
-    catch{return Response.json({status:'warming_up'},{headers:publicHeaders,status:503})}
-  }
+  if(path==='/glitch.json' && req.method==='GET')return cachedPublicJson(req,ctx,'/glitch.json',60,()=>glitchStatus(env),{status:'warming_up'})
+  if(path==='/intelligence.json' && req.method==='GET')return cachedPublicJson(req,ctx,'/intelligence.json',60,()=>readBrief(env?.OBS),{status:'unavailable'},d=>d?.status!=='unavailable')
+  if(path==='/reviews' && req.method==='GET')return cachedPublicJson(req,ctx,'/reviews',30,()=>reviews(env?.OBS),{error:'Unavailable'})
   if(path==='/activity' && req.method==='GET'){
     const cache=Reflect.get(globalThis,'caches')?.default
     const key=new Request(new URL('/activity',req.url))
@@ -1114,7 +1369,7 @@ async function routeRequest(req,env,ctx){
       const hit=await cache?.match(key)
       if(hit) return hit
       const response=Response.json(await report(env.OBS),{headers:publicHeaders})
-      if(cache) ctx.waitUntil(cache.put(key,response.clone()))
+      if(cache) ctx?.waitUntil?.(cache.put(key,response.clone()))
       return response
     } catch {return Response.json({error:'unavailable'},{headers:{...publicHeaders,'Cache-Control':'no-store'},status:503})}
   }
