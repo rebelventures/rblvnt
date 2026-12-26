@@ -23,6 +23,133 @@ function Assert-Check {
     }
 }
 
+$crcTable = New-Object int64[] 256
+for ($n = 0; $n -lt 256; $n++) {
+    [int64]$c = [int64]$n
+    for ($k = 0; $k -lt 8; $k++) {
+        if (($c -band 1L) -ne 0L) { $c = 3988292384L -bxor ([int64][Math]::Floor($c / 2.0)) } else { $c = [int64][Math]::Floor($c / 2.0) }
+    }
+    $crcTable[$n] = $c
+}
+
+function Get-Crc32 {
+    param([byte[]]$Data, [int]$Offset, [int]$Length)
+    [int64]$c = 4294967295L
+    for ($i = 0; $i -lt $Length; $i++) {
+        $idx = [int](($c -bxor [int64]$Data[$Offset + $i]) -band 255L)
+        $c = $script:crcTable[$idx] -bxor ([int64][Math]::Floor($c / 256.0))
+    }
+    return ($c -bxor 4294967295L)
+}
+
+$verifiedEmbeddedSha256 = @{
+    "assets/coming-soon.svg"             = "fd318a595a44ac6bccbaff613b2679abafb1eaaf593c0dda94a0b7e285d3350e"
+    "assets/brick-wall.svg"              = "b8d495844d778bdcc1e8aa83dcf13129a9617417878265283ac04e8809919d1f"
+    "assets/viper-island-slots.svg"      = "e69e516b2d6f77e2a7ee2b1beebdf8e9dac71a9ab1a4b04a6022160b60d9d941"
+    "assets/luxury-waitlist-dark.svg"    = "6514ce4e87ad5be12f902c5a9eeed3c1578989ef64ad289b081bc6e2c3ba4339"
+    "assets/glitch-revenge-blackjack.svg" = "759ae0ddfe675a909a89ceab331e59744d3d713572d966190c78d04d558d517b"
+}
+
+function Test-EmbeddedImageIntegrity {
+    param([string]$RawSvg, [string]$ExpectedSha256 = "")
+    $m = [regex]::Match($RawSvg, 'data:image/(jpeg|png);base64,([^"''\s]+)')
+    if (-not $m.Success) { return @{ Ok = $false; Detail = "missing base64 payload" } }
+    $fmt = $m.Groups[1].Value
+    $b64 = $m.Groups[2].Value
+    if (($b64.Length % 4) -ne 0) { return @{ Ok = $false; Detail = "base64 length mod 4 != 0" } }
+    if ($b64 -notmatch '^[A-Za-z0-9+/]+={0,2}$') { return @{ Ok = $false; Detail = "invalid base64 characters" } }
+    try {
+        $bytes = [Convert]::FromBase64String($b64)
+        if ([Convert]::ToBase64String($bytes) -ne $b64) { return @{ Ok = $false; Detail = "non-canonical base64 round-trip" } }
+    } catch {
+        return @{ Ok = $false; Detail = $_.Exception.Message }
+    }
+
+    if (-not [string]::IsNullOrEmpty($ExpectedSha256)) {
+        $sha = [System.Security.Cryptography.SHA256]::Create()
+        $actualSha = ([BitConverter]::ToString($sha.ComputeHash($bytes))).Replace("-", "").ToLowerInvariant()
+        $sha.Dispose()
+        if ($actualSha -ne $ExpectedSha256) { return @{ Ok = $false; Detail = "decoded SHA-256 mismatch ($actualSha)" } }
+    }
+
+    $w = 0; $h = 0
+    if ($fmt -eq "png") {
+        $sig = [byte[]]@(0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A)
+        if ($bytes.Length -le 33) { return @{ Ok = $false; Detail = "truncated PNG" } }
+        for ($i = 0; $i -lt 8; $i++) { if ($bytes[$i] -ne $sig[$i]) { return @{ Ok = $false; Detail = "bad PNG signature" } } }
+        $off = 8; $sawIend = $false; $idatCount = 0
+        while ($off -lt $bytes.Length) {
+            if ($off + 12 -gt $bytes.Length) { return @{ Ok = $false; Detail = "truncated PNG chunk" } }
+            $len = ([int]$bytes[$off] -shl 24) -bor ([int]$bytes[$off+1] -shl 16) -bor ([int]$bytes[$off+2] -shl 8) -bor [int]$bytes[$off+3]
+            $type = [System.Text.Encoding]::ASCII.GetString($bytes, $off + 4, 4)
+            if ($off + 12 + $len -gt $bytes.Length) { return @{ Ok = $false; Detail = "truncated PNG chunk $type" } }
+            [int64]$expCrc = ([int64]$bytes[$off+8+$len] * 16777216L) + ([int64]$bytes[$off+9+$len] * 65536L) + ([int64]$bytes[$off+10+$len] * 256L) + [int64]$bytes[$off+11+$len]
+            [int64]$actCrc = Get-Crc32 -Data $bytes -Offset ($off + 4) -Length (4 + $len)
+            if ($actCrc -ne $expCrc) { return @{ Ok = $false; Detail = "CRC mismatch in chunk $type" } }
+            if ($type -eq "IHDR") {
+                $w = ([int]$bytes[$off+8] -shl 24) -bor ([int]$bytes[$off+9] -shl 16) -bor ([int]$bytes[$off+10] -shl 8) -bor [int]$bytes[$off+11]
+                $h = ([int]$bytes[$off+12] -shl 24) -bor ([int]$bytes[$off+13] -shl 16) -bor ([int]$bytes[$off+14] -shl 8) -bor [int]$bytes[$off+15]
+            } elseif ($type -eq "IDAT") {
+                $idatCount++
+            } elseif ($type -eq "IEND") {
+                if ($len -ne 0 -or ($off + 12) -ne $bytes.Length) { return @{ Ok = $false; Detail = "invalid IEND chunk" } }
+                $sawIend = $true
+            }
+            $off += 12 + $len
+        }
+        if (-not $sawIend -or $idatCount -eq 0 -or $w -le 0 -or $h -le 0) { return @{ Ok = $false; Detail = "incomplete PNG structure" } }
+    } else {
+        if ($bytes.Length -le 100 -or $bytes[0] -ne 0xFF -or $bytes[1] -ne 0xD8 -or $bytes[$bytes.Length-2] -ne 0xFF -or $bytes[$bytes.Length-1] -ne 0xD9) {
+            return @{ Ok = $false; Detail = "missing JPEG SOI/EOI markers" }
+        }
+        $pos = 2; $sawSof = $false; $sawSos = $false; $reachedEoi = $false
+        while ($pos -lt $bytes.Length) {
+            if ($bytes[$pos] -ne 0xFF) { return @{ Ok = $false; Detail = "expected JPEG marker at $pos" } }
+            while ($pos -lt $bytes.Length -and $bytes[$pos] -eq 0xFF) { $pos++ }
+            if ($pos -ge $bytes.Length) { return @{ Ok = $false; Detail = "truncated JPEG marker" } }
+            $mk = $bytes[$pos++]
+            if ($mk -eq 0xD9) {
+                $reachedEoi = ($pos -eq $bytes.Length)
+                break
+            }
+            if ($mk -eq 0xD8 -or ($mk -ge 0xD0 -and $mk -le 0xD7) -or $mk -eq 0x01) { continue }
+            if ($pos + 2 -gt $bytes.Length) { return @{ Ok = $false; Detail = "truncated JPEG segment length" } }
+            $segLen = ([int]$bytes[$pos] -shl 8) -bor [int]$bytes[$pos+1]
+            if ($segLen -lt 2 -or $pos + $segLen -gt $bytes.Length) { return @{ Ok = $false; Detail = "out-of-bounds JPEG segment" } }
+            if (($mk -ge 0xC0 -and $mk -le 0xC3) -or ($mk -ge 0xC5 -and $mk -le 0xC7) -or ($mk -ge 0xC9 -and $mk -le 0xCB) -or ($mk -ge 0xCD -and $mk -le 0xCF)) {
+                $h = ([int]$bytes[$pos+3] -shl 8) -bor [int]$bytes[$pos+4]
+                $w = ([int]$bytes[$pos+5] -shl 8) -bor [int]$bytes[$pos+6]
+                $sawSof = $true
+            }
+            $pos += $segLen
+            if ($mk -eq 0xDA) {
+                $sawSos = $true
+                while ($pos -lt $bytes.Length) {
+                    if ($bytes[$pos] -ne 0xFF) { $pos++; continue }
+                    while ($pos -lt $bytes.Length -and $bytes[$pos] -eq 0xFF) { $pos++ }
+                    if ($pos -ge $bytes.Length) { return @{ Ok = $false; Detail = "truncated JPEG scan" } }
+                    $nxt = $bytes[$pos]
+                    if ($nxt -eq 0x00 -or ($nxt -ge 0xD0 -and $nxt -le 0xD7)) { $pos++; continue }
+                    if ($nxt -eq 0xD9) { $reachedEoi = (($pos + 1) -eq $bytes.Length); $pos++; break }
+                    return @{ Ok = $false; Detail = ("corrupt JPEG scan marker 0xFF{0:X2}" -f $nxt) }
+                }
+                break
+            }
+        }
+        if (-not ($sawSof -and $sawSos -and $reachedEoi -and $w -gt 0 -and $h -gt 0)) {
+            return @{ Ok = $false; Detail = "incomplete JPEG structure" }
+        }
+    }
+
+    $wMatch = [regex]::Match($RawSvg, '<svg\b[^>]*\bwidth="(\d+)"')
+    $hMatch = [regex]::Match($RawSvg, '<svg\b[^>]*\bheight="(\d+)"')
+    if (-not ($wMatch.Success -and $hMatch.Success)) { return @{ Ok = $false; Detail = "missing svg width/height" } }
+    if ([int]$wMatch.Groups[1].Value -ne $w -or [int]$hMatch.Groups[1].Value -ne $h) {
+        return @{ Ok = $false; Detail = "svg dimensions do not match decoded ${w}x${h}" }
+    }
+    return @{ Ok = $true; Detail = "${fmt} ${w}x${h}" }
+}
+
 $htmlPath    = Join-Path $SiteDir "index.html"
 $cssPath     = Join-Path $SiteDir "styles.css"
 $jsPath      = Join-Path $SiteDir "app.js"
@@ -79,7 +206,7 @@ foreach ($rel in $pureVectorAssets) {
     Assert-Check "asset $rel exists and is a pure scalable vector SVG with zero external refs" ($exists -and $validVec)
 }
 
-# Required local embedded-image production SVG assets (no Drive hotlinks or external refs)
+# Required local embedded-image production SVG assets (strict base64 + binary PNG/JPEG + SHA-256 validation)
 $expectedAssets = @(
     "assets/coming-soon.svg",
     "assets/brick-wall.svg",
@@ -92,6 +219,7 @@ foreach ($rel in $expectedAssets) {
     $full = Join-Path $SiteDir ($rel -replace "/", [System.IO.Path]::DirectorySeparatorChar)
     $exists = Test-Path $full
     $validSvg = $false
+    $imgCheck = @{ Ok = $false; Detail = "missing" }
     if ($exists) {
         $raw = (Get-Content -Raw -Encoding UTF8 $full).Trim()
         $validSvg = (
@@ -103,8 +231,9 @@ foreach ($rel in $expectedAssets) {
             ($raw -notmatch $externalEmbeddedRefRe) -and
             ($raw -notmatch $externalCssUrlRe)
         )
+        $imgCheck = Test-EmbeddedImageIntegrity -RawSvg $raw -ExpectedSha256 $verifiedEmbeddedSha256[$rel]
     }
-    Assert-Check "asset $rel exists and is a valid self-contained embedded SVG with zero external refs" ($exists -and $validSvg)
+    Assert-Check "asset $rel exists and passes strict base64/binary/SHA-256 integrity with zero external refs" ($exists -and $validSvg -and $imgCheck.Ok) $imgCheck.Detail
 }
 
 Assert-Check "zero Google Drive hotlinks in HTML/CSS/JS" (

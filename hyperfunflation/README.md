@@ -15,7 +15,7 @@ Files:
 - `app.js` — Progressive-enhancement `<dialog>` controller for honest coming-soon previews with Escape/backdrop close and focus restoration.
 - `favicon.svg` — Pure-vector neon favicon (`3.3 KB`, zero raster data) featuring the italic cyan-and-gold **H** extracted from the V2.1 Hyperfunflation™ logo.
 - `robots.txt` & `sitemap.xml` — Search engine crawl directives and XML sitemap canonicalized to `https://hyperfunflation.com/`.
-- `assets/*.svg` — Self-contained local production assets (pure-vector V2.1 `logo.svg` + 5 local self-contained embedded-image SVG derivatives; zero hotlinked Google Drive URLs, zero external CDNs, zero paid dependencies).
+- `assets/*.svg` — Self-contained local production assets (pure-vector V2.1 `logo.svg` + 5 local self-contained embedded-image SVG derivatives validated via strict base64 round-trip, decoded binary SHA-256, and PNG/JPEG integrity checks; zero hotlinked Google Drive URLs, zero external CDNs, zero paid dependencies).
 
 ## Asset Provenance & Optimization
 
@@ -24,13 +24,13 @@ Original unedited source assets remain preserved in the approved Google Drive fo
 | Production Asset | Source Original (Google Drive) | Derivative Spec |
 |---|---|---|
 | `assets/logo.svg` | `Hyperfunflation-logo-v2.jpeg` (`1qnacWWuPIihesDLmNs_bmqN3RZ-e14L-`) | Pure scalable vector SVG (`1466×501`, `23.7 KB`, zero raster data / zero white halos) rebuilt as smooth layered neon glass tubes (V2.1 refined stroke weight + dual-layer ambient glow; cyan/gold `HYPER` + 3 speed lines, hot-pink/cyan `FUNFLATION`, crisp vector `TM`; ticket `#270`) |
-| `assets/coming-soon.svg` | `Hyperfunflation-Coming-Soon-Original.jpeg` (`1SVTMGoLVRL1Fba9sEuz2SCXPwF0aBQWH`) | 640×86 8-bit indexed RGBA PNG matte (uniform hollow neon glass tubes with white background & pastel fill cleanly stripped; bright white neon cores preserved; 22 KB), wrapped in UTF-8 SVG |
-| `assets/brick-wall.svg` | `Hyperfunflation-Brick-Wall-Original.jpeg` (`103KUeiIneB0FKJSK8tVef2dDQCPCVgx1`) | 880×495 optimized JPEG (q40, 31 KB), darkened via CSS overlay (`--brick-overlay: rgba(0, 0, 0, 0.35)`), wrapped in UTF-8 SVG |
-| `assets/viper-island-slots.svg` | `Viper-Island-Slots-Original.jpeg` (`1TPKSQqybnQx5dUcZu663R0UGMUCZwvTM`) | 540×304 optimized JPEG (q58, 32 KB), wrapped in UTF-8 SVG |
-| `assets/luxury-waitlist-dark.svg` | `Luxury-Waitlist-Dark-Original.jpeg` (`1_05Uj5Z_po-U782ojKGe73mQn06Ud8HF`) | 560×315 optimized JPEG (q68, 33 KB, preferred Dark Trevor variant), wrapped in UTF-8 SVG |
-| `assets/glitch-revenge-blackjack.svg` | `Glitch-Revenge-Blackjack.webp` (`1tbuG493grdMVF766NXVsMyfWUovDUtqG`) | 540×304 optimized JPEG (q58, 32 KB), wrapped in UTF-8 SVG |
+| `assets/coming-soon.svg` | `Hyperfunflation-Coming-Soon-Original.jpeg` (`1SVTMGoLVRL1Fba9sEuz2SCXPwF0aBQWH`) | `520×90` 8-bit indexed RGBA PNG matte (`12.8 KB`, CRC-32 & Adler-32 verified; white background cleanly stripped with bright inner neon cores preserved), wrapped in UTF-8 SVG |
+| `assets/brick-wall.svg` | `Hyperfunflation-Brick-Wall-Original.jpeg` (`103KUeiIneB0FKJSK8tVef2dDQCPCVgx1`) | `640×360` optimized JPEG (`11.9 KB`, q22, darkened via CSS overlay `--brick-overlay: rgba(0, 0, 0, 0.35)`), wrapped in UTF-8 SVG |
+| `assets/viper-island-slots.svg` | `Viper-Island-Slots-Original.jpeg` (`1TPKSQqybnQx5dUcZu663R0UGMUCZwvTM`) | `448×252` optimized JPEG (`18.1 KB`, q38), wrapped in UTF-8 SVG |
+| `assets/luxury-waitlist-dark.svg` | `Luxury-Waitlist-Dark-Original.jpeg` (`1_05Uj5Z_po-U782ojKGe73mQn06Ud8HF`) | `448×252` optimized JPEG (`16.8 KB`, q44, preferred Dark Trevor variant), wrapped in UTF-8 SVG |
+| `assets/glitch-revenge-blackjack.svg` | `Glitch-Revenge-Blackjack.webp` (`1tbuG493grdMVF766NXVsMyfWUovDUtqG`) | `448×252` optimized JPEG (`17.7 KB`, q38), wrapped in UTF-8 SVG |
 
-> **Why UTF-8 SVG wrappers for raster artwork?** The `rblvnt-github` MCP `push_files` tool commits UTF-8 text blobs only. Wrapping the optimized PNG/JPEG derivatives inside standard `<svg><image href="data:..."/></svg>` containers preserves exact image fidelity without binary corruption while rendering natively in all modern browsers with zero build step. `assets/logo.svg` and `favicon.svg` are pure vector SVGs with zero embedded raster data.
+> **Why UTF-8 SVG wrappers for raster artwork?** The `rblvnt-github` MCP `push_files` tool commits UTF-8 text blobs only. Wrapping the optimized PNG/JPEG derivatives inside standard `<svg><image href="data:..."/></svg>` containers preserves exact image fidelity without binary corruption while rendering natively in all modern browsers with zero build step. `assets/logo.svg` and `favicon.svg` are pure vector SVGs with zero embedded raster data. Both `scripts/hyperfunflation.test.mjs` and `scripts/hyperfunflation.test.ps1` enforce strict base64 round-trip, decoded binary SHA-256, and PNG CRC-32/zlib + JPEG marker/entropy-scan validation on every embedded asset.
 
 ## GitHub Pages Deployment & Porkbun Custom Domain DNS (Secure Order)
 
