@@ -1016,7 +1016,9 @@ test('independently verified credential policy binding: enforces separate policy
     } finally {
       await stackMissing.teardown()
     }
+  })
 
+  await withTempDir(async dir => {
     const stackShared = await buildIsolatedStack(dir, {}, {}, { cloudflarePolicyVerifierToken: TEST_CF_DEPLOY_TOKEN })
     try {
       await assert.rejects(

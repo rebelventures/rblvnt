@@ -66,6 +66,23 @@ function base64UrlEncode(input) {
   return buf.toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '')
 }
 
+async function readResponseText(res) {
+  try {
+    return await res.text()
+  } catch {
+    return ''
+  }
+}
+
+function parseJsonSafe(text) {
+  if (!text) return null
+  try {
+    return JSON.parse(text)
+  } catch {
+    return null
+  }
+}
+
 /**
  * Validates that a Cloudflare token policy object strictly binds the token to
  * ONLY the single pinned account/worker with zero wildcard/zone/other-account
@@ -317,8 +334,9 @@ export class ScopedCredentialBroker {
         'User-Agent': 'rblvnt-trusted-release-dispatcher/1.0',
       },
     })
+    const instText = await readResponseText(instRes)
     check(instRes.ok, `Independent GitHub App installation policy check failed (HTTP ${instRes.status})`, 'UNVERIFIED_CREDENTIAL_POLICY')
-    const inst = await instRes.json().catch(() => null)
+    const inst = parseJsonSafe(instText)
     check(inst && typeof inst === 'object', 'GitHub App installation payload missing', 'UNVERIFIED_CREDENTIAL_POLICY')
     check(String(inst.id) === String(this.githubInstallationId), 'GitHub installation ID mismatch in live policy check', 'CREDENTIAL_POLICY_MISMATCH')
     check(String(inst.app_id) === String(this.githubAppId), 'GitHub App ID mismatch in live installation policy check', 'CREDENTIAL_POLICY_MISMATCH')
@@ -366,8 +384,9 @@ export class ScopedCredentialBroker {
         permissions: expectedPermissions,
       }),
     })
+    const mintText = await readResponseText(res)
     check(res.ok, `GitHub installation token mint failed with HTTP ${res.status}`, 'CREDENTIAL_MINT_FAILED')
-    const data = await res.json()
+    const data = parseJsonSafe(mintText)
     check(typeof data?.token === 'string' && data.token.length >= 20, 'GitHub installation token missing from response', 'CREDENTIAL_MINT_FAILED')
     check(typeof data.expires_at === 'string' && Number.isFinite(Date.parse(data.expires_at)), 'GitHub installation token missing expires_at', 'CREDENTIAL_MINT_FAILED')
     const expiresAtMs = Date.parse(data.expires_at)
@@ -431,6 +450,7 @@ export class ScopedCredentialBroker {
           'User-Agent': 'rblvnt-trusted-release-dispatcher/1.0',
         },
       })
+      await readResponseText(revRes)
       check(revRes.status === 204 || revRes.ok, `GitHub installation token revocation failed with HTTP ${revRes.status}`, 'CREDENTIAL_REVOKE_FAILED')
     }
 
@@ -503,8 +523,9 @@ export class ScopedCredentialBroker {
       signal: AbortSignal.timeout(this.timeoutMs),
       headers: authHeaders,
     })
+    const verifyText = await readResponseText(res)
     check(res.ok, `Cloudflare token verification failed with HTTP ${res.status}`, 'CREDENTIAL_VERIFY_FAILED')
-    const body = await res.json()
+    const body = parseJsonSafe(verifyText)
     check(body && body.success === true && body.result?.status === 'active', 'Cloudflare deploy token is not active', 'CREDENTIAL_INACTIVE')
     check(
       body.result.id === expectedTokenId,
@@ -539,8 +560,9 @@ export class ScopedCredentialBroker {
         Accept: 'application/json',
       },
     })
+    const policyText = await readResponseText(policyRes)
     check(policyRes.ok, `Independent Cloudflare token policy lookup failed (HTTP ${policyRes.status})`, 'UNVERIFIED_CREDENTIAL_POLICY')
-    const policyJson = await policyRes.json().catch(() => null)
+    const policyJson = parseJsonSafe(policyText)
     check(policyJson?.success === true && policyJson?.result, 'Independent Cloudflare token policy response invalid', 'UNVERIFIED_CREDENTIAL_POLICY')
     assertCloudflarePolicyBinding({
       policyResult: policyJson.result,
@@ -561,6 +583,8 @@ export class ScopedCredentialBroker {
         signal: AbortSignal.timeout(this.timeoutMs),
         headers: authHeaders,
       })
+      // Always drain response body so HTTP/1.1 keep-alive connections are returned cleanly to the pool.
+      await readResponseText(probeRes)
       check(
         probeRes.status === 401 || probeRes.status === 403,
         `Cloudflare deploy token unexpectedly permitted or failed to deny forbidden capability "${probe.name}" (HTTP ${probeRes.status})`,
@@ -579,8 +603,9 @@ export class ScopedCredentialBroker {
       signal: AbortSignal.timeout(this.timeoutMs),
       headers: authHeaders,
     })
+    const settingsText = await readResponseText(settingsRes)
     check(settingsRes.ok, `Cloudflare deploy token cannot read target Worker settings (HTTP ${settingsRes.status})`, 'CREDENTIAL_SCOPE_MISMATCH')
-    const settingsJson = await settingsRes.json().catch(() => null)
+    const settingsJson = parseJsonSafe(settingsText)
     check(settingsJson?.success === true && settingsJson?.result, 'Cloudflare target Worker settings payload invalid', 'CREDENTIAL_SCOPE_MISMATCH')
     check(settingsJson.result.logpush !== true, 'Target Worker has logpush enabled (billing guard violation)', 'BILLING_GUARD_FAILED')
     for (const b of settingsJson.result.bindings || []) {
