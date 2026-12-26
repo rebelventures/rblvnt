@@ -352,11 +352,17 @@ function statusCodeForError(code) {
     case 'PR_DRAFT':
     case 'ROLLBACK_FAILED':
     case 'ROLLBACK_PENDING_REVIEW_AND_CI':
-    case 'ROLLBACK_INTERVENING_CHANGES': return 409
+    case 'ROLLBACK_INTERVENING_CHANGES':
+    case 'ROLLBACK_TRAFFIC_MISMATCH':
+    case 'TRAFFIC_SUCCESSOR_TAKEOVER':
+    case 'UNTESTED_ARTIFACT_MISMATCH': return 409
     case 'MISSING_RECEIPT':
     case 'RECEIPT_MISMATCH':
     case 'PAGES_VERIFY_FAILED':
-    case 'HEALTH_CHECK_FAILED': return 502
+    case 'HEALTH_CHECK_FAILED':
+    case 'DEPLOY_RESPONSE_LOST':
+    case 'DEPLOY_TRAFFIC_UNCHANGED':
+    case 'TRAFFIC_UNCERTAIN': return 502
     case 'PAYLOAD_TOO_LARGE': return 413
     case 'INVALID_JSON':
     case 'INVALID_ENVELOPE':
@@ -402,11 +408,12 @@ export function createReleaseRunnerServer({
   const sharedStateStore = stateStore || (dbPath ? new SqliteReleaseStateStore(dbPath) : null)
   const sharedIdentityStore = identityStore || (dbPath ? new ReleaseIdentityStore(dbPath) : null)
 
-  // Wire provider-boundary active fence guard directly onto adapters if supported
+  // Wire provider-boundary active fence guard and durable intent store directly onto adapters
   if (sharedStateStore) {
     const fenceGuard = createActiveFenceGuard(sharedStateStore, now)
     if (github && typeof github.setLeaseGuard === 'function') github.setLeaseGuard(fenceGuard)
     if (cloudflare && typeof cloudflare.setLeaseGuard === 'function') cloudflare.setLeaseGuard(fenceGuard)
+    if (cloudflare && typeof cloudflare.setStateStore === 'function') cloudflare.setStateStore(sharedStateStore)
   }
 
   const dispatcher = new ReleaseDispatcher({
@@ -455,12 +462,17 @@ export function createReleaseRunnerServer({
         } catch (err) {
           reason = err.code || 'DISPATCHER_DISABLED'
         }
+        const pendingActivationIntents =
+          sharedStateStore && typeof sharedStateStore.getPendingWorkerActivationIntents === 'function'
+            ? sharedStateStore.getPendingWorkerActivationIntents().length
+            : 0
         sendJson(res, 200, {
           ok: true,
           enabled,
           status: reason,
           codePin,
           durableState: Boolean(sharedStateStore?.isDurable && sharedIdentityStore?.isDurable),
+          pendingActivationIntents,
           timestamp: now(),
         })
         return
@@ -592,6 +604,9 @@ export function createReleaseRunnerServer({
       sendJson(res, statusCodeForError(code), {
         errorCode: code,
         error: err.message,
+        ...(err.alert ? { alert: err.alert } : {}),
+        ...(err.intentId ? { intentId: err.intentId } : {}),
+        ...(err.observedActiveVersionId ? { observedActiveVersionId: err.observedActiveVersionId } : {}),
         ...(err.rollback ? { rollback: err.rollback } : {}),
         ...(err.partialReceipts ? { partialReceipts: err.partialReceipts } : {}),
         ...(err.requiresManualIntervention ? { requiresManualIntervention: true } : {}),
