@@ -26,6 +26,7 @@ export function handle(path, method, log = console.log, gitSha = '') {
 }
 
 import { assertNotDirectResearchClose, labResearchQueue, labResearchAuthorize, labResearchReview, labServiceSearch, labServiceUpsert, labServiceDismiss, researchRegistryTools } from './lab-research-registry.js'
+import { labCounts, labSearchWithTotal, listLabCards, hideRevokedCards, restoreRevokedCard } from './lab-queue.js'
 const endpoint = 'https://bitview.space/api/series/bulk?series=date,price,nupl,mvrv_z,lth_sopr_24h,age_6m_to_9m_realized_cap,age_9m_to_1y_realized_cap,age_1y_to_18m_realized_cap,age_18m_to_2y_realized_cap,age_2y_to_3y_realized_cap,age_1d_to_1w_realized_cap,age_1w_to_1m_realized_cap,age_1m_to_2m_realized_cap,age_2m_to_3m_realized_cap&index=day1&start=-720';
 const day = 86400000;
 const iso = t => new Date(t).toISOString().slice(0,10);
@@ -1291,10 +1292,11 @@ async function labRun(env,user,op,a){
   if(channelSpec.some(row=>row[0]===op))return channel(db,user,op,a)
   if(op==='me'){
     const r=await db.prepare('SELECT max(id) AS last FROM lab_log').all()
-    return {...user,types:labTypes,storageBytes:r.meta?.size_after??null}
+    return {...user,types:labTypes,storageBytes:r.meta?.size_after??null,counts:await labCounts(db,user)}
   }
+  if(op==='counts')return labCounts(db,user)
   if(op==='capabilities')return labCapabilities(env,a)
-  if(op==='search')return labFind(db,a)
+  if(op==='search')return labSearchWithTotal(db,a,labFind,labString,labCheck)
   if(op==='status'&&a?.state==='closed'&&['owner','writer','delegate'].includes(role))await assertNotDirectResearchClose(db,a.parent,labCheck)
   if(op==='research_queue'){await ensureAttribution(db,'lab_log');return labResearchQueue(db,a)}
   if(op==='research_authorize')return labResearchAuthorize(db,user,a)
@@ -1302,9 +1304,11 @@ async function labRun(env,user,op,a){
   if(op==='service_search')return labServiceSearch(db,a)
   if(op==='service_upsert')return labServiceUpsert(db,user,a,{labBudget})
   if(op==='service_dismiss')return labServiceDismiss(db,user,a,{labBudget})
-  if(op==='cards'||op==='issue'||op==='revoke'){
+  if(op==='cards'||op==='issue'||op==='revoke'||op==='hide_revoked'||op==='restore_revoked'){
     labCheck(owner,'Owner only',403)
-    if(op==='cards')return (await db.prepare('SELECT name,role,issued,digest IS NOT NULL AS active FROM lab_cards ORDER BY name').all()).results
+    if(op==='cards')return listLabCards(db,a.includeHidden===true)
+    if(op==='hide_revoked')return hideRevokedCards(db,a,labCheck,labID)
+    if(op==='restore_revoked')return restoreRevokedCard(db,a,labCheck,labID)
     labCheck(typeof a.name==='string'&&labID.test(a.name)&&!['glitch','owner','sergio','migration','system'].includes(a.name))
     if(op==='revoke'){
       await db.prepare('UPDATE lab_cards SET digest=NULL WHERE name=?').bind(a.name).run()
@@ -1593,7 +1597,7 @@ async function channel(db,user,op,a){
      return {before,items:items.map(({id,title,kind,parent,actor,actorRole,reportedModel,current,holder,latest})=>({id,title,kind,parent,actor,actorRole,reportedModel,current,holder,latest}))}
    }
    const rq=await labResearchQueue(db,{limit:50})
-   return {name,role,open:await compact({state:'open',limit:20}),claimed:await compact({state:'claimed',limit:10}),recent:await compact({limit:5}),inbox:await channel(db,user,'inbox',{limit:3}),research:rq.counts}
+   return {name,role,counts:await labCounts(db,user),open:await compact({state:'open',limit:20}),claimed:await compact({state:'claimed',limit:10}),recent:await compact({limit:5}),inbox:await channel(db,user,'inbox',{limit:3}),research:rq.counts}
  }
  if(op!=='inbox')labCheck(role!=='reader','Read only',403)
  // Existing installations can upgrade without requiring the owner to sign in.
