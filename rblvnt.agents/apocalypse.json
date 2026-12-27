@@ -1,17 +1,17 @@
 {
   "schema": 1,
-  "at": "2026-12-27T13:20:26.864Z",
+  "at": "2026-12-27T15:16:42.157Z",
   "feeds": 6,
   "total": 6,
   "evidence": [
     {
-      "side": "counter",
-      "signal": "Funding secured",
-      "reason": "A funding deal shows institutions can still resolve a standoff.",
-      "title": "Democrats, White House strike spending deal that would avert government shutdown",
-      "publisher": "Spectrum News",
-      "url": "https://spectrumlocalnews.com/us/snplus/politics/2026/01/29/democrats-white-house-talks-funding-government-shutdown",
-      "published": "2026-12-26T20:23:00.000Z"
+      "side": "support",
+      "signal": "Funding pressure",
+      "reason": "An unresolved funding deadline or impasse puts pressure on routine government operations.",
+      "title": "Austin Okai asks Tinubu to end recurring Yuletide gridlock on Abuja-Lokoja highway",
+      "publisher": "TheCable",
+      "url": "https://www.thecable.ng/austin-okai-asks-tinubu-to-end-recurring-yuletide-gridlock-on-abuja-lokoja-highway/",
+      "published": "2026-12-22T13:35:00.000Z"
     },
     {
       "side": "counter",
@@ -24,35 +24,49 @@
     },
     {
       "side": "support",
-      "signal": "Funding pressure",
-      "reason": "An unresolved funding deadline or impasse puts pressure on routine government operations.",
-      "title": "If American voters want gridlock, they’ll get it",
-      "publisher": "Norfolk Daily News",
-      "url": "https://norfolkdailynews.com/commentary/if-american-voters-want-gridlock-they-ll-get-it/article_8c08e361-2df5-4a54-b07c-4ad58f38ba29.html",
-      "published": "2026-12-19T08:47:00.000Z"
-    },
-    {
-      "side": "support",
       "signal": "Threats to public officials",
       "reason": "Intimidation can interfere with independent public decisions.",
-      "title": "4 Texas men with alleged ties to anti-government group charged over kill list naming federal judges. Agents seize 60 to 70 guns from their home",
-      "publisher": "Front Page Detectives on MSN",
-      "url": "https://www.msn.com/en-us/news/other/4-texas-men-with-alleged-ties-to-anti-government-group-charged-over-kill-list-naming-federal-judges-agents-seize-60-to-70-guns-from-their-home/ar-AA2jLGfk",
-      "published": "2026-12-17T03:45:45.000Z"
+      "title": "Ilhan Omar Claims Milwaukee Mosque Gunman Sent Her Death Threats and Urges 'Protections' for Muslim Americans",
+      "publisher": "International Business Times UK",
+      "url": "https://www.ibtimes.co.uk/ilhan-omar-milwaukee-mosque-shooting-threats-1839599",
+      "published": "2026-12-18T07:18:00.000Z"
+    },
+    {
+      "side": "counter",
+      "signal": "Funding secured",
+      "reason": "A funding deal shows institutions can still resolve a standoff.",
+      "title": "US Congress averts government shutdown; House passes Farm Bill",
+      "publisher": "SeafoodSource",
+      "url": "https://www.seafoodsource.com/news/us-congress-averts-government-shutdown-house-passes-farm-bill",
+      "published": "2026-12-14T11:19:00.000Z"
     }
   ],
   "change": {
-    "since": "2026-12-27T05:47:45.852Z",
+    "since": "2026-12-27T13:20:26.864Z",
     "added": [
-      "https://spectrumlocalnews.com/us/snplus/politics/2026/01/29/democrats-white-house-talks-funding-government-shutdown",
-      "https://www.politico.com/news/2026/12/20/bipartisan-health-bill-doctors-pbms-biosimilars-01222187"
+      "https://www.thecable.ng/austin-okai-asks-tinubu-to-end-recurring-yuletide-gridlock-on-abuja-lokoja-highway/",
+      "https://www.ibtimes.co.uk/ilhan-omar-milwaukee-mosque-shooting-threats-1839599",
+      "https://www.seafoodsource.com/news/us-congress-averts-government-shutdown-house-passes-farm-bill"
     ],
     "removed": [
-      "https://www.msn.com/en-us/news/other/bipartisan-health-bill-passes-in-the-11th-hour/ar-AA2jZa5c",
-      "https://www.seafoodsource.com/news/us-congress-averts-government-shutdown-house-passes-farm-bill"
+      "https://spectrumlocalnews.com/us/snplus/politics/2026/01/29/democrats-white-house-talks-funding-government-shutdown",
+      "https://norfolkdailynews.com/commentary/if-american-voters-want-gridlock-they-ll-get-it/article_8c08e361-2df5-4a54-b07c-4ad58f38ba29.html",
+      "https://www.msn.com/en-us/news/other/4-texas-men-with-alleged-ties-to-anti-government-group-charged-over-kill-list-naming-federal-judges-agents-seize-60-to-70-guns-from-their-home/ar-AA2jLGfk"
     ]
   },
   "history": [
+    {
+      "at": "2026-12-27T15:16:42.157Z",
+      "support": 2,
+      "counter": 2,
+      "signals": [
+        "Cross-party action",
+        "Funding pressure",
+        "Funding secured",
+        "Threats to public officials"
+      ],
+      "feeds": 6
+    },
     {
       "at": "2026-12-27T13:20:26.864Z",
       "support": 2,
