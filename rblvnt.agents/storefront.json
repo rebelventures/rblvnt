@@ -1,7 +1,7 @@
 {
  "treasury": {
   "source": "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/pages/xml?data=daily_treasury_yield_curve&field_tdr_date_value=2026",
-  "checked": "2026-12-27T15:16:50+00:00",
+  "checked": "2026-12-27T15:17:45+00:00",
   "failed": false,
   "items": [
    {
@@ -50,7 +50,7 @@
  },
  "auctions": {
   "source": "https://www.treasurydirect.gov/TA_WS/securities/announced?format=json",
-  "checked": "2026-12-27T15:16:50+00:00",
+  "checked": "2026-12-27T15:17:45+00:00",
   "failed": false,
   "items": [
    {
@@ -87,7 +87,7 @@
  },
  "moon": {
   "source": "https://aa.usno.navy.mil/api/moon/phases/date?date=2026-12-27&nump=12",
-  "checked": "2026-12-27T15:16:50+00:00",
+  "checked": "2026-12-27T15:17:45+00:00",
   "failed": false,
   "items": [
    {
@@ -142,7 +142,7 @@
  },
  "energy": {
   "source": "https://www.eia.gov/totalenergy/data/browser/csv.php?tbl=T01.01",
-  "checked": "2026-12-27T15:16:50+00:00",
+  "checked": "2026-12-27T15:17:45+00:00",
   "failed": false,
   "items": [
    {
@@ -269,7 +269,7 @@
  },
  "trade": {
   "source": "https://www.census.gov/foreign-trade/balance/c0004.html",
-  "checked": "2026-12-27T15:16:50+00:00",
+  "checked": "2026-12-27T15:17:45+00:00",
   "failed": false,
   "items": [
    {
@@ -396,7 +396,7 @@
  },
  "ai": {
   "source": "https://metr.org/assets/benchmark_results_1_1.yaml",
-  "checked": "2026-12-27T15:16:50+00:00",
+  "checked": "2026-12-27T15:17:45+00:00",
   "failed": false,
   "items": [
    {
@@ -543,7 +543,7 @@
  },
  "apps": {
   "source": "https://rss.marketingtools.apple.com/api/v2/us/apps/top-paid/10/apps.json",
-  "checked": "2026-12-27T15:16:50+00:00",
+  "checked": "2026-12-27T15:17:45+00:00",
   "failed": false,
   "items": [
    {
@@ -617,11 +617,11 @@
     "change": 0
    }
   ],
-  "previousCheck": "2026-12-27T13:59:52+00:00"
+  "previousCheck": "2026-12-27T15:16:50+00:00"
  },
  "games": {
   "source": "https://store.steampowered.com/api/featuredcategories?cc=us&l=english",
-  "checked": "2026-12-27T15:16:50+00:00",
+  "checked": "2026-12-27T15:17:45+00:00",
   "failed": false,
   "items": [
    {
@@ -670,15 +670,15 @@
     "name": "Baldur's Gate 3",
     "url": "https://store.steampowered.com/app/1086940/",
     "rank": 7,
-    "previousRank": 8,
-    "change": 1
+    "previousRank": 7,
+    "change": 0
    },
    {
     "name": "Call of Duty®: Modern Warfare® 4",
     "url": "https://store.steampowered.com/app/4435490/",
     "rank": 8,
-    "previousRank": 7,
-    "change": -1
+    "previousRank": 8,
+    "change": 0
    },
    {
     "name": "Bodycam",
@@ -695,11 +695,11 @@
     "change": 0
    }
   ],
-  "previousCheck": "2026-12-27T13:59:52+00:00"
+  "previousCheck": "2026-12-27T15:16:50+00:00"
  },
  "shoes": {
   "source": "https://www.allbirds.com/collections/mens-shoes?sort_by=best-selling",
-  "checked": "2026-12-27T15:16:50+00:00",
+  "checked": "2026-12-27T15:17:45+00:00",
   "failed": false,
   "items": [
    {
@@ -773,11 +773,11 @@
     "change": 0
    }
   ],
-  "previousCheck": "2026-12-27T13:59:52+00:00"
+  "previousCheck": "2026-12-27T15:16:50+00:00"
  },
  "BTC": {
   "source": "https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=86400",
-  "checked": "2026-12-27T15:16:50+00:00",
+  "checked": "2026-12-27T15:17:45+00:00",
   "failed": false,
   "items": [
    [
@@ -2744,7 +2744,7 @@
  },
  "ETH": {
   "source": "https://api.exchange.coinbase.com/products/ETH-USD/candles?granularity=86400",
-  "checked": "2026-12-27T15:16:50+00:00",
+  "checked": "2026-12-27T15:17:45+00:00",
   "failed": false,
   "items": [
    [
@@ -4711,9 +4711,15 @@
  },
  "world": {
   "source": "https://rblvnt-news.nvk8bvbqk5.chatgpt.site/api/news?q=international%20diplomacy%20global%20economy",
-  "checked": "2026-12-27T15:16:50+00:00",
+  "checked": "2026-12-27T15:17:45+00:00",
   "failed": false,
   "items": [
+   {
+    "title": "Ruto’s global diplomacy: Partnerships and deals that shaped Kenya’s 2026",
+    "publisher": "The Star on MSN",
+    "url": "https://www.msn.com/en-xl/africa/other/ruto-s-global-diplomacy-partnerships-and-deals-that-shaped-kenya-s-2026/ar-AA2jYff1",
+    "date": "2026-12-25T16:01:00+00:00"
+   },
    {
     "title": "Economic diplomacy, trade, energy security and the Rohingya crisis remain central to Bangladesh’s foreign policy priorities",
     "publisher": "bdnews24.com",
@@ -4727,48 +4733,30 @@
     "date": "2026-12-24T04:00:00+00:00"
    },
    {
+    "title": "Vietnam expands global partnerships in a landmark year for diplomacy",
+    "publisher": "VietNamNet",
+    "url": "https://vietnamnet.vn/en/vietnam-expands-global-partnerships-in-a-landmark-year-for-diplomacy-2587097.html",
+    "date": "2026-12-23T00:05:00+00:00"
+   },
+   {
+    "title": "66 Countries. 13,000 Visitors. One Global Marketplace in the Nation’s Capital",
+    "publisher": "Detroit Free Press",
+    "url": "https://www.freep.com/press-release/story/285445/66-countries-13000-visitors-one-global-marketplace-in-the-nations-capital/",
+    "date": "2026-12-22T06:48:00+00:00"
+   },
+   {
     "title": "G20 diplomacy: Moving Nigeria from the periphery to the centre",
     "publisher": "The Punch",
     "url": "https://punchng.com/g20-diplomacy-moving-nigeria-from-the-periphery-to-the-centre/",
     "date": "2026-12-20T11:38:00+00:00"
-   },
-   {
-    "title": "Russia’s Efforts To Build A New Geo-Economic Axis In The AI Era – Analysis",
-    "publisher": "Eurasia Review",
-    "url": "https://www.eurasiareview.com/19122026-russias-efforts-to-build-a-new-geo-economic-axis-in-the-ai-era-analysis/",
-    "date": "2026-12-18T18:07:00+00:00"
-   },
-   {
-    "title": "Mxolisi Johannes Ngubeni | Bridging diplomacy, investment and Africa’s economic transformation",
-    "publisher": "Sunday World",
-    "url": "https://sundayworld.co.za/news/opinion/mxolisi-johannes-ngubeni-bridging-diplomacy-investment-and-africas-economic-transformation/",
-    "date": "2026-12-18T00:01:00+00:00"
-   },
-   {
-    "title": "China's G20 diplomacy put concerted focus on injecting certainty into global governance",
-    "publisher": "China Daily",
-    "url": "https://www.chinadaily.com.cn/a/202612/18/WS6b249e84e4b03ebf851a3164.html",
-    "date": "2026-12-17T16:00:00+00:00"
    }
   ]
  },
  "technology": {
   "source": "https://rblvnt-news.nvk8bvbqk5.chatgpt.site/api/news?q=AI%20technology%20regulation",
-  "checked": "2026-12-27T15:16:50+00:00",
+  "checked": "2026-12-27T15:17:45+00:00",
   "failed": false,
   "items": [
-   {
-    "title": "‘A very bleak future’: Geoffrey Hinton flags AI cyberattack risks, calls for FDA-style regulation",
-    "publisher": "Firstpost",
-    "url": "https://www.firstpost.com/tech/a-very-bleak-future-geoffrey-hinton-flags-ai-cyberattack-risks-calls-for-fda-style-regulation-14069335.html",
-    "date": "2026-12-27T06:48:00+00:00"
-   },
-   {
-    "title": "The hijacking of AI regulation",
-    "publisher": "Washington Examiner on MSN",
-    "url": "https://www.msn.com/en-us/news/other/the-hijacking-of-ai-regulation/ar-AA2kl8K3",
-    "date": "2026-12-25T08:00:00+00:00"
-   },
    {
     "title": "Why Altman Might Want AI Federal Regulations",
     "publisher": "MediaPost",
@@ -4792,19 +4780,31 @@
     "publisher": "TheWrap on MSN",
     "url": "https://www.msn.com/en-us/news/other/hillary-clinton-calls-trump-s-lack-of-ai-regulation-maddening-says-us-should-work-with-china/ar-AA2kdLqt",
     "date": "2026-12-23T10:17:04+00:00"
+   },
+   {
+    "title": "New York Turns to AI to Streamline State Regulations",
+    "publisher": "PYMNTS.com",
+    "url": "https://www.pymnts.com/news/artificial-intelligence/2026/new-york-turns-to-ai-to-streamline-state-regulations/",
+    "date": "2026-12-22T07:36:00+00:00"
+   },
+   {
+    "title": "White House AI Task Force Says US Already Has Laws to Protect Americans",
+    "publisher": "U.S. News & World Report",
+    "url": "https://www.usnews.com/news/top-news/articles/2026-12-22/white-house-ai-task-force-says-us-already-has-laws-to-protect-americans",
+    "date": "2026-12-22T00:58:00+00:00"
    }
   ]
  },
  "economy": {
   "source": "https://rblvnt-news.nvk8bvbqk5.chatgpt.site/api/news?q=US%20economy",
-  "checked": "2026-12-27T15:16:50+00:00",
+  "checked": "2026-12-27T15:17:45+00:00",
   "failed": false,
   "items": [
    {
-    "title": "Economy",
-    "publisher": "NPR",
-    "url": "https://www.npr.org/sections/economy/",
-    "date": "2026-12-26T16:00:00+00:00"
+    "title": "Trump accuses the Fed of attempting to 'kill' the US economy after it raised rates for the second time this year",
+    "publisher": "Moneywise on MSN",
+    "url": "https://www.msn.com/en-us/news/other/trump-accuses-the-fed-of-attempting-to-kill-the-us-economy-after-it-raised-rates-for-the-second-time-this-year/ar-AA2kq4dX",
+    "date": "2026-12-27T06:30:00+00:00"
    },
    {
     "title": "Bank of America’s year-end data exposes big US economy surprise",
@@ -4813,48 +4813,36 @@
     "date": "2026-12-26T11:03:00+00:00"
    },
    {
-    "title": "China threatens reprisals as Trump says he'll sign chip controls law",
-    "publisher": "BBC on MSN",
-    "url": "https://www.msn.com/en-us/news/world/china-threatens-reprisals-as-trump-says-hell-sign-chip-controls-law/ar-AA2kk3Xu",
-    "date": "2026-12-25T04:50:42+00:00"
-   },
-   {
-    "title": "Steve Moore: US has 'hottest' economy as GDP hits three-year high",
-    "publisher": "Fox News on MSN",
-    "url": "https://www.msn.com/en-us/news/other/steve-moore-us-has-hottest-economy-as-gdp-hits-three-year-high/vi-AA2kh9Hd",
-    "date": "2026-12-24T05:15:24+00:00"
-   },
-   {
-    "title": "US Economy",
-    "publisher": "CNBC",
-    "url": "https://www.cnbc.com/us-economy/",
-    "date": "2026-12-24T02:08:00+00:00"
-   },
-   {
     "title": "US Economic Strength Lifts the Dollar",
     "publisher": "Yahoo Finance",
     "url": "https://finance.yahoo.com/economy/policy/articles/us-economic-strength-lifts-dollar-203210370.html",
     "date": "2026-12-23T12:32:00+00:00"
+   },
+   {
+    "title": "Dollar Gains on Stronger-Than-Expected US Economic News",
+    "publisher": "Yahoo Finance",
+    "url": "https://finance.yahoo.com/economy/policy/articles/dollar-gains-stronger-expected-us-153456021.html",
+    "date": "2026-12-23T07:34:00+00:00"
+   },
+   {
+    "title": "US third-quarter GDP growth unrevised at 4.3%",
+    "publisher": "Reuters on MSN",
+    "url": "https://www.msn.com/en-us/news/other/us-third-quarter-gdp-growth-unrevised-at-43/ar-AA2kcLps",
+    "date": "2026-12-23T06:23:40+00:00"
+   },
+   {
+    "title": "US economy faces ‘a new kind of fragility’ as cyber risks grow, Fed official warns",
+    "publisher": "CNN on MSN",
+    "url": "https://www.msn.com/en-us/news/other/us-economy-faces-a-new-kind-of-fragility-as-cyber-risks-grow-fed-official-warns/ar-AA2jAxmE",
+    "date": "2026-12-15T02:00:22+00:00"
    }
   ]
  },
  "defense": {
   "source": "https://rblvnt-news.nvk8bvbqk5.chatgpt.site/api/news?q=US%20defense%20budget",
-  "checked": "2026-12-27T15:16:50+00:00",
+  "checked": "2026-12-27T15:17:45+00:00",
   "failed": false,
   "items": [
-   {
-    "title": "Japan Approves Record $82.8 Billion Defense Budget to Bolster U.S. Alliance in Pacific.",
-    "publisher": "Army Recognition",
-    "url": "https://www.armyrecognition.com/news/army-news/2026/japan-approves-record-82-8-billion-defense-budget-to-bolster-u-s-alliance-in-pacific",
-    "date": "2026-12-26T07:12:00+00:00"
-   },
-   {
-    "title": "Israel’s PM Warns Sudden End to US Military Aid Would Be ‘Serious Problem’",
-    "publisher": "The Defense Post",
-    "url": "https://thedefensepost.com/2026/12/25/israels-pm-warns-sudden-end-to-us-military-aid-would-be-serious-problem/",
-    "date": "2026-12-25T05:06:00+00:00"
-   },
    {
     "title": "US defense spending bill stalls in Senate, leaving it for Democratic-controlled Congress",
     "publisher": "Reuters on MSN",
@@ -4871,7 +4859,7 @@
  },
  "alliances": {
   "source": "https://rblvnt-news.nvk8bvbqk5.chatgpt.site/api/news?q=NATO%20defense%20spending",
-  "checked": "2026-12-27T15:16:50+00:00",
+  "checked": "2026-12-27T15:17:45+00:00",
   "failed": false,
   "items": [
    {
@@ -4879,12 +4867,6 @@
     "publisher": "Moneycontrol",
     "url": "https://www.moneycontrol.com/world/the-end-of-nato-inside-trump-s-great-divorce-with-europe-explained-article-14112000.html",
     "date": "2026-12-27T06:36:00+00:00"
-   },
-   {
-    "title": "Is my tax money building Canada's military or America's? Carney says 70 cents of every defence equipment dollar went south — here's what's changing",
-    "publisher": "Money.ca on MSN",
-    "url": "https://www.msn.com/en-ca/news/other/is-my-tax-money-building-canadas-military-or-americas-carney-says-70-cents-of-every-defence-equipment-dollar-went-south-heres-whats-changing/ar-AA2kq3Jz",
-    "date": "2026-12-27T05:15:00+00:00"
    },
    {
     "title": "NATO Proposes Joint Defense Procurement Treaty to Japan: Report",
@@ -4897,24 +4879,12 @@
     "publisher": "The Defense Post",
     "url": "https://thedefensepost.com/2026/12/25/natos-5-percent-target-by-the-numbers-who-spends-what/",
     "date": "2026-12-25T05:08:00+00:00"
-   },
-   {
-    "title": "Trump demanded NATO members raise defense spending from 2% to 5% of GDP - European governments raised concerns over the increase",
-    "publisher": "FORGOTTEN HISTORY on MSN",
-    "url": "https://www.msn.com/en-ca/news/other/trump-demanded-nato-members-raise-defense-spending-from-2-to-5-of-gdp-european-governments-raised-concerns-over-the-increase/vi-AA2kcoX5",
-    "date": "2026-12-23T05:32:53+00:00"
-   },
-   {
-    "title": "Baltics Press EU on Defense Costs, Saying They Spend 7% of GDP",
-    "publisher": "Bloomberg",
-    "url": "https://www.bloomberg.com/news/articles/2026-12-22/baltics-press-eu-on-defense-costs-saying-they-spend-7-of-gdp",
-    "date": "2026-12-22T06:08:00+00:00"
    }
   ]
  },
  "fomc": {
   "source": "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm",
-  "checked": "2026-12-27T15:16:50+00:00",
+  "checked": "2026-12-27T15:17:45+00:00",
   "failed": false,
   "items": [
    {
@@ -5524,7 +5494,7 @@
  "reports1067983": {
   "source": "https://stockanalysis.com/stocks/brk.b/filings/",
   "failed": true,
-  "attempted": "2026-12-27T15:16:50+00:00",
+  "attempted": "2026-12-27T15:17:45+00:00",
   "ticker": "BRK.B",
   "name": "Berkshire Hathaway"
  },
