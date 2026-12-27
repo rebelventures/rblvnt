@@ -58,7 +58,7 @@ async function fetchWithFallback(urls) {
   throw err
 }
 
-function makeOfflineThrustFeed(endDateIso, days = 45, slope = 0.002) {
+function makeOfflineThrustFeed(endDateIso, days = 55, slope = 0.002) {
   const endMs = Date.parse(`${endDateIso}T00:00:00Z`)
   const rows = []
   let price = 100
@@ -201,7 +201,7 @@ test('#129 Regression: 2 sequential offline cycles seeded from newer data branch
       games: { checked: '2026-12-20T00:00:00Z', items: [{ name: 'OldGame', rank: 1, previousRank: null }], failed: false },
       reports320193: { checked: '2026-12-20T00:00:00Z', items: [{ report: 'Annual report', filed: '2026-11-01' }] },
     },
-    thrust: { date: '2026-12-20', status: 'ready', ema: 0.48, recovery: false },
+    thrust: { date: '2026-12-18', status: 'ready', ema: 0.48, recovery: false },
   }
 
   const dataBranch = {
@@ -219,7 +219,7 @@ test('#129 Regression: 2 sequential offline cycles seeded from newer data branch
       games: { checked: '2026-12-26T12:00:00Z', items: [{ name: 'GameA', rank: 1, previousRank: 1 }], failed: false },
       reports320193: { checked: '2026-12-26T12:00:00Z', items: [{ report: 'Annual report', filed: '2026-11-01' }] },
     },
-    thrust: { date: '2026-12-26', status: 'ready', ema: 0.55, recovery: false },
+    thrust: { date: '2026-12-25', status: 'ready', ema: 0.55, recovery: false },
   }
 
   assert.ok(Date.parse(dataBranch.apocalypse.at) > Date.parse(codeBranch.apocalypse.at))
@@ -276,26 +276,27 @@ test('#129 Regression: 2 sequential offline cycles seeded from newer data branch
 
   // 3. Risk: actual offline risk/engine.mjs calculate() over 2 cycles seeded from real public-series.json + partial outage retaining lastFullSuccessAt
   const pubSeries = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'risk', 'public-series.json'), 'utf8'))
-  const riskCycle1 = calculateRisk(pubSeries.series, { today: '2026-12-27' })
+  const riskCycle1 = calculateRisk(pubSeries.series, { today: '2026-12-28' })
   assert.ok(riskCycle1.latest && riskCycle1.latest.available > 0)
   const riskOut1 = {
     ...riskCycle1,
-    retrievedAt: '2026-12-26T23:37:00Z',
+    retrievedAt: '2026-12-28T23:37:00Z',
     refreshStatus: 'ok',
-    lastFullSuccessAt: '2026-12-26T23:37:00Z',
+    lastFullSuccessAt: '2026-12-28T23:37:00Z',
   }
-  const riskCycle2 = calculateRisk(pubSeries.series, { today: '2026-12-28' })
+  const riskCycle2 = calculateRisk(pubSeries.series, { today: '2026-12-29' })
   const riskOut2 = {
     ...riskCycle2,
-    retrievedAt: '2026-12-27T23:37:00Z',
+    retrievedAt: '2026-12-29T23:37:00Z',
     refreshStatus: 'partial',
     sourceErrors: { FRED: 'timeout' },
     lastFullSuccessAt: riskOut1.lastFullSuccessAt,
   }
   assert.equal(riskOut2.latest.available, riskOut1.latest.available)
-  assert.equal(riskOut2.lastFullSuccessAt, '2026-12-26T23:37:00Z')
+  assert.equal(riskOut2.lastFullSuccessAt, '2026-12-28T23:37:00Z')
 
-  // 4. Thrust: actual offline scripts/refresh-thrust.mjs summary() generator over 2 cycles + older-date rejection
+  // 4. Thrust: actual offline scripts/refresh-thrust.mjs summary() using weekday dates
+  //    (Dec 24 Thu older, Dec 25 Fri baseline, Dec 28 Mon cycle 1, Dec 29 Tue cycle 2; each now = following day)
   const makeFetcher = feed => async url => {
     const m = url.match(/symbol=([A-Z]+)$/)
     if (m) return feed.pricesText
@@ -303,19 +304,19 @@ test('#129 Regression: 2 sequential offline cycles seeded from newer data branch
     if (f) return feed.factorsFor(f[1])
     throw new Error(`Unexpected URL ${url}`)
   }
-  const olderFeed = makeOfflineThrustFeed('2026-12-24', 45, 0.002)
+  const olderFeed = makeOfflineThrustFeed('2026-12-24', 55, 0.002)
   const olderRes = await thrustSummary(Date.parse('2026-12-25T23:43:00Z'), makeFetcher(olderFeed))
   assert.equal(olderRes.status, 'ready')
   assert.equal(olderRes.date, '2026-12-24')
-  assert.ok(olderRes.date < dataBranch.thrust.date, 'Older generator output must be rejected against newer data baseline')
+  assert.ok(olderRes.date < dataBranch.thrust.date, 'Older generator output (Dec 24) must be rejected against Dec 25 data baseline')
 
-  const cycle1Feed = makeOfflineThrustFeed('2026-12-26', 45, 0.002)
-  const thrust1 = await thrustSummary(Date.parse('2026-12-27T23:43:00Z'), makeFetcher(cycle1Feed))
+  const cycle1Feed = makeOfflineThrustFeed('2026-12-28', 55, 0.002)
+  const thrust1 = await thrustSummary(Date.parse('2026-12-29T23:43:00Z'), makeFetcher(cycle1Feed))
   assert.equal(thrust1.status, 'ready')
-  assert.equal(thrust1.date, '2026-12-26')
-  assert.ok(thrust1.date >= dataBranch.thrust.date)
+  assert.equal(thrust1.date, '2026-12-28')
+  assert.ok(thrust1.date > dataBranch.thrust.date)
 
-  const cycle2Feed = makeOfflineThrustFeed('2026-12-29', 45, 0.003)
+  const cycle2Feed = makeOfflineThrustFeed('2026-12-29', 55, 0.003)
   const thrust2 = await thrustSummary(Date.parse('2026-12-30T23:43:00Z'), makeFetcher(cycle2Feed))
   assert.equal(thrust2.status, 'ready')
   assert.equal(thrust2.date, '2026-12-29')
@@ -338,7 +339,7 @@ test('#129 Regression: real git racing publishers preserve unrelated updates, re
     fs.mkdirSync(path.join(seed, 'rblvnt.agents'), { recursive: true })
     fs.writeFileSync(path.join(seed, 'risk/snapshot.json'), JSON.stringify({ cycle: 0 }))
     fs.writeFileSync(path.join(seed, 'risk/public-series.json'), JSON.stringify({ cycle: 0 }))
-    fs.writeFileSync(path.join(seed, 'risk/thrust.json'), JSON.stringify({ date: '2026-12-26', ema: 0.5 }))
+    fs.writeFileSync(path.join(seed, 'risk/thrust.json'), JSON.stringify({ date: '2026-12-25', ema: 0.5 }))
     fs.writeFileSync(path.join(seed, 'rblvnt.agents/apocalypse.json'), JSON.stringify({ cycle: 0 }))
     fs.writeFileSync(path.join(seed, 'rblvnt.agents/storefront.json'), JSON.stringify({ cycle: 0 }))
     git(seed, ['add', '.'])
