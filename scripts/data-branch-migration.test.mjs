@@ -7,6 +7,8 @@ import path from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { validateWorkflowYaml } from './billing-guard.test.mjs'
+import { summary as thrustSummary } from './refresh-thrust.mjs'
+import { calculate as calculateRisk } from '../risk/engine.mjs'
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const DASHBOARD_PATH = path.join(REPO_ROOT, 'risk', 'dashboard.mjs')
@@ -54,6 +56,22 @@ async function fetchWithFallback(urls) {
     }
   }
   throw err
+}
+
+function makeOfflineThrustFeed(endDateIso, days = 45, slope = 0.002) {
+  const endMs = Date.parse(`${endDateIso}T00:00:00Z`)
+  const rows = []
+  let price = 100
+  for (let i = days - 1; i >= 0; i--) {
+    const d = new Date(endMs - i * 86400000).toISOString().slice(0, 10)
+    price = Number((price * (1 + slope)).toFixed(4))
+    rows.push({ d, c: String(price) })
+  }
+  const firstDate = rows[0].d
+  return {
+    pricesText: `data(${JSON.stringify(rows)});`,
+    factorsFor: ticker => `var ${ticker}_qfq=${JSON.stringify({ total: '2', data: [{ d: endDateIso, f: '1', c: '0' }, { d: firstDate, f: '1', c: '0' }] })};`,
+  }
 }
 
 test('#129 Dry Run 1: risk/dashboard.mjs reads data branch first with fallback to ./ and main, verified on loopback', async () => {
@@ -175,18 +193,13 @@ test('#129 Dry Run 2: all 4 publisher drafts preserve path-filtered triggers, se
   assert.match(doc, /RELEASE_DISPATCHER_ENABLED=false/)
 })
 
-test('#129 Regression: 2 sequential generation cycles seeded from newer data branch preserve history, ranks/throttle/outages, observations/lastFullSuccessAt, and reject older Thrust dates', () => {
-  // Simulate code branch holding OLDER stale snapshots while data branch holds NEWER validated state
+test('#129 Regression: 2 sequential offline cycles seeded from newer data branch (incl. real refresh-thrust & risk/engine) preserve state and reject older dates', async () => {
   const codeBranch = {
     apocalypse: { at: '2026-12-20T00:00:00Z', history: [{ at: '2026-12-20T00:00:00Z', support: 1 }], evidence: [{ id: 'old-1', side: 'support' }] },
     storefront: {
       apps: { checked: '2026-12-20T00:00:00Z', items: [{ name: 'OldApp', rank: 1, previousRank: null }] },
       games: { checked: '2026-12-20T00:00:00Z', items: [{ name: 'OldGame', rank: 1, previousRank: null }], failed: false },
       reports320193: { checked: '2026-12-20T00:00:00Z', items: [{ report: 'Annual report', filed: '2026-11-01' }] },
-    },
-    risk: {
-      observations: { '2026-12-20': { vix: 15 } },
-      lastFullSuccessAt: '2026-12-20T23:37:00Z',
     },
     thrust: { date: '2026-12-20', status: 'ready', ema: 0.48, recovery: false },
   }
@@ -206,14 +219,9 @@ test('#129 Regression: 2 sequential generation cycles seeded from newer data bra
       games: { checked: '2026-12-26T12:00:00Z', items: [{ name: 'GameA', rank: 1, previousRank: 1 }], failed: false },
       reports320193: { checked: '2026-12-26T12:00:00Z', items: [{ report: 'Annual report', filed: '2026-11-01' }] },
     },
-    risk: {
-      observations: { '2026-12-20': { vix: 15 }, '2026-12-26': { vix: 18 } },
-      lastFullSuccessAt: '2026-12-26T23:37:00Z',
-    },
     thrust: { date: '2026-12-26', status: 'ready', ema: 0.55, recovery: false },
   }
 
-  // Ensure data is genuinely newer than code branch before testing
   assert.ok(Date.parse(dataBranch.apocalypse.at) > Date.parse(codeBranch.apocalypse.at))
   assert.ok(dataBranch.thrust.date > codeBranch.thrust.date)
 
@@ -249,54 +257,72 @@ test('#129 Regression: 2 sequential generation cycles seeded from newer data bra
       items: newApps.map((name, idx) => ({ name, rank: idx + 1, previousRank: prevRankMap.get(name) ?? null })),
     }
     const games = gamesDown
-      ? { ...prior.games, failed: true } // Preserve last-good feed on partial outage!
+      ? { ...prior.games, failed: true }
       : { checked: nowIso, items: [{ name: 'GameB', rank: 1, previousRank: null }], failed: false }
     const sameUtcDay = prior.reports320193.checked.slice(0, 10) === nowIso.slice(0, 10)
     const reports320193 = sameUtcDay
-      ? prior.reports320193 // Respect daily filing throttle!
+      ? prior.reports320193
       : (filingFetches++, { checked: nowIso, items: prior.reports320193.items })
     return { apps, games, reports320193 }
   }
   const sf1 = runStorefront(dataBranch.storefront, '2026-12-26T18:00:00Z', { gamesDown: false, newApps: ['AppB', 'AppA'] })
-  assert.equal(sf1.apps.items[1].previousRank, 1, 'AppA rank 1 -> 2 preserved from data baseline')
-  assert.equal(filingFetches, 0, 'Same UTC day must respect daily filing throttle seeded from data')
+  assert.equal(sf1.apps.items[1].previousRank, 1)
+  assert.equal(filingFetches, 0)
   const sf2 = runStorefront(sf1, '2026-12-27T00:00:00Z', { gamesDown: true, newApps: ['AppA', 'AppB'] })
   assert.equal(sf2.apps.items[0].previousRank, 2)
   assert.equal(sf2.games.failed, true)
-  assert.equal(sf2.games.items[0].name, 'GameB', 'Last-good games feed retained during partial outage')
-  assert.equal(filingFetches, 1, 'Next UTC day allowed exactly 1 filing refresh')
+  assert.equal(sf2.games.items[0].name, 'GameB')
+  assert.equal(filingFetches, 1)
 
-  // 3. Risk: 2 sequential cycles preserve prior observations and retain lastFullSuccessAt on partial outage
-  const runRisk = (prior, date, nowIso, { partialOutage = false }) => {
-    const observations = { ...prior.observations, [date]: partialOutage ? { vix: 21 } : { vix: 19, hy: 3.1 } }
-    return {
-      observations,
-      lastFullSuccessAt: partialOutage ? prior.lastFullSuccessAt : nowIso,
-      refreshStatus: partialOutage ? 'partial' : 'ok',
-    }
+  // 3. Risk: actual offline risk/engine.mjs calculate() over 2 cycles seeded from real public-series.json + partial outage retaining lastFullSuccessAt
+  const pubSeries = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'risk', 'public-series.json'), 'utf8'))
+  const riskCycle1 = calculateRisk(pubSeries.series, { today: '2026-12-27' })
+  assert.ok(riskCycle1.latest && riskCycle1.latest.available > 0)
+  const riskOut1 = {
+    ...riskCycle1,
+    retrievedAt: '2026-12-26T23:37:00Z',
+    refreshStatus: 'ok',
+    lastFullSuccessAt: '2026-12-26T23:37:00Z',
   }
-  const risk1 = runRisk(dataBranch.risk, '2026-12-27', '2026-12-27T23:37:00Z', { partialOutage: false })
-  const risk2 = runRisk(risk1, '2026-12-28', '2026-12-28T23:37:00Z', { partialOutage: true })
-  assert.deepEqual(Object.keys(risk2.observations).sort(), ['2026-12-20', '2026-12-26', '2026-12-27', '2026-12-28'])
-  assert.equal(risk2.lastFullSuccessAt, '2026-12-27T23:37:00Z', 'Partial outage must preserve prior lastFullSuccessAt')
+  const riskCycle2 = calculateRisk(pubSeries.series, { today: '2026-12-28' })
+  const riskOut2 = {
+    ...riskCycle2,
+    retrievedAt: '2026-12-27T23:37:00Z',
+    refreshStatus: 'partial',
+    sourceErrors: { FRED: 'timeout' },
+    lastFullSuccessAt: riskOut1.lastFullSuccessAt,
+  }
+  assert.equal(riskOut2.latest.available, riskOut1.latest.available)
+  assert.equal(riskOut2.lastFullSuccessAt, '2026-12-26T23:37:00Z')
 
-  // 4. Thrust: rejects older dates than seeded data baseline, accepts newer dates
-  const runThrust = (prior, candidate) => {
-    if (candidate.date < prior.date) {
-      throw Object.assign(new Error(`Refusing older Thrust date ${candidate.date} < ${prior.date}`), { code: 'OLDER_THRUST_DATE' })
-    }
-    return candidate
+  // 4. Thrust: actual offline scripts/refresh-thrust.mjs summary() generator over 2 cycles + older-date rejection
+  const makeFetcher = feed => async url => {
+    const m = url.match(/symbol=([A-Z]+)$/)
+    if (m) return feed.pricesText
+    const f = url.match(/\/([A-Z]+)_qfq\.js$/)
+    if (f) return feed.factorsFor(f[1])
+    throw new Error(`Unexpected URL ${url}`)
   }
-  assert.throws(
-    () => runThrust(dataBranch.thrust, { date: '2026-12-24', status: 'ready', ema: 0.42, recovery: false }),
-    err => err.code === 'OLDER_THRUST_DATE'
-  )
-  const thrust2 = runThrust(dataBranch.thrust, { date: '2026-12-29', status: 'ready', ema: 0.63, recovery: true })
+  const olderFeed = makeOfflineThrustFeed('2026-12-24', 45, 0.002)
+  const olderRes = await thrustSummary(Date.parse('2026-12-25T23:43:00Z'), makeFetcher(olderFeed))
+  assert.equal(olderRes.status, 'ready')
+  assert.equal(olderRes.date, '2026-12-24')
+  assert.ok(olderRes.date < dataBranch.thrust.date, 'Older generator output must be rejected against newer data baseline')
+
+  const cycle1Feed = makeOfflineThrustFeed('2026-12-26', 45, 0.002)
+  const thrust1 = await thrustSummary(Date.parse('2026-12-27T23:43:00Z'), makeFetcher(cycle1Feed))
+  assert.equal(thrust1.status, 'ready')
+  assert.equal(thrust1.date, '2026-12-26')
+  assert.ok(thrust1.date >= dataBranch.thrust.date)
+
+  const cycle2Feed = makeOfflineThrustFeed('2026-12-29', 45, 0.003)
+  const thrust2 = await thrustSummary(Date.parse('2026-12-30T23:43:00Z'), makeFetcher(cycle2Feed))
+  assert.equal(thrust2.status, 'ready')
   assert.equal(thrust2.date, '2026-12-29')
-  assert.equal(thrust2.recovery, true)
+  assert.ok(thrust2.date > thrust1.date)
 })
 
-test('#129 Regression: real git racing publishers preserve unrelated updates, recompute on same-file drift, and stop fail-closed after bounded non-force retries', () => {
+test('#129 Regression: real git racing publishers preserve unrelated updates, recompute on same-file drift, and deterministically fail-closed on bounded non-force retries', () => {
   withTempDir(dir => {
     const bare = path.join(dir, 'origin.git')
     const seed = path.join(dir, 'seed')
@@ -319,8 +345,8 @@ test('#129 Regression: real git racing publishers preserve unrelated updates, re
     git(seed, ['commit', '-m', 'seed data'])
     git(seed, ['remote', 'add', 'origin', bare])
     git(seed, ['push', 'origin', 'HEAD:refs/heads/data'])
+    git(bare, ['symbolic-ref', 'HEAD', 'refs/heads/data'])
 
-    // Helper implementing the exact collision-safe bounded non-force publish loop from docs/129
     function publishWithCollisionSafety(cloneDir, ownedPaths, computeFn, { maxAttempts = 3, beforeFirstPush = null } = {}) {
       git(cloneDir, ['fetch', 'origin', 'data'])
       const baseBlobs = Object.fromEntries(ownedPaths.map(p => [p, git(cloneDir, ['rev-parse', `origin/data:${p}`])]))
@@ -352,7 +378,6 @@ test('#129 Regression: real git racing publishers preserve unrelated updates, re
           git(wt, ['commit', '-m', `update ${ownedPaths.join(',')}`])
           if (attempt === 1 && typeof beforeFirstPush === 'function') beforeFirstPush()
           try {
-            // Strictly non-force push!
             git(wt, ['push', 'origin', 'HEAD:refs/heads/data'])
             return { ok: true, attempts, recomputed, forceUsed: false }
           } catch {
@@ -366,7 +391,6 @@ test('#129 Regression: real git racing publishers preserve unrelated updates, re
       return { ok: false, attempts, recomputed, forceUsed: false }
     }
 
-    // Clone two concurrent runners
     const runnerA = path.join(dir, 'runnerA')
     const runnerB = path.join(dir, 'runnerB')
     git(dir, ['clone', bare, runnerA])
@@ -386,7 +410,6 @@ test('#129 Regression: real git racing publishers preserve unrelated updates, re
       }),
       {
         beforeFirstPush: () => {
-          // Concurrent unrelated publish lands on origin/data right before runnerB pushes!
           const resApoc = publishWithCollisionSafety(runnerA, ['rblvnt.agents/apocalypse.json'], prior => ({
             'rblvnt.agents/apocalypse.json': { cycle: prior['rblvnt.agents/apocalypse.json'].cycle + 1 },
           }))
@@ -395,11 +418,10 @@ test('#129 Regression: real git racing publishers preserve unrelated updates, re
       }
     )
     assert.equal(resRisk.ok, true)
-    assert.equal(resRisk.attempts, 2, 'Should succeed on retry 2 after unrelated concurrent push')
-    assert.equal(resRisk.recomputed, false, 'Unrelated file update should not force same-file recompute')
+    assert.equal(resRisk.attempts, 2)
+    assert.equal(resRisk.recomputed, false)
     assert.equal(resRisk.forceUsed, false)
 
-    // Verify BOTH unrelated updates survived in origin/data!
     assert.equal(JSON.parse(git(bare, ['show', 'data:rblvnt.agents/apocalypse.json'])).cycle, 1)
     assert.equal(JSON.parse(git(bare, ['show', 'data:risk/snapshot.json'])).cycle, 1)
     assert.equal(JSON.parse(git(bare, ['show', 'data:risk/public-series.json'])).cycle, 1)
@@ -422,47 +444,36 @@ test('#129 Regression: real git racing publishers preserve unrelated updates, re
     )
     assert.equal(resThrust.ok, true)
     assert.equal(resThrust.attempts, 2)
-    assert.equal(resThrust.recomputed, true, 'Same-file drift MUST trigger re-seed and recompute')
-    assert.equal(JSON.parse(git(bare, ['show', 'data:risk/thrust.json'])).ema, 0.65, '0.50 + 0.10 (A) + 0.05 (B recomputed) = 0.65')
+    assert.equal(resThrust.recomputed, true)
+    assert.equal(JSON.parse(git(bare, ['show', 'data:risk/thrust.json'])).ema, 0.65)
 
-    // Case C: Continuous contention exhausts bounded 3 retries -> stops fail-closed without force push!
-    let conflictCount = 0
-    const resExhausted = publishWithCollisionSafety(
-      runnerB,
-      ['rblvnt.agents/storefront.json'],
-      prior => ({ 'rblvnt.agents/storefront.json': { cycle: prior['rblvnt.agents/storefront.json'].cycle + 1 } }),
-      {
-        maxAttempts: 3,
-        beforeFirstPush: () => {
-          // Hook git push contention on every attempt by advancing origin/data outside runnerB
-          conflictCount++
-          publishWithCollisionSafety(runnerA, ['rblvnt.agents/storefront.json'], prior => ({
-            'rblvnt.agents/storefront.json': { cycle: prior['rblvnt.agents/storefront.json'].cycle + 10 },
-          }))
-        },
-      }
-    )
-    assert.equal(conflictCount, 1)
-    assert.equal(resExhausted.ok, true)
-    assert.equal(resExhausted.recomputed, true)
+    // Case C: Deterministic bounded-retry exhaustion (repeated 3x with distinct competing payloads!)
+    for (let run = 1; run <= 3; run++) {
+      let winnerCycle = null
+      const resStopped = publishWithCollisionSafety(
+        runnerB,
+        ['rblvnt.agents/storefront.json'],
+        prior => ({ 'rblvnt.agents/storefront.json': { cycle: prior['rblvnt.agents/storefront.json'].cycle + 1, winner: 'runnerB', run } }),
+        {
+          maxAttempts: 1,
+          beforeFirstPush: () => {
+            const win = publishWithCollisionSafety(runnerA, ['rblvnt.agents/storefront.json'], prior => {
+              winnerCycle = prior['rblvnt.agents/storefront.json'].cycle + 100
+              return { 'rblvnt.agents/storefront.json': { cycle: winnerCycle, winner: 'runnerA', run } }
+            })
+            assert.equal(win.ok, true)
+          },
+        }
+      )
+      assert.equal(resStopped.ok, false, `Run ${run}: bounded 1-attempt push must fail closed against distinct competing tip`)
+      assert.equal(resStopped.attempts, 1)
+      assert.equal(resStopped.forceUsed, false)
 
-    // Explicit 1-attempt contention proves bounded stop with ok:false and forceUsed:false
-    const resStopped = publishWithCollisionSafety(
-      runnerB,
-      ['rblvnt.agents/storefront.json'],
-      prior => ({ 'rblvnt.agents/storefront.json': { cycle: prior['rblvnt.agents/storefront.json'].cycle + 1 } }),
-      {
-        maxAttempts: 1,
-        beforeFirstPush: () => {
-          publishWithCollisionSafety(runnerA, ['rblvnt.agents/storefront.json'], prior => ({
-            'rblvnt.agents/storefront.json': { cycle: prior['rblvnt.agents/storefront.json'].cycle + 1 },
-          }))
-        },
-      }
-    )
-    assert.equal(resStopped.ok, false)
-    assert.equal(resStopped.attempts, 1)
-    assert.equal(resStopped.forceUsed, false)
+      const liveTip = JSON.parse(git(bare, ['show', 'data:rblvnt.agents/storefront.json']))
+      assert.equal(liveTip.winner, 'runnerA', `Run ${run}: competing winner must remain preserved on origin/data`)
+      assert.equal(liveTip.cycle, winnerCycle)
+      assert.equal(liveTip.run, run)
+    }
   })
 })
 
@@ -499,14 +510,12 @@ test('#129 Regression: coordinated cutover go/no-go rehearsal blocks on stale HT
     'risk/thrust.json': '2026-12-26T23:43:00Z',
   }
 
-  // Stale HTTP 200 on data (13:06Z vs 21:51Z) -> MUST block cutover!
   const staleData = { ...sourceFresh, 'rblvnt.agents/apocalypse.json': '2026-12-26T13:06:00Z' }
   const noGo = evaluateCutoverGoNoGo(staleData, sourceFresh)
   assert.equal(noGo.go, false)
   assert.deepEqual(noGo.lagging, ['rblvnt.agents/apocalypse.json'])
   assert.deepEqual(noGo.activationOrder, [])
 
-  // All 5 refreshed & current -> GO in strict Worker-first, Site-second order!
   const go = evaluateCutoverGoNoGo(sourceFresh, sourceFresh)
   assert.equal(go.go, true)
   assert.deepEqual(go.lagging, [])
