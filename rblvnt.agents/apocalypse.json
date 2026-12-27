@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "at": "2026-12-27T15:39:38.234Z",
+  "at": "2026-12-27T22:18:09.429Z",
   "feeds": 6,
   "total": 6,
   "evidence": [
@@ -8,28 +8,28 @@
       "side": "support",
       "signal": "Funding pressure",
       "reason": "An unresolved funding deadline or impasse puts pressure on routine government operations.",
-      "title": "Austin Okai asks Tinubu to end recurring Yuletide gridlock on Abuja-Lokoja highway",
-      "publisher": "TheCable",
-      "url": "https://www.thecable.ng/austin-okai-asks-tinubu-to-end-recurring-yuletide-gridlock-on-abuja-lokoja-highway/",
-      "published": "2026-12-22T13:35:00.000Z"
+      "title": "Congress gets divided on Jan. 3. The last time gridlock hit, the government shut down",
+      "publisher": "Idaho Learning News on MSN",
+      "url": "https://www.msn.com/en-us/news/other/congress-gets-divided-on-jan-3-the-last-time-gridlock-hit-the-government-shut-down/ar-AA2kpMB7",
+      "published": "2026-12-27T08:28:27.000Z"
     },
     {
       "side": "counter",
       "signal": "Cross-party action",
       "reason": "Lawmakers working across party lines can still reach decisions.",
       "title": "Bipartisan health bill passes in the 11th hour",
-      "publisher": "Politico",
-      "url": "https://www.politico.com/news/2026/12/20/bipartisan-health-bill-doctors-pbms-biosimilars-01222187",
-      "published": "2026-12-20T04:45:00.000Z"
+      "publisher": "Politico on MSN",
+      "url": "https://www.msn.com/en-us/health/general/bipartisan-health-bill-passes-in-the-11th-hour/ar-AA2jZa5c",
+      "published": "2026-12-20T04:45:56.000Z"
     },
     {
       "side": "support",
       "signal": "Threats to public officials",
       "reason": "Intimidation can interfere with independent public decisions.",
-      "title": "Ilhan Omar Claims Milwaukee Mosque Gunman Sent Her Death Threats and Urges 'Protections' for Muslim Americans",
-      "publisher": "International Business Times UK",
-      "url": "https://www.ibtimes.co.uk/ilhan-omar-milwaukee-mosque-shooting-threats-1839599",
-      "published": "2026-12-18T07:18:00.000Z"
+      "title": "McGuckin bill would increase penalties for threats against judges",
+      "publisher": "New Jersey Globe",
+      "url": "https://newjerseyglobe.com/legislature/mcguckin-bill-would-increase-penalties-for-threats-against-judges/",
+      "published": "2026-12-16T11:18:00.000Z"
     },
     {
       "side": "counter",
@@ -42,15 +42,31 @@
     }
   ],
   "change": {
-    "since": "2026-12-27T15:17:36.214Z",
+    "since": "2026-12-27T15:39:38.234Z",
     "added": [
-      "https://www.thecable.ng/austin-okai-asks-tinubu-to-end-recurring-yuletide-gridlock-on-abuja-lokoja-highway/"
+      "https://www.msn.com/en-us/news/other/congress-gets-divided-on-jan-3-the-last-time-gridlock-hit-the-government-shut-down/ar-AA2kpMB7",
+      "https://www.msn.com/en-us/health/general/bipartisan-health-bill-passes-in-the-11th-hour/ar-AA2jZa5c",
+      "https://newjerseyglobe.com/legislature/mcguckin-bill-would-increase-penalties-for-threats-against-judges/"
     ],
     "removed": [
-      "https://norfolkdailynews.com/commentary/if-american-voters-want-gridlock-they-ll-get-it/article_8c08e361-2df5-4a54-b07c-4ad58f38ba29.html"
+      "https://www.thecable.ng/austin-okai-asks-tinubu-to-end-recurring-yuletide-gridlock-on-abuja-lokoja-highway/",
+      "https://www.politico.com/news/2026/12/20/bipartisan-health-bill-doctors-pbms-biosimilars-01222187",
+      "https://www.ibtimes.co.uk/ilhan-omar-milwaukee-mosque-shooting-threats-1839599"
     ]
   },
   "history": [
+    {
+      "at": "2026-12-27T22:18:09.429Z",
+      "support": 2,
+      "counter": 2,
+      "signals": [
+        "Cross-party action",
+        "Funding pressure",
+        "Funding secured",
+        "Threats to public officials"
+      ],
+      "feeds": 6
+    },
     {
       "at": "2026-12-27T15:39:38.234Z",
       "support": 2,
