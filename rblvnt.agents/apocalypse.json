@@ -1,18 +1,9 @@
 {
   "schema": 1,
-  "at": "2026-12-27T15:16:42.157Z",
+  "at": "2026-12-27T15:17:36.214Z",
   "feeds": 6,
   "total": 6,
   "evidence": [
-    {
-      "side": "support",
-      "signal": "Funding pressure",
-      "reason": "An unresolved funding deadline or impasse puts pressure on routine government operations.",
-      "title": "Austin Okai asks Tinubu to end recurring Yuletide gridlock on Abuja-Lokoja highway",
-      "publisher": "TheCable",
-      "url": "https://www.thecable.ng/austin-okai-asks-tinubu-to-end-recurring-yuletide-gridlock-on-abuja-lokoja-highway/",
-      "published": "2026-12-22T13:35:00.000Z"
-    },
     {
       "side": "counter",
       "signal": "Cross-party action",
@@ -21,6 +12,15 @@
       "publisher": "Politico",
       "url": "https://www.politico.com/news/2026/12/20/bipartisan-health-bill-doctors-pbms-biosimilars-01222187",
       "published": "2026-12-20T04:45:00.000Z"
+    },
+    {
+      "side": "support",
+      "signal": "Funding pressure",
+      "reason": "An unresolved funding deadline or impasse puts pressure on routine government operations.",
+      "title": "If American voters want gridlock, they’ll get it",
+      "publisher": "Norfolk Daily News",
+      "url": "https://norfolkdailynews.com/commentary/if-american-voters-want-gridlock-they-ll-get-it/article_8c08e361-2df5-4a54-b07c-4ad58f38ba29.html",
+      "published": "2026-12-19T08:47:00.000Z"
     },
     {
       "side": "support",
@@ -42,19 +42,27 @@
     }
   ],
   "change": {
-    "since": "2026-12-27T13:20:26.864Z",
+    "since": "2026-12-27T15:16:42.157Z",
     "added": [
-      "https://www.thecable.ng/austin-okai-asks-tinubu-to-end-recurring-yuletide-gridlock-on-abuja-lokoja-highway/",
-      "https://www.ibtimes.co.uk/ilhan-omar-milwaukee-mosque-shooting-threats-1839599",
-      "https://www.seafoodsource.com/news/us-congress-averts-government-shutdown-house-passes-farm-bill"
+      "https://norfolkdailynews.com/commentary/if-american-voters-want-gridlock-they-ll-get-it/article_8c08e361-2df5-4a54-b07c-4ad58f38ba29.html"
     ],
     "removed": [
-      "https://spectrumlocalnews.com/us/snplus/politics/2026/01/29/democrats-white-house-talks-funding-government-shutdown",
-      "https://norfolkdailynews.com/commentary/if-american-voters-want-gridlock-they-ll-get-it/article_8c08e361-2df5-4a54-b07c-4ad58f38ba29.html",
-      "https://www.msn.com/en-us/news/other/4-texas-men-with-alleged-ties-to-anti-government-group-charged-over-kill-list-naming-federal-judges-agents-seize-60-to-70-guns-from-their-home/ar-AA2jLGfk"
+      "https://www.thecable.ng/austin-okai-asks-tinubu-to-end-recurring-yuletide-gridlock-on-abuja-lokoja-highway/"
     ]
   },
   "history": [
+    {
+      "at": "2026-12-27T15:17:36.214Z",
+      "support": 2,
+      "counter": 2,
+      "signals": [
+        "Cross-party action",
+        "Funding pressure",
+        "Funding secured",
+        "Threats to public officials"
+      ],
+      "feeds": 6
+    },
     {
       "at": "2026-12-27T15:16:42.157Z",
       "support": 2,
