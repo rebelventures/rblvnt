@@ -1,9 +1,18 @@
 {
   "schema": 1,
-  "at": "2026-12-27T15:17:36.214Z",
+  "at": "2026-12-27T15:39:38.234Z",
   "feeds": 6,
   "total": 6,
   "evidence": [
+    {
+      "side": "support",
+      "signal": "Funding pressure",
+      "reason": "An unresolved funding deadline or impasse puts pressure on routine government operations.",
+      "title": "Austin Okai asks Tinubu to end recurring Yuletide gridlock on Abuja-Lokoja highway",
+      "publisher": "TheCable",
+      "url": "https://www.thecable.ng/austin-okai-asks-tinubu-to-end-recurring-yuletide-gridlock-on-abuja-lokoja-highway/",
+      "published": "2026-12-22T13:35:00.000Z"
+    },
     {
       "side": "counter",
       "signal": "Cross-party action",
@@ -12,15 +21,6 @@
       "publisher": "Politico",
       "url": "https://www.politico.com/news/2026/12/20/bipartisan-health-bill-doctors-pbms-biosimilars-01222187",
       "published": "2026-12-20T04:45:00.000Z"
-    },
-    {
-      "side": "support",
-      "signal": "Funding pressure",
-      "reason": "An unresolved funding deadline or impasse puts pressure on routine government operations.",
-      "title": "If American voters want gridlock, they’ll get it",
-      "publisher": "Norfolk Daily News",
-      "url": "https://norfolkdailynews.com/commentary/if-american-voters-want-gridlock-they-ll-get-it/article_8c08e361-2df5-4a54-b07c-4ad58f38ba29.html",
-      "published": "2026-12-19T08:47:00.000Z"
     },
     {
       "side": "support",
@@ -42,15 +42,27 @@
     }
   ],
   "change": {
-    "since": "2026-12-27T15:16:42.157Z",
+    "since": "2026-12-27T15:17:36.214Z",
     "added": [
-      "https://norfolkdailynews.com/commentary/if-american-voters-want-gridlock-they-ll-get-it/article_8c08e361-2df5-4a54-b07c-4ad58f38ba29.html"
+      "https://www.thecable.ng/austin-okai-asks-tinubu-to-end-recurring-yuletide-gridlock-on-abuja-lokoja-highway/"
     ],
     "removed": [
-      "https://www.thecable.ng/austin-okai-asks-tinubu-to-end-recurring-yuletide-gridlock-on-abuja-lokoja-highway/"
+      "https://norfolkdailynews.com/commentary/if-american-voters-want-gridlock-they-ll-get-it/article_8c08e361-2df5-4a54-b07c-4ad58f38ba29.html"
     ]
   },
   "history": [
+    {
+      "at": "2026-12-27T15:39:38.234Z",
+      "support": 2,
+      "counter": 2,
+      "signals": [
+        "Cross-party action",
+        "Funding pressure",
+        "Funding secured",
+        "Threats to public officials"
+      ],
+      "feeds": 6
+    },
     {
       "at": "2026-12-27T15:17:36.214Z",
       "support": 2,
