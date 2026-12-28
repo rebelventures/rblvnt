@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "at": "2026-12-27T22:18:09.429Z",
+  "at": "2026-12-28T06:38:21.296Z",
   "feeds": 6,
   "total": 6,
   "evidence": [
@@ -30,31 +30,27 @@
       "publisher": "New Jersey Globe",
       "url": "https://newjerseyglobe.com/legislature/mcguckin-bill-would-increase-penalties-for-threats-against-judges/",
       "published": "2026-12-16T11:18:00.000Z"
-    },
-    {
-      "side": "counter",
-      "signal": "Funding secured",
-      "reason": "A funding deal shows institutions can still resolve a standoff.",
-      "title": "US Congress averts government shutdown; House passes Farm Bill",
-      "publisher": "SeafoodSource",
-      "url": "https://www.seafoodsource.com/news/us-congress-averts-government-shutdown-house-passes-farm-bill",
-      "published": "2026-12-14T11:19:00.000Z"
     }
   ],
   "change": {
-    "since": "2026-12-27T15:39:38.234Z",
-    "added": [
-      "https://www.msn.com/en-us/news/other/congress-gets-divided-on-jan-3-the-last-time-gridlock-hit-the-government-shut-down/ar-AA2kpMB7",
-      "https://www.msn.com/en-us/health/general/bipartisan-health-bill-passes-in-the-11th-hour/ar-AA2jZa5c",
-      "https://newjerseyglobe.com/legislature/mcguckin-bill-would-increase-penalties-for-threats-against-judges/"
-    ],
+    "since": "2026-12-27T22:18:09.429Z",
+    "added": [],
     "removed": [
-      "https://www.thecable.ng/austin-okai-asks-tinubu-to-end-recurring-yuletide-gridlock-on-abuja-lokoja-highway/",
-      "https://www.politico.com/news/2026/12/20/bipartisan-health-bill-doctors-pbms-biosimilars-01222187",
-      "https://www.ibtimes.co.uk/ilhan-omar-milwaukee-mosque-shooting-threats-1839599"
+      "https://www.seafoodsource.com/news/us-congress-averts-government-shutdown-house-passes-farm-bill"
     ]
   },
   "history": [
+    {
+      "at": "2026-12-28T06:38:21.296Z",
+      "support": 2,
+      "counter": 1,
+      "signals": [
+        "Cross-party action",
+        "Funding pressure",
+        "Threats to public officials"
+      ],
+      "feeds": 6
+    },
     {
       "at": "2026-12-27T22:18:09.429Z",
       "support": 2,
