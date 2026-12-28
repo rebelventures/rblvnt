@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "at": "2026-12-28T06:38:21.296Z",
+  "at": "2026-12-28T22:29:38.955Z",
   "feeds": 6,
   "total": 6,
   "evidence": [
@@ -8,10 +8,19 @@
       "side": "support",
       "signal": "Funding pressure",
       "reason": "An unresolved funding deadline or impasse puts pressure on routine government operations.",
-      "title": "Congress gets divided on Jan. 3. The last time gridlock hit, the government shut down",
-      "publisher": "Idaho Learning News on MSN",
-      "url": "https://www.msn.com/en-us/news/other/congress-gets-divided-on-jan-3-the-last-time-gridlock-hit-the-government-shut-down/ar-AA2kpMB7",
-      "published": "2026-12-27T08:28:27.000Z"
+      "title": "Chicago mayor speaks as budget stalemate continues, possible government shutdown looms | Live",
+      "publisher": "ABC7 Chicago on MSN",
+      "url": "https://www.msn.com/en-us/news/other/chicago-mayor-speaks-as-budget-stalemate-continues-possible-government-shutdown-looms-live/ar-AA2ksNtC",
+      "published": "2026-12-28T14:02:24.000Z"
+    },
+    {
+      "side": "counter",
+      "signal": "Funding secured",
+      "reason": "A funding deal shows institutions can still resolve a standoff.",
+      "title": "Democrats, White House strike spending deal that would avert government shutdown",
+      "publisher": "Spectrum News",
+      "url": "https://spectrumlocalnews.com/us/snplus/politics/2026/01/29/democrats-white-house-talks-funding-government-shutdown",
+      "published": "2026-12-28T10:10:00.000Z"
     },
     {
       "side": "counter",
@@ -19,7 +28,7 @@
       "reason": "Lawmakers working across party lines can still reach decisions.",
       "title": "Bipartisan health bill passes in the 11th hour",
       "publisher": "Politico on MSN",
-      "url": "https://www.msn.com/en-us/health/general/bipartisan-health-bill-passes-in-the-11th-hour/ar-AA2jZa5c",
+      "url": "https://www.msn.com/en-us/news/other/bipartisan-health-bill-passes-in-the-11th-hour/ar-AA2jZa5c",
       "published": "2026-12-20T04:45:56.000Z"
     },
     {
@@ -33,13 +42,30 @@
     }
   ],
   "change": {
-    "since": "2026-12-27T22:18:09.429Z",
-    "added": [],
+    "since": "2026-12-28T06:38:21.296Z",
+    "added": [
+      "https://www.msn.com/en-us/news/other/chicago-mayor-speaks-as-budget-stalemate-continues-possible-government-shutdown-looms-live/ar-AA2ksNtC",
+      "https://spectrumlocalnews.com/us/snplus/politics/2026/01/29/democrats-white-house-talks-funding-government-shutdown",
+      "https://www.msn.com/en-us/news/other/bipartisan-health-bill-passes-in-the-11th-hour/ar-AA2jZa5c"
+    ],
     "removed": [
-      "https://www.seafoodsource.com/news/us-congress-averts-government-shutdown-house-passes-farm-bill"
+      "https://www.msn.com/en-us/news/other/congress-gets-divided-on-jan-3-the-last-time-gridlock-hit-the-government-shut-down/ar-AA2kpMB7",
+      "https://www.msn.com/en-us/health/general/bipartisan-health-bill-passes-in-the-11th-hour/ar-AA2jZa5c"
     ]
   },
   "history": [
+    {
+      "at": "2026-12-28T22:29:38.955Z",
+      "support": 2,
+      "counter": 2,
+      "signals": [
+        "Cross-party action",
+        "Funding pressure",
+        "Funding secured",
+        "Threats to public officials"
+      ],
+      "feeds": 6
+    },
     {
       "at": "2026-12-28T06:38:21.296Z",
       "support": 2,
