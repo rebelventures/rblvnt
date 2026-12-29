@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "at": "2026-12-29T07:09:48.946Z",
-  "feeds": 6,
+  "at": "2026-12-29T19:59:04.100Z",
+  "feeds": 5,
   "total": 6,
   "evidence": [
     {
@@ -11,16 +11,7 @@
       "title": "Congress passes bipartisan America the Beautiful Act, delivering $3.6 billion to fix parks and public lands",
       "publisher": "Yahoo",
       "url": "https://www.yahoo.com/news/politics/articles/congress-passes-bipartisan-america-beautiful-045900808.html",
-      "published": "2026-12-28T15:59:00.000Z"
-    },
-    {
-      "side": "support",
-      "signal": "Funding pressure",
-      "reason": "An unresolved funding deadline or impasse puts pressure on routine government operations.",
-      "title": "Congress gets divided on Jan. 3. The last time gridlock hit, the government shut down",
-      "publisher": "Idaho Learning News on MSN",
-      "url": "https://www.msn.com/en-us/news/other/congress-gets-divided-on-jan-3-the-last-time-gridlock-hit-the-government-shut-down/ar-AA2kpMB7",
-      "published": "2026-12-27T08:28:27.000Z"
+      "published": "2026-12-28T20:59:00.000Z"
     },
     {
       "side": "support",
@@ -33,18 +24,23 @@
     }
   ],
   "change": {
-    "since": "2026-12-28T22:29:38.955Z",
-    "added": [
-      "https://www.yahoo.com/news/politics/articles/congress-passes-bipartisan-america-beautiful-045900808.html",
-      "https://www.msn.com/en-us/news/other/congress-gets-divided-on-jan-3-the-last-time-gridlock-hit-the-government-shut-down/ar-AA2kpMB7"
-    ],
+    "since": "2026-12-29T07:09:48.946Z",
+    "added": [],
     "removed": [
-      "https://www.msn.com/en-us/news/other/chicago-mayor-speaks-as-budget-stalemate-continues-possible-government-shutdown-looms-live/ar-AA2ksNtC",
-      "https://spectrumlocalnews.com/us/snplus/politics/2026/01/29/democrats-white-house-talks-funding-government-shutdown",
-      "https://www.msn.com/en-us/news/other/bipartisan-health-bill-passes-in-the-11th-hour/ar-AA2jZa5c"
+      "https://www.msn.com/en-us/news/other/congress-gets-divided-on-jan-3-the-last-time-gridlock-hit-the-government-shut-down/ar-AA2kpMB7"
     ]
   },
   "history": [
+    {
+      "at": "2026-12-29T19:59:04.100Z",
+      "support": 1,
+      "counter": 1,
+      "signals": [
+        "Cross-party action",
+        "Threats to public officials"
+      ],
+      "feeds": 5
+    },
     {
       "at": "2026-12-29T07:09:48.946Z",
       "support": 2,
