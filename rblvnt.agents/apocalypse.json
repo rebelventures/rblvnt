@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "at": "2026-12-30T06:31:35.193Z",
+  "at": "2026-12-30T19:33:58.046Z",
   "feeds": 6,
   "total": 6,
   "evidence": [
@@ -21,25 +21,26 @@
       "publisher": "Idaho Learning News on MSN",
       "url": "https://www.msn.com/en-us/news/other/congress-gets-divided-on-jan-3-the-last-time-gridlock-hit-the-government-shut-down/ar-AA2kpMB7",
       "published": "2026-12-27T08:28:27.000Z"
-    },
-    {
-      "side": "support",
-      "signal": "Threats to public officials",
-      "reason": "Intimidation can interfere with independent public decisions.",
-      "title": "McGuckin bill would increase penalties for threats against judges",
-      "publisher": "New Jersey Globe",
-      "url": "https://newjerseyglobe.com/legislature/mcguckin-bill-would-increase-penalties-for-threats-against-judges/",
-      "published": "2026-12-16T16:17:00.000Z"
     }
   ],
   "change": {
-    "since": "2026-12-29T19:59:04.100Z",
-    "added": [
-      "https://www.msn.com/en-us/news/other/congress-gets-divided-on-jan-3-the-last-time-gridlock-hit-the-government-shut-down/ar-AA2kpMB7"
-    ],
-    "removed": []
+    "since": "2026-12-30T06:31:35.193Z",
+    "added": [],
+    "removed": [
+      "https://newjerseyglobe.com/legislature/mcguckin-bill-would-increase-penalties-for-threats-against-judges/"
+    ]
   },
   "history": [
+    {
+      "at": "2026-12-30T19:33:58.046Z",
+      "support": 1,
+      "counter": 1,
+      "signals": [
+        "Cross-party action",
+        "Funding pressure"
+      ],
+      "feeds": 6
+    },
     {
       "at": "2026-12-30T06:31:35.193Z",
       "support": 2,
