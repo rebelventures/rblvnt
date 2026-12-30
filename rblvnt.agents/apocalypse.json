@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "at": "2026-12-29T19:59:04.100Z",
-  "feeds": 5,
+  "at": "2026-12-30T06:31:35.193Z",
+  "feeds": 6,
   "total": 6,
   "evidence": [
     {
@@ -15,6 +15,15 @@
     },
     {
       "side": "support",
+      "signal": "Funding pressure",
+      "reason": "An unresolved funding deadline or impasse puts pressure on routine government operations.",
+      "title": "Congress gets divided on Jan. 3. The last time gridlock hit, the government shut down",
+      "publisher": "Idaho Learning News on MSN",
+      "url": "https://www.msn.com/en-us/news/other/congress-gets-divided-on-jan-3-the-last-time-gridlock-hit-the-government-shut-down/ar-AA2kpMB7",
+      "published": "2026-12-27T08:28:27.000Z"
+    },
+    {
+      "side": "support",
       "signal": "Threats to public officials",
       "reason": "Intimidation can interfere with independent public decisions.",
       "title": "McGuckin bill would increase penalties for threats against judges",
@@ -24,13 +33,24 @@
     }
   ],
   "change": {
-    "since": "2026-12-29T07:09:48.946Z",
-    "added": [],
-    "removed": [
+    "since": "2026-12-29T19:59:04.100Z",
+    "added": [
       "https://www.msn.com/en-us/news/other/congress-gets-divided-on-jan-3-the-last-time-gridlock-hit-the-government-shut-down/ar-AA2kpMB7"
-    ]
+    ],
+    "removed": []
   },
   "history": [
+    {
+      "at": "2026-12-30T06:31:35.193Z",
+      "support": 2,
+      "counter": 1,
+      "signals": [
+        "Cross-party action",
+        "Funding pressure",
+        "Threats to public officials"
+      ],
+      "feeds": 6
+    },
     {
       "at": "2026-12-29T19:59:04.100Z",
       "support": 1,
