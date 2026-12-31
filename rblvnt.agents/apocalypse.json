@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "at": "2026-12-31T06:24:25.238Z",
+  "at": "2026-12-31T19:52:21.747Z",
   "feeds": 6,
   "total": 6,
   "evidence": [
@@ -24,11 +24,21 @@
     }
   ],
   "change": {
-    "since": "2026-12-30T19:33:58.046Z",
+    "since": "2026-12-31T06:24:25.238Z",
     "added": [],
     "removed": []
   },
   "history": [
+    {
+      "at": "2026-12-31T19:52:21.747Z",
+      "support": 1,
+      "counter": 1,
+      "signals": [
+        "Cross-party action",
+        "Funding pressure"
+      ],
+      "feeds": 6
+    },
     {
       "at": "2026-12-31T06:24:25.238Z",
       "support": 1,
