@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "at": "2027-01-01T06:57:16.170Z",
+  "at": "2027-01-01T19:53:48.955Z",
   "feeds": 6,
   "total": 6,
   "evidence": [
@@ -8,10 +8,10 @@
       "side": "support",
       "signal": "Threats to public officials",
       "reason": "Intimidation can interfere with independent public decisions.",
-      "title": "Justice John Roberts warns against threats to judges after attacks from Trump and Democrats",
-      "publisher": "New York Post on MSN",
-      "url": "https://www.msn.com/en-us/news/other/justice-john-roberts-warns-against-threats-to-judges-after-attacks-from-trump-and-democrats/ar-AA2kIa95",
-      "published": "2026-12-31T19:27:13.000Z"
+      "title": "Chief Justice John Roberts warns of rising threats against judges across America",
+      "publisher": "Minneapolis Bulletin on MSN",
+      "url": "https://www.msn.com/en-us/news/other/chief-justice-john-roberts-warns-of-rising-threats-against-judges-across-america/ar-AA2kJOzb",
+      "published": "2027-01-01T04:08:12.000Z"
     },
     {
       "side": "counter",
@@ -33,13 +33,26 @@
     }
   ],
   "change": {
-    "since": "2026-12-31T19:52:21.747Z",
+    "since": "2027-01-01T06:57:16.170Z",
     "added": [
-      "https://www.msn.com/en-us/news/other/justice-john-roberts-warns-against-threats-to-judges-after-attacks-from-trump-and-democrats/ar-AA2kIa95"
+      "https://www.msn.com/en-us/news/other/chief-justice-john-roberts-warns-of-rising-threats-against-judges-across-america/ar-AA2kJOzb"
     ],
-    "removed": []
+    "removed": [
+      "https://www.msn.com/en-us/news/other/justice-john-roberts-warns-against-threats-to-judges-after-attacks-from-trump-and-democrats/ar-AA2kIa95"
+    ]
   },
   "history": [
+    {
+      "at": "2027-01-01T19:53:48.955Z",
+      "support": 2,
+      "counter": 1,
+      "signals": [
+        "Cross-party action",
+        "Funding pressure",
+        "Threats to public officials"
+      ],
+      "feeds": 6
+    },
     {
       "at": "2027-01-01T06:57:16.170Z",
       "support": 2,
