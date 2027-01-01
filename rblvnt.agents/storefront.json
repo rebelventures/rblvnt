@@ -47,11 +47,11 @@
     "thirtyYear": 5.59
    }
   ],
-  "attempted": "2027-01-01T07:40:18+00:00"
+  "attempted": "2027-01-01T20:31:31+00:00"
  },
  "auctions": {
   "source": "https://www.treasurydirect.gov/TA_WS/securities/announced?format=json",
-  "checked": "2027-01-01T07:40:18+00:00",
+  "checked": "2027-01-01T20:31:31+00:00",
   "failed": false,
   "items": [
    {
@@ -73,7 +73,7 @@
  },
  "moon": {
   "source": "https://aa.usno.navy.mil/api/moon/phases/date?date=2027-01-01&nump=12",
-  "checked": "2027-01-01T07:40:18+00:00",
+  "checked": "2027-01-01T20:31:31+00:00",
   "failed": false,
   "items": [
    {
@@ -128,7 +128,7 @@
  },
  "energy": {
   "source": "https://www.eia.gov/totalenergy/data/browser/csv.php?tbl=T01.01",
-  "checked": "2027-01-01T07:40:18+00:00",
+  "checked": "2027-01-01T20:31:31+00:00",
   "failed": false,
   "items": [
    {
@@ -255,7 +255,7 @@
  },
  "trade": {
   "source": "https://www.census.gov/foreign-trade/balance/c0004.html",
-  "checked": "2027-01-01T07:40:18+00:00",
+  "checked": "2027-01-01T20:31:31+00:00",
   "failed": false,
   "items": [
    {
@@ -382,7 +382,7 @@
  },
  "ai": {
   "source": "https://metr.org/assets/benchmark_results_1_1.yaml",
-  "checked": "2027-01-01T07:40:18+00:00",
+  "checked": "2027-01-01T20:31:31+00:00",
   "failed": false,
   "items": [
    {
@@ -529,7 +529,7 @@
  },
  "apps": {
   "source": "https://rss.marketingtools.apple.com/api/v2/us/apps/top-paid/10/apps.json",
-  "checked": "2027-01-01T07:40:18+00:00",
+  "checked": "2027-01-01T20:31:31+00:00",
   "failed": false,
   "items": [
    {
@@ -543,71 +543,71 @@
     "name": "2AM CAM",
     "url": "https://apps.apple.com/us/app/2am-cam/id6793744610",
     "rank": 2,
-    "previousRank": 5,
-    "change": 3
+    "previousRank": 2,
+    "change": 0
    },
    {
     "name": "Procreate Pocket",
     "url": "https://apps.apple.com/us/app/procreate-pocket/id916366645",
     "rank": 3,
-    "previousRank": 2,
-    "change": -1
-   },
-   {
-    "name": "HotSchedules",
-    "url": "https://apps.apple.com/us/app/hotschedules/id294934058",
-    "rank": 4,
     "previousRank": 3,
-    "change": -1
-   },
-   {
-    "name": "AnkiMobile Flashcards",
-    "url": "https://apps.apple.com/us/app/ankimobile-flashcards/id373493387",
-    "rank": 5,
-    "previousRank": 4,
-    "change": -1
-   },
-   {
-    "name": "Streaks",
-    "url": "https://apps.apple.com/us/app/streaks/id963034692",
-    "rank": 6,
-    "previousRank": 8,
-    "change": 2
+    "change": 0
    },
    {
     "name": "ROLLIE'S: 35mm Film Camera",
     "url": "https://apps.apple.com/us/app/rollies-35mm-film-camera/id6805318319",
-    "rank": 7,
+    "rank": 4,
+    "previousRank": 7,
+    "change": 3
+   },
+   {
+    "name": "Streaks",
+    "url": "https://apps.apple.com/us/app/streaks/id963034692",
+    "rank": 5,
     "previousRank": 6,
-    "change": -1
+    "change": 1
+   },
+   {
+    "name": "HotSchedules",
+    "url": "https://apps.apple.com/us/app/hotschedules/id294934058",
+    "rank": 6,
+    "previousRank": 4,
+    "change": -2
+   },
+   {
+    "name": "AnkiMobile Flashcards",
+    "url": "https://apps.apple.com/us/app/ankimobile-flashcards/id373493387",
+    "rank": 7,
+    "previousRank": 5,
+    "change": -2
    },
    {
     "name": "SkyView®",
     "url": "https://apps.apple.com/us/app/skyview/id404990064",
     "rank": 8,
-    "previousRank": null,
-    "change": null
+    "previousRank": 8,
+    "change": 0
    },
    {
     "name": "TypeDraw: Your Notebook",
     "url": "https://apps.apple.com/us/app/typedraw-your-notebook/id6822194774",
     "rank": 9,
-    "previousRank": 10,
-    "change": 1
+    "previousRank": 9,
+    "change": 0
    },
    {
-    "name": "Super 808 Drums - Drum Machine",
-    "url": "https://apps.apple.com/us/app/super-808-drums-drum-machine/id6838600152",
+    "name": "FL Studio Mobile",
+    "url": "https://apps.apple.com/us/app/fl-studio-mobile/id432850619",
     "rank": 10,
-    "previousRank": 7,
-    "change": -3
+    "previousRank": null,
+    "change": null
    }
   ],
-  "previousCheck": "2026-12-31T20:15:09+00:00"
+  "previousCheck": "2027-01-01T07:40:18+00:00"
  },
  "games": {
   "source": "https://store.steampowered.com/api/featuredcategories?cc=us&l=english",
-  "checked": "2027-01-01T07:40:18+00:00",
+  "checked": "2027-01-01T20:31:31+00:00",
   "failed": false,
   "items": [
    {
@@ -625,67 +625,67 @@
     "change": -1
    },
    {
-    "name": "Steam Deck",
-    "url": "https://store.steampowered.com/app/1675200/",
+    "name": "Steam Machine",
+    "url": "https://store.steampowered.com/app/4165910/",
     "rank": 3,
-    "previousRank": 5,
-    "change": 2
-   },
-   {
-    "name": "Steam Deck",
-    "url": "https://store.steampowered.com/app/1675200/",
-    "rank": 4,
-    "previousRank": 5,
-    "change": 1
-   },
-   {
-    "name": "Baldur's Gate 3",
-    "url": "https://store.steampowered.com/app/1086940/",
-    "rank": 5,
-    "previousRank": 8,
+    "previousRank": 6,
     "change": 3
    },
    {
     "name": "Steam Machine",
     "url": "https://store.steampowered.com/app/4165910/",
+    "rank": 4,
+    "previousRank": 6,
+    "change": 2
+   },
+   {
+    "name": "Steam Deck",
+    "url": "https://store.steampowered.com/app/1675200/",
+    "rank": 5,
+    "previousRank": 3,
+    "change": -2
+   },
+   {
+    "name": "Steam Deck",
+    "url": "https://store.steampowered.com/app/1675200/",
     "rank": 6,
     "previousRank": 3,
     "change": -3
    },
    {
-    "name": "Steam Machine",
-    "url": "https://store.steampowered.com/app/4165910/",
+    "name": "Baldur's Gate 3",
+    "url": "https://store.steampowered.com/app/1086940/",
     "rank": 7,
-    "previousRank": 3,
-    "change": -4
-   },
-   {
-    "name": "Bodycam",
-    "url": "https://store.steampowered.com/app/2406770/",
-    "rank": 8,
-    "previousRank": null,
-    "change": null
+    "previousRank": 5,
+    "change": -2
    },
    {
     "name": "Call of Duty®: Modern Warfare® 4",
     "url": "https://store.steampowered.com/app/4435490/",
-    "rank": 9,
+    "rank": 8,
     "previousRank": 9,
-    "change": 0
+    "change": 1
    },
    {
     "name": "ELDEN RING",
     "url": "https://store.steampowered.com/app/1245620/",
-    "rank": 10,
+    "rank": 9,
     "previousRank": 10,
-    "change": 0
+    "change": 1
+   },
+   {
+    "name": "Bodycam",
+    "url": "https://store.steampowered.com/app/2406770/",
+    "rank": 10,
+    "previousRank": 8,
+    "change": -2
    }
   ],
-  "previousCheck": "2026-12-31T20:15:09+00:00"
+  "previousCheck": "2027-01-01T07:40:18+00:00"
  },
  "shoes": {
   "source": "https://www.allbirds.com/collections/mens-shoes?sort_by=best-selling",
-  "checked": "2027-01-01T07:40:18+00:00",
+  "checked": "2027-01-01T20:31:31+00:00",
   "failed": false,
   "items": [
    {
@@ -717,11 +717,11 @@
     "change": 0
    },
    {
-    "name": "Mens Trail Runners Parchment Seagrass",
-    "url": "https://www.allbirds.com/products/mens-trail-runners-parchment-seagrass",
+    "name": "Mens Trail Runners Swt Natural Black Rugged Khaki",
+    "url": "https://www.allbirds.com/products/mens-trail-runners-swt-natural-black-rugged-khaki",
     "rank": 5,
-    "previousRank": 5,
-    "change": 0
+    "previousRank": null,
+    "change": null
    },
    {
     "name": "Mens Golf Dashers",
@@ -731,11 +731,11 @@
     "change": 0
    },
    {
-    "name": "Mens Allbirds Slide",
-    "url": "https://www.allbirds.com/products/mens-allbirds-slide",
+    "name": "Mens Allbirds Slide Verdant Green",
+    "url": "https://www.allbirds.com/products/mens-allbirds-slide-verdant-green",
     "rank": 7,
-    "previousRank": 7,
-    "change": 0
+    "previousRank": null,
+    "change": null
    },
    {
     "name": "Mens Wool Runner Nz Natural Black",
@@ -745,11 +745,11 @@
     "change": 0
    },
    {
-    "name": "Mens Cruiser Verdant Green",
-    "url": "https://www.allbirds.com/products/mens-cruiser-verdant-green",
+    "name": "Mens Cruiser Buoy Yellow Natural White Sole",
+    "url": "https://www.allbirds.com/products/mens-cruiser-buoy-yellow-natural-white-sole",
     "rank": 9,
-    "previousRank": 9,
-    "change": 0
+    "previousRank": null,
+    "change": null
    },
    {
     "name": "Mens Cruiser Canvas Slip On Sea Spray Natural White Sole",
@@ -759,11 +759,11 @@
     "change": 0
    }
   ],
-  "previousCheck": "2026-12-31T20:15:09+00:00"
+  "previousCheck": "2027-01-01T07:40:18+00:00"
  },
  "BTC": {
   "source": "https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=86400",
-  "checked": "2027-01-01T07:40:18+00:00",
+  "checked": "2027-01-01T20:31:31+00:00",
   "failed": false,
   "items": [
    [
@@ -2730,7 +2730,7 @@
  },
  "ETH": {
   "source": "https://api.exchange.coinbase.com/products/ETH-USD/candles?granularity=86400",
-  "checked": "2027-01-01T07:40:18+00:00",
+  "checked": "2027-01-01T20:31:31+00:00",
   "failed": false,
   "items": [
    [
@@ -4697,8 +4697,8 @@
  },
  "world": {
   "source": "https://rblvnt-news.nvk8bvbqk5.chatgpt.site/api/news?q=international%20diplomacy%20global%20economy",
-  "checked": "2026-12-31T20:15:09+00:00",
-  "failed": true,
+  "checked": "2027-01-01T20:31:31+00:00",
+  "failed": false,
   "items": [
    {
     "title": "From Tariffs To Trade Deals: How India Navigated A Changing Global Economy In 2026",
@@ -4717,32 +4717,31 @@
     "publisher": "The Punch",
     "url": "https://punchng.com/g20-diplomacy-moving-nigeria-from-the-periphery-to-the-centre/",
     "date": "2026-12-20T11:38:00+00:00"
-   },
-   {
-    "title": "Mxolisi Johannes Ngubeni | Bridging diplomacy, investment and Africa’s economic transformation",
-    "publisher": "Sunday World",
-    "url": "https://sundayworld.co.za/news/opinion/mxolisi-johannes-ngubeni-bridging-diplomacy-investment-and-africas-economic-transformation/",
-    "date": "2026-12-18T00:01:00+00:00"
    }
-  ],
-  "attempted": "2027-01-01T07:40:18+00:00"
+  ]
  },
  "technology": {
   "source": "https://rblvnt-news.nvk8bvbqk5.chatgpt.site/api/news?q=AI%20technology%20regulation",
-  "checked": "2026-12-31T20:15:09+00:00",
-  "failed": true,
+  "checked": "2027-01-01T20:31:31+00:00",
+  "failed": false,
   "items": [
    {
-    "title": "Five states declare cyber emergencies as AI threats escalate",
-    "publisher": "Newsweek on MSN",
-    "url": "https://www.msn.com/en-us/technology/cybersecurity/five-states-declare-cyber-emergencies-as-ai-threats-escalate/ar-AA2kHdKR",
-    "date": "2026-12-31T09:26:33+00:00"
+    "title": "China unveils 81-article AI law draft — targets foreign restrictions and LLM output",
+    "publisher": "tom's Hardware on MSN",
+    "url": "https://www.msn.com/en-us/technology/artificial-intelligence/china-unveils-81-article-ai-law-draft-targets-foreign-restrictions-and-llm-output/ar-AA2kLrQ5",
+    "date": "2027-01-01T10:02:37+00:00"
    },
    {
-    "title": "The push is on for AI regulations and oversight. But who will it protect and who will it benefit?",
-    "publisher": "Daily Record News",
-    "url": "https://www.dailyrecordnews.com/news/the-push-is-on-for-ai-regulations-and-oversight-but-who-will-it-protect-and/article_53455636-a1ad-4b2b-9356-b45e98c28710.html",
-    "date": "2026-12-31T06:00:00+00:00"
+    "title": "China moves to tighten AI regulation with draft law targeting developers, foreign firms",
+    "publisher": "CNBCTV18",
+    "url": "https://www.cnbctv18.com/technology/china-moves-to-tighten-ai-regulation-with-draft-law-targeting-developers-foreign-firms-20064261.htm",
+    "date": "2027-01-01T05:47:00+00:00"
+   },
+   {
+    "title": "China proposes strict AI law to prevent technology from escaping human control",
+    "publisher": "Minneapolis Bulletin on MSN",
+    "url": "https://www.msn.com/en-us/news/other/china-proposes-strict-ai-law-to-prevent-technology-from-escaping-human-control/ar-AA2kKjuw",
+    "date": "2027-01-01T05:34:47+00:00"
    },
    {
     "title": "Massachusetts AI regulations draw lobbying from Google, Microsoft",
@@ -4751,42 +4750,35 @@
     "date": "2026-12-31T01:46:00+00:00"
    },
    {
-    "title": "‘Huge Mistake’: Sen. Elissa Slotkin Slams Trump for Missing AI Regulation Opportunity at G20",
-    "publisher": "Yahoo",
-    "url": "https://www.yahoo.com/news/politics/articles/huge-mistake-sen-elissa-slotkin-190005709.html",
-    "date": "2026-12-30T11:00:00+00:00"
+    "title": "Musk, Zuckerberg, and Altman to face Congress over the future of AI regulation",
+    "publisher": "Barron's on MSN",
+    "url": "https://www.msn.com/en-us/technology/tech-companies/musk-zuckerberg-and-altman-to-face-congress-over-the-future-of-ai-regulation/ar-AA2kz2bL",
+    "date": "2026-12-29T11:01:00+00:00"
    },
    {
     "title": "Stevie Cline Publishes Her First Law Review Article on AI and Prediction Market Regulation",
     "publisher": "Detroit Free Press",
     "url": "https://www.freep.com/press-release/story/286615/stevie-cline-publishes-her-first-law-review-article-on-ai-and-prediction-market-regulation/",
     "date": "2026-12-29T08:43:00+00:00"
-   },
-   {
-    "title": "Playbook for 2027: Expect more AI regulation as use of the technology grows",
-    "publisher": "The Business Journals",
-    "url": "https://www.bizjournals.com/triad/news/2026/12/28/ai-tech-laws-regulation-increase-2027.html",
-    "date": "2026-12-28T10:12:00+00:00"
    }
-  ],
-  "attempted": "2027-01-01T07:40:18+00:00"
+  ]
  },
  "economy": {
   "source": "https://rblvnt-news.nvk8bvbqk5.chatgpt.site/api/news?q=US%20economy",
-  "checked": "2027-01-01T07:40:18+00:00",
+  "checked": "2027-01-01T20:31:31+00:00",
   "failed": false,
   "items": [
+   {
+    "title": "Record El Niño threatens US economy in 2027",
+    "publisher": "Newsmax on MSN",
+    "url": "https://www.msn.com/en-us/weather/meteorology/record-el-ni%C3%B1o-threatens-us-economy-in-2027/ar-AA2kLum8",
+    "date": "2027-01-01T11:26:11+00:00"
+   },
    {
     "title": "Three big things that will shape the US economy in 2027",
     "publisher": "MarketWatch on MSN",
     "url": "https://www.msn.com/en-us/news/other/three-big-things-that-will-shape-the-us-economy-in-2027/ar-AA2kGCl8",
     "date": "2026-12-31T08:52:00+00:00"
-   },
-   {
-    "title": "How the US economy looks heading into 2027: AI boom aids markets, while rate jitters and war risks persist",
-    "publisher": "Asianet Newsable on MSN",
-    "url": "https://www.msn.com/en-in/news/other/how-the-us-economy-looks-heading-into-2027-ai-boom-aids-markets-while-rate-jitters-and-war-risks-persist/ar-AA2kGHfh",
-    "date": "2026-12-31T08:30:07+00:00"
    },
    {
     "title": "US Economy",
@@ -4816,7 +4808,7 @@
  },
  "defense": {
   "source": "https://rblvnt-news.nvk8bvbqk5.chatgpt.site/api/news?q=US%20defense%20budget",
-  "checked": "2027-01-01T07:40:18+00:00",
+  "checked": "2027-01-01T20:31:31+00:00",
   "failed": false,
   "items": [
    {
@@ -4824,12 +4816,6 @@
     "publisher": "Breaking Defense",
     "url": "https://breakingdefense.com/2026/12/democrats-take-the-defense-budget-reins-2027-preview/",
     "date": "2026-12-31T07:00:00+00:00"
-   },
-   {
-    "title": "Pete Hegseth under fire over military spending after US military recruits thousands more troops than planned",
-    "publisher": "International Business Times UK on MSN",
-    "url": "https://www.msn.com/en-gb/money/general/pete-hegseth-under-fire-over-military-spending-after-us-military-recruits-thousands-more-troops-than-planned/ar-AA2kui7X",
-    "date": "2026-12-28T07:36:07+00:00"
    },
    {
     "title": "US defense spending bill stalls in Senate, leaving it for Democratic-controlled Congress",
@@ -4841,9 +4827,15 @@
  },
  "alliances": {
   "source": "https://rblvnt-news.nvk8bvbqk5.chatgpt.site/api/news?q=NATO%20defense%20spending",
-  "checked": "2027-01-01T07:40:18+00:00",
+  "checked": "2027-01-01T20:31:31+00:00",
   "failed": false,
   "items": [
+   {
+    "title": "NATO Summit Opens in Ankara as New Defense Deals Fuel Militarization Concerns",
+    "publisher": "teleSUR English",
+    "url": "https://www.telesurenglish.net/nato-summit-opens-in-ankara-as-new-defense-deals-fuel-militarization-concerns/",
+    "date": "2026-12-29T16:00:00+00:00"
+   },
    {
     "title": "Rutte Letter Tells Babiš Czechia Is NATO’s Lowest Defense Spender: Report",
     "publisher": "The Defense Post",
@@ -4852,7 +4844,7 @@
    },
    {
     "title": "NATO’s 5 Percent Target by the Numbers: Who Spends What",
-    "publisher": "The Defense Post",
+    "publisher": "thedefensepost",
     "url": "https://thedefensepost.com/2026/12/25/natos-5-percent-target-by-the-numbers-who-spends-what/",
     "date": "2026-12-25T05:08:00+00:00"
    },
@@ -4861,18 +4853,12 @@
     "publisher": "FORGOTTEN HISTORY on MSN",
     "url": "https://www.msn.com/en-ca/news/other/trump-demanded-nato-members-raise-defense-spending-from-2-to-5-of-gdp-european-governments-raised-concerns-over-the-increase/vi-AA2kcoX5",
     "date": "2026-12-23T05:32:53+00:00"
-   },
-   {
-    "title": "Defending Europe: NATO, Russia, and the Rise of the Far Right",
-    "publisher": "TIME",
-    "url": "https://time.com/article/2026/12/19/defending-europe-nato-russia-and-the-rise-of-the-far-right/",
-    "date": "2026-12-19T04:00:00+00:00"
    }
   ]
  },
  "fomc": {
   "source": "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm",
-  "checked": "2027-01-01T07:40:18+00:00",
+  "checked": "2027-01-01T20:31:31+00:00",
   "failed": false,
   "items": [
    {
@@ -5482,7 +5468,7 @@
  "reports1067983": {
   "source": "https://stockanalysis.com/stocks/brk.b/filings/",
   "failed": true,
-  "attempted": "2027-01-01T07:40:18+00:00",
+  "attempted": "2027-01-01T20:31:31+00:00",
   "ticker": "BRK.B",
   "name": "Berkshire Hathaway"
  },
