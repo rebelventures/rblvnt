@@ -82,11 +82,11 @@ test('MCP tools/list independently enforces exact role-scoped tool discovery and
   const delegate = (await api('issue', { name: 'sirena-del', role: 'delegate' })).key
 
   const expected = {
-    reader: ['lab_capabilities', 'lab_search', 'lab_brief', 'lab_inbox', 'lab_team', 'lab_research_queue', 'lab_service_search'],
-    commenter: ['lab_capabilities', 'lab_search', 'lab_add', 'lab_brief', 'lab_inbox', 'lab_team', 'lab_send', 'lab_ack', 'lab_research_queue', 'lab_service_search'],
-    writer: ['lab_capabilities', 'lab_search', 'lab_add', 'lab_status', 'lab_brief', 'lab_inbox', 'lab_team', 'lab_send', 'lab_ack', 'lab_research_queue', 'lab_service_search', 'lab_service_upsert', 'lab_service_dismiss'],
-    delegate: ['lab_capabilities', 'lab_search', 'lab_add', 'lab_status', 'lab_brief', 'lab_inbox', 'lab_team', 'lab_send', 'lab_ack', 'lab_research_queue', 'lab_service_search', 'lab_service_upsert', 'lab_service_dismiss', 'lab_research_review'],
-    owner: ['lab_capabilities', 'lab_search', 'lab_add', 'lab_status', 'lab_brief', 'lab_inbox', 'lab_team', 'lab_send', 'lab_ack', 'lab_research_queue', 'lab_service_search', 'lab_service_upsert', 'lab_service_dismiss', 'lab_research_authorize', 'lab_research_review'],
+    reader: ['lab_capabilities', 'lab_search', 'lab_get', 'lab_brief', 'lab_inbox', 'lab_team', 'lab_research_queue', 'lab_service_search'],
+    commenter: ['lab_capabilities', 'lab_search', 'lab_get', 'lab_add', 'lab_brief', 'lab_inbox', 'lab_team', 'lab_send', 'lab_ack', 'lab_research_queue', 'lab_service_search'],
+    writer: ['lab_capabilities', 'lab_search', 'lab_get', 'lab_add', 'lab_status', 'lab_brief', 'lab_inbox', 'lab_team', 'lab_send', 'lab_ack', 'lab_research_queue', 'lab_service_search', 'lab_service_upsert', 'lab_service_dismiss'],
+    delegate: ['lab_capabilities', 'lab_search', 'lab_get', 'lab_add', 'lab_status', 'lab_brief', 'lab_inbox', 'lab_team', 'lab_send', 'lab_ack', 'lab_research_queue', 'lab_service_search', 'lab_service_upsert', 'lab_service_dismiss', 'lab_research_review'],
+    owner: ['lab_capabilities', 'lab_search', 'lab_get', 'lab_add', 'lab_status', 'lab_brief', 'lab_inbox', 'lab_team', 'lab_send', 'lab_ack', 'lab_research_queue', 'lab_service_search', 'lab_service_upsert', 'lab_service_dismiss', 'lab_research_authorize', 'lab_research_review'],
   }
 
   for (const [role, token] of [['reader', reader], ['commenter', commenter], ['writer', writer], ['delegate', delegate], ['owner', key]]) {
