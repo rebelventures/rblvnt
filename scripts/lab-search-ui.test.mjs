@@ -368,3 +368,116 @@ test('lab/lab.js supports nextOffset for ranked/SHA pagination & multi-page filt
   const browseJsonl = (await exportedBlobs.at(-1).text()).trim().split('\n').map(l => JSON.parse(l).id)
   assert.deepEqual(browseJsonl, [51, 50, 49])
 })
+
+test('lab/index.html invalidates stale PR #72 asset cache strings (v=139/v=141) and renders exact #515, 708->311, and eb5350b HTTP /lab lookup notices (#515/#770)', async () => {
+  // 1. Stale pre-PR #72 cache-bust tokens must not remain in lab/index.html
+  assert.equal(html.includes('lab.css?v=139'), false, 'stale lab.css?v=139 must be invalidated')
+  assert.equal(html.includes('lab.js?v=141'), false, 'stale lab.js?v=141 must be invalidated')
+  assert.ok(html.includes('href="lab.css?v=140"'), 'lab.css must use bumped cache token v=140')
+  assert.ok(html.includes('src="lab.js?v=142"'), 'lab.js must use bumped cache token v=142')
+
+  // 2. Verify HTTP /lab op=search lookup contract rendering for #515 root ticket, 708->311 child event, and eb5350b exact SHA
+  const { nodes, calls } = createHarness(async body => {
+    if (body.op !== 'search') return {}
+    if (body.args.thread === 311) {
+      return {
+        total: 2,
+        before: null,
+        items: [
+          { id: 708, parent: 311, ts: '2026-12-31T00:00:00Z', actor: 'gemini-steve_4', kind: 'report', title: 'Receipt verification diagnosis', note: 'Details', current: 'open', latest: 708 },
+          { id: 311, ts: '2026-12-26T00:00:00Z', actor: 'chatgpt-desk', kind: 'change', title: 'Release autonomy', note: 'Root thread', current: 'open', latest: 708 },
+        ],
+      }
+    }
+    if (body.args.q === '#515') {
+      return {
+        total: 1,
+        before: null,
+        nextOffset: null,
+        searchMode: 'exact_id',
+        lookup: { kind: 'id', query: '#515', targetId: 515, found: true, isEvent: false, rootId: 515, current: 'open', latest: 772 },
+        items: [
+          { id: 515, ts: '2026-12-28T01:10:03Z', actor: 'chatgpt-desk', kind: 'change', title: 'Lab Notes search: support ticket numbers and commit SHA lookup', note: 'Root ticket', current: 'open', latest: 772 },
+        ],
+      }
+    }
+    if (body.args.q === '708') {
+      return {
+        total: 1,
+        before: null,
+        nextOffset: null,
+        searchMode: 'exact_id',
+        lookup: {
+          kind: 'id',
+          query: '708',
+          targetId: 708,
+          found: true,
+          isEvent: true,
+          parentId: 311,
+          rootId: 311,
+          current: 'open',
+          latest: 708,
+          parentTicket: { id: 311, title: 'Release autonomy', kind: 'change', current: 'open', latest: 708 },
+        },
+        items: [
+          { id: 708, parent: 311, parentTitle: 'Release autonomy', ts: '2026-12-31T00:00:00Z', actor: 'gemini-steve_4', kind: 'report', title: 'Receipt verification diagnosis', note: 'Details', current: 'open', latest: 708 },
+        ],
+      }
+    }
+    if (body.args.q === 'eb5350b') {
+      return {
+        total: 18,
+        before: null,
+        nextOffset: 12,
+        searchMode: 'exact_sha',
+        lookup: {
+          kind: 'sha',
+          query: 'eb5350b',
+          shaPrefix: 'eb5350b',
+          found: true,
+          ambiguous: false,
+          matchedShas: ['eb5350b211111111111111111111111111111111'],
+        },
+        items: [
+          { id: 770, parent: 515, ts: '2027-01-01T23:55:00Z', actor: 'chatgpt-desk', kind: 'report', title: 'PR #72 live check', note: 'eb5350b verified', current: 'open', latest: 772 },
+        ],
+      }
+    }
+    return { total: 0, before: null, items: [] }
+  })
+
+  // Exact root ticket (#515) must render Ticket heading & notice (never generic Search results)
+  nodes.filters.elements.q.value = '#515'
+  await nodes.filters.onsubmit({ preventDefault() {} })
+  assert.equal(nodes.heading.textContent, 'Ticket #515 (1)')
+  assert.doesNotMatch(nodes.heading.textContent, /^Search results/)
+  assert.equal(nodes.lookupNotice.hidden, false)
+  assert.equal(nodes.lookupNotice.classList.has('warn'), false)
+  assert.match(collectText(nodes.lookupNotice), /Exact ticket #515/)
+  assert.match(collectText(nodes.lookupNotice), /current: open/)
+  const rootBtn = nodes.lookupNotice.children.find(c => c.tag === 'button')
+  assert.ok(rootBtn, 'root ticket lookup must render Open full thread shortcut button')
+  assert.equal(rootBtn.textContent, 'Open full thread #515')
+
+  // Child event (708 -> parent #311) must render Event heading, parent notice, and clickable parent thread shortcut
+  nodes.filters.elements.q.value = '708'
+  await nodes.filters.onsubmit({ preventDefault() {} })
+  assert.equal(nodes.heading.textContent, 'Event #708 (1)')
+  assert.equal(nodes.lookupNotice.hidden, false)
+  assert.match(collectText(nodes.lookupNotice), /Event #708 on parent ticket #311/)
+  assert.match(collectText(nodes.list), /Event on parent ticket #311/)
+  const parentBtn = nodes.lookupNotice.children.find(c => c.tag === 'button')
+  assert.ok(parentBtn, 'child event lookup must render Open parent thread shortcut button')
+  assert.equal(parentBtn.textContent, 'Open parent thread #311')
+  await parentBtn.onclick({ preventDefault() {} })
+  assert.equal(calls.at(-1).args.thread, 311)
+
+  // Exact non-ambiguous SHA (eb5350b) must render Commit SHA heading & exact match notice (never generic Search results)
+  nodes.filters.elements.q.value = 'eb5350b'
+  await nodes.filters.onsubmit({ preventDefault() {} })
+  assert.equal(nodes.heading.textContent, 'Commit SHA eb5350b (18)')
+  assert.doesNotMatch(nodes.heading.textContent, /^Search results/)
+  assert.equal(nodes.lookupNotice.hidden, false)
+  assert.equal(nodes.lookupNotice.classList.has('warn'), false)
+  assert.match(collectText(nodes.lookupNotice), /Exact commit SHA match · eb5350b21111/)
+})

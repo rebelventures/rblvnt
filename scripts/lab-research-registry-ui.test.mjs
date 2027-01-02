@@ -145,9 +145,9 @@ const sampleResearchQueue = {
   active: [{ id: 289, ts: '2026-12-25T13:05:17Z', actor: 'chatgpt-desk', title: 'Audit 30 market APIs', note: 'In progress', current: 'open', latest: 289, bucket: 'active' }],
 }
 
-test('lab/index.html preserves main cache tokens, exposes Open research, Service registry, and delegate ownerAuthId fields', () => {
-  assert.ok(html.includes('href="lab.css?v=139"'))
-  assert.ok(html.includes('src="lab.js?v=141"'))
+test('lab/index.html bumps asset cache tokens, exposes Open research, Service registry, and delegate ownerAuthId fields', () => {
+  assert.ok(html.includes('href="lab.css?v=140"'))
+  assert.ok(html.includes('src="lab.js?v=142"'))
   assert.ok(html.includes('data-view="research">Open research</button>'))
   assert.match(html, /data-view="registry">Integrations(?:\s*<span class="badge" id="cnt-registry"><\/span>)?<\/button><button data-view="services">Service registry<\/button>/)
   assert.ok(html.includes('id="researchView"'))
