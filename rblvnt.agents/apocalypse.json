@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "at": "2027-01-01T19:53:48.955Z",
+  "at": "2027-01-02T06:20:13.092Z",
   "feeds": 6,
   "total": 6,
   "evidence": [
@@ -8,10 +8,10 @@
       "side": "support",
       "signal": "Threats to public officials",
       "reason": "Intimidation can interfere with independent public decisions.",
-      "title": "Chief Justice John Roberts warns of rising threats against judges across America",
-      "publisher": "Minneapolis Bulletin on MSN",
-      "url": "https://www.msn.com/en-us/news/other/chief-justice-john-roberts-warns-of-rising-threats-against-judges-across-america/ar-AA2kJOzb",
-      "published": "2027-01-01T04:08:12.000Z"
+      "title": "Chief Justice John Roberts Condemns Threats Against Judges, Defends Public Criticism",
+      "publisher": "Latin Times",
+      "url": "https://www.latintimes.com/roberts-defends-criticism-condemns-threats-against-judges-603828",
+      "published": "2027-01-01T21:01:00.000Z"
     },
     {
       "side": "counter",
@@ -33,15 +33,26 @@
     }
   ],
   "change": {
-    "since": "2027-01-01T06:57:16.170Z",
+    "since": "2027-01-01T19:53:48.955Z",
     "added": [
-      "https://www.msn.com/en-us/news/other/chief-justice-john-roberts-warns-of-rising-threats-against-judges-across-america/ar-AA2kJOzb"
+      "https://www.latintimes.com/roberts-defends-criticism-condemns-threats-against-judges-603828"
     ],
     "removed": [
-      "https://www.msn.com/en-us/news/other/justice-john-roberts-warns-against-threats-to-judges-after-attacks-from-trump-and-democrats/ar-AA2kIa95"
+      "https://www.msn.com/en-us/news/other/chief-justice-john-roberts-warns-of-rising-threats-against-judges-across-america/ar-AA2kJOzb"
     ]
   },
   "history": [
+    {
+      "at": "2027-01-02T06:20:13.092Z",
+      "support": 2,
+      "counter": 1,
+      "signals": [
+        "Cross-party action",
+        "Funding pressure",
+        "Threats to public officials"
+      ],
+      "feeds": 6
+    },
     {
       "at": "2027-01-01T19:53:48.955Z",
       "support": 2,
